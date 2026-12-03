@@ -17,14 +17,26 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, needsEmailVerification } from '../config/firebase';
+import { signInWithGoogle, signInWithApple, signInWithEmail, signUpWithEmail, sendPasswordReset, needsEmailVerification } from '../config/firebase';
 import { googleIosClientId, googleWebClientId } from '../config/googleAuth';
 import { signInWithGoogleIdTokenNative } from '../config/googleSignIn';
-import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
+import { Colors, Fonts, Radius } from '../constants/theme';
 import { WEB_APP_MAX_WIDTH } from '../constants/webAppMaxWidth';
 import { LegalDocumentModal, type LegalDocumentId } from '../components/LegalDocumentModal';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
+
+function GoogleLogo({ size = 26 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48">
+      <Path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
+      <Path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" />
+      <Path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
+      <Path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
+    </Svg>
+  );
+}
 
 type AuthMode = 'signin' | 'signup';
 
@@ -41,8 +53,11 @@ function authErrorMessage(code: string | undefined): string | undefined {
     'auth/operation-not-allowed': 'Email/password sign-in is not enabled. Contact support.',
     'auth/popup-closed-by-user': 'Sign-in was cancelled',
     'auth/popup-blocked': 'Pop-up was blocked. Please allow pop-ups for this site.',
+    'auth/account-exists-with-different-credential':
+      'An account already exists with this email. Sign in with Google or email instead.',
     'auth/missing-email': 'Please enter your email address.',
     'auth/too-many-requests': 'Too many attempts. Please try again later.',
+    'auth/network-request-failed': 'Network error. Check your connection and try again.',
   };
   return map[code];
 }
@@ -66,6 +81,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [oauthProvider, setOauthProvider] = useState<'google' | 'apple' | null>(null);
   const [error, setError] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocumentId | null>(null);
@@ -121,7 +137,7 @@ export default function LoginScreen() {
     try {
       await sendPasswordReset(trimmedEmail);
       const msg =
-        'If an account exists for that email, you will get a reset link shortly. Check spam, and use Continue with Google if you signed up with Google.';
+        'If an account exists for that email, you will get a reset link shortly. Check spam, and use Continue with Google or Apple if you signed up that way.';
       if (Platform.OS === 'web') window.alert(msg);
       else Alert.alert('Check your email', msg);
     } catch (err: any) {
@@ -174,6 +190,7 @@ export default function LoginScreen() {
   const handleGoogleSignIn = async () => {
     setError('');
     if (Platform.OS === 'web') {
+      setOauthProvider('google');
       setLoading(true);
       try {
         const authed = await signInWithGoogle();
@@ -181,6 +198,7 @@ export default function LoginScreen() {
       } catch (err: any) {
         showError(authErrorMessage(err?.code) ?? err?.message ?? 'Failed to sign in');
       } finally {
+        setOauthProvider(null);
         setLoading(false);
       }
       return;
@@ -193,6 +211,7 @@ export default function LoginScreen() {
       showError('Google sign-in is not configured (missing EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID).');
       return;
     }
+    setOauthProvider('google');
     setLoading(true);
     try {
       const tokens = await signInWithGoogleIdTokenNative(googleWebClientId);
@@ -219,6 +238,24 @@ export default function LoginScreen() {
           'Failed to sign in',
       );
     } finally {
+      setOauthProvider(null);
+      setLoading(false);
+    }
+  };
+
+  const handleAppleSignIn = async () => {
+    if (loading) return;
+    setError('');
+    setOauthProvider('apple');
+    setLoading(true);
+    try {
+      const authed = await signInWithApple();
+      goAfterAuth(authed);
+    } catch (err: any) {
+      if (err?.code === 'ERR_REQUEST_CANCELED') return;
+      showError(authErrorMessage(err?.code) ?? err?.message ?? 'Failed to sign in');
+    } finally {
+      setOauthProvider(null);
       setLoading(false);
     }
   };
@@ -226,6 +263,7 @@ export default function LoginScreen() {
   const googleReady =
     Platform.OS === 'web' ||
     (!!googleWebClientId && (Platform.OS !== 'ios' || !!googleIosClientId));
+  const appleReady = Platform.OS === 'ios' || Platform.OS === 'web';
 
   return (
     <View style={styles.container}>
@@ -239,49 +277,53 @@ export default function LoginScreen() {
         importantForAccessibility="no"
       />
       <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={[styles.googleButton, (loading || !googleReady) && styles.buttonDisabled]}
-            onPress={handleGoogleSignIn}
-            disabled={loading || !googleReady}
-            activeOpacity={0.8}
-          >
-            {loading && !emailMode ? (
-              <ActivityIndicator color={Colors.text} />
-            ) : (
-              <>
-                <View style={styles.googleIcon}>
-                  <Text style={styles.googleIconText}>G</Text>
-                </View>
-                <Text style={styles.googleButtonText}>Continue with Google</Text>
-              </>
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.dividerLine} />
+        <View style={styles.signInBlock}>
+          <Text style={styles.providerLabel}>Sign in using one of the following methods:</Text>
+          <View style={styles.providerRow}>
+            {appleReady ? (
+              <TouchableOpacity
+                style={[styles.providerButton, styles.appleProvider, loading && styles.buttonDisabled]}
+                onPress={handleAppleSignIn}
+                disabled={loading}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Apple"
+              >
+                {oauthProvider === 'apple' ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Ionicons name="logo-apple" size={26} color="#fff" />
+                )}
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={[styles.providerButton, styles.googleProvider, (loading || !googleReady) && styles.buttonDisabled]}
+              onPress={handleGoogleSignIn}
+              disabled={loading || !googleReady}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Continue with Google"
+            >
+              {oauthProvider === 'google' ? (
+                <ActivityIndicator color={Colors.text} />
+              ) : (
+                <GoogleLogo />
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.providerButton, styles.emailProvider, loading && styles.buttonDisabled]}
+              onPress={() => openEmail('signin')}
+              disabled={loading}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Continue with email"
+            >
+              <Ionicons name="mail" size={24} color={Colors.text} />
+            </TouchableOpacity>
           </View>
+        </View>
 
-          <TouchableOpacity
-            style={[styles.emailButton, loading && styles.buttonDisabled]}
-            onPress={() => openEmail('signin')}
-            disabled={loading}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.emailButtonText}>Log in with email</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => openEmail('signup')}
-            disabled={loading}
-            activeOpacity={0.7}
-            style={loading && styles.buttonDisabled}
-          >
-            <Text style={styles.signupLink}>Sign up with email</Text>
-          </TouchableOpacity>
-
+        <View style={styles.actions}>
           <Text style={styles.disclaimer}>
             By continuing, you agree to our{' '}
             <Text
@@ -498,12 +540,17 @@ const styles = StyleSheet.create({
   bgImageWide: Platform.OS === 'web' ? ({ objectFit: 'contain' } as object) : {},
   safe: {
     flex: 1,
+  },
+  signInBlock: {
+    flex: 1,
     justifyContent: 'flex-end',
+    paddingBottom: 42,
+    paddingHorizontal: 28,
+    gap: 20,
   },
   actions: {
     paddingHorizontal: 24,
-    paddingBottom: 24,
-    gap: 12,
+    paddingBottom: 20,
   },
   emailSafe: {
     flex: 1,
@@ -629,13 +676,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.semiBold,
     color: Colors.accentFg,
   },
-  signupLink: {
-    fontSize: 14,
-    fontFamily: Fonts.regular,
-    color: Colors.textSub,
-    textAlign: 'center',
-    textDecorationLine: 'underline',
-  },
   inlineLink: {
     fontSize: 14,
     fontFamily: Fonts.semiBold,
@@ -654,56 +694,41 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.semiBold,
     color: '#2d668b',
   },
-  divider: {
+  providerLabel: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: Fonts.medium,
+    color: '#787878',
+    textAlign: 'center',
+  },
+  providerRow: {
     flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-  dividerText: {
-    fontSize: 13,
-    fontFamily: Fonts.regular,
-    color: Colors.textMuted,
-  },
-  googleButton: {
-    flexDirection: 'row',
+  providerButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surface,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: Radius.lg,
+  },
+  appleProvider: {
+    backgroundColor: '#000',
+  },
+  googleProvider: {
+    backgroundColor: '#fff',
     borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 12,
-    ...Shadows.md,
+    borderColor: '#E4E4E7',
+  },
+  emailProvider: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#E4E4E7',
   },
   buttonDisabled: {
     opacity: 0.6,
-  },
-  googleIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  googleIconText: {
-    fontSize: 14,
-    fontFamily: Fonts.bold,
-    color: '#4285F4',
-  },
-  googleButtonText: {
-    fontSize: 16,
-    fontFamily: Fonts.semiBold,
-    color: Colors.text,
   },
   disclaimer: {
     fontSize: 12,
@@ -711,7 +736,6 @@ const styles = StyleSheet.create({
     color: Colors.textSub,
     textAlign: 'center',
     lineHeight: 18,
-    marginTop: 4,
   },
   disclaimerLink: {
     fontFamily: Fonts.medium,

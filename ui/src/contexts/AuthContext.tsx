@@ -6,10 +6,12 @@ import {
   needsEmailVerification,
   onAuthStateChange,
   reloadCurrentUser,
+  resolveAuthDisplayName,
+  resolveAuthEmail,
   signOut as firebaseSignOut,
 } from '../config/firebase';
 import { UsersService } from '@moijia/client';
-import { queryClient } from '../config/queryClient';
+import { queryClient, queryKeys } from '../config/queryClient';
 import { logOutRevenueCat } from '../services/revenueCat';
 
 interface AuthContextType {
@@ -47,15 +49,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const syncUserToDatabase = async (firebaseUser: User) => {
-    const displayName =
-      firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';
+    const displayName = resolveAuthDisplayName(firebaseUser);
+    const email = resolveAuthEmail(firebaseUser);
     try {
       await UsersService.syncUser({
         id: firebaseUser.uid,
         name: displayName,
         displayName: displayName,
-        email: firebaseUser.email ?? null,
+        email,
       });
+      const existing = await UsersService.getUser(firebaseUser.uid);
+      const saved = existing.displayName?.trim();
+      const mail = existing.email ?? email;
+      const generated = !saved || saved === 'User' || saved === mail || saved === mail?.split('@')[0];
+      const patch: { displayName?: string; name?: string; email?: string } = {};
+      if (generated && displayName !== saved && displayName !== 'User') {
+        patch.displayName = displayName;
+        patch.name = displayName;
+      }
+      if (email && !existing.email) patch.email = email;
+      if (patch.displayName || patch.email) {
+        await UsersService.updateUser(firebaseUser.uid, patch);
+        await queryClient.invalidateQueries({ queryKey: queryKeys.users.detail(firebaseUser.uid) });
+      }
     } catch {
       // Don't block auth flow if database sync fails
     }

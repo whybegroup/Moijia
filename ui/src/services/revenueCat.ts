@@ -7,7 +7,7 @@ import Purchases, {
   type PurchasesOfferings,
   type PurchasesPackage,
 } from 'react-native-purchases';
-import { Platform } from 'react-native';
+import { LogBox, Platform } from 'react-native';
 import {
   PRO_OFFERING_ID,
   PRO_PACKAGE_ID,
@@ -16,6 +16,8 @@ import {
 } from '../config/revenueCat';
 
 let configureLock: Promise<void> | null = null;
+
+LogBox.ignoreLogs(['[RevenueCat]', 'RevenueCat']);
 
 function rejectAnonymous(appUserID: string): void {
   if (!appUserID.trim() || appUserID.startsWith('$')) {
@@ -109,10 +111,7 @@ export function purchasesErrorMessage(error: unknown, fallback = 'Something went
 
 function installRevenueCatLogHandler(): void {
   Purchases.setLogHandler((logLevel, message) => {
-    if (/purchase(s)? (was )?cancelled|user cancelled/i.test(message)) {
-      console.log(`[RevenueCat] ${message}`);
-      return;
-    }
+    if (logLevel === LOG_LEVEL.ERROR || logLevel === LOG_LEVEL.WARN) return;
     switch (logLevel) {
       case LOG_LEVEL.DEBUG:
         console.debug(`[RevenueCat] ${message}`);
@@ -120,17 +119,13 @@ function installRevenueCatLogHandler(): void {
       case LOG_LEVEL.INFO:
         console.info(`[RevenueCat] ${message}`);
         break;
-      case LOG_LEVEL.WARN:
-        console.warn(`[RevenueCat] ${message}`);
-        break;
-      case LOG_LEVEL.ERROR:
-        console.error(`[RevenueCat] ${message}`);
-        break;
       default:
         console.log(`[RevenueCat] ${message}`);
     }
   });
 }
+
+installRevenueCatLogHandler();
 
 export async function configureRevenueCat(appUserID: string): Promise<void> {
   rejectAnonymous(appUserID);

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import type { User } from '@moijia/client';
+import { resolveAuthDisplayName, resolveAuthEmail } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useUser, useCreateUser } from './api';
 
@@ -55,15 +56,13 @@ export const useCurrentUser = () => {
         setIsCreating(true);
         
         try {
-          const displayName = firebaseUser?.displayName || 
-                             firebaseUser?.email ||
-                             'User';
-          
+          const displayName = firebaseUser ? resolveAuthDisplayName(firebaseUser) : 'User';
+
           await createUser.mutateAsync({
             id: userId,
             name: displayName,
             displayName: displayName,
-            email: firebaseUser?.email ?? null,
+            email: firebaseUser ? resolveAuthEmail(firebaseUser) : null,
           });
         } catch {
           // Duplicate or API error — user may exist from another tab

@@ -13,6 +13,7 @@ export function SubscriptionSettingsCard() {
   const { data: quota } = useOwnedGroupQuota(userId ?? '');
   const { presentCustomerCenter } = usePurchases();
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [manageError, setManageError] = useState('');
   const periodDate = quota?.subscriptionExpiresAt ? formatPlanDate(quota.subscriptionExpiresAt) : '';
   const downgradeDate = quota?.plannedDowngradeAt ?? null;
   const subscriptionWarning = quota?.subscriptionWarning?.trim() ?? '';
@@ -62,12 +63,22 @@ export function SubscriptionSettingsCard() {
         {quota?.showManage ? (
           <TouchableOpacity
             style={[styles.infoRow, styles.actionRow]}
-            onPress={() => void presentCustomerCenter().catch(() => undefined)}
+            onPress={() => {
+              setManageError('');
+              void presentCustomerCenter().catch(() => {
+                setManageError('Network error. Your plan was not updated.');
+              });
+            }}
             accessibilityRole="button"
             accessibilityLabel="Manage subscription"
           >
             <Text style={styles.actionText}>Manage subscription</Text>
           </TouchableOpacity>
+        ) : null}
+        {manageError ? (
+          <View style={[styles.infoRow, styles.actionRow]}>
+            <Text style={styles.warning}>{manageError}</Text>
+          </View>
         ) : null}
       </View>
       <StoragePaywall visible={paywallOpen} onClose={() => setPaywallOpen(false)} />

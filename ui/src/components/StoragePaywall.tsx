@@ -17,6 +17,7 @@ import { Colors, Fonts, Radius } from '../constants/theme';
 import { WEB_APP_MAX_WIDTH } from '../constants/webAppMaxWidth';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { AppToastMount } from './AppToastMount';
+import { LegalDocumentModal, type LegalDocumentId } from './LegalDocumentModal';
 import { usePurchases } from '../contexts/PurchasesContext';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { useOwnedGroupQuota } from '../hooks/api/useUsers';
@@ -55,7 +56,7 @@ export function StoragePaywall({
   visible: boolean;
   onClose: () => void;
 }) {
-  const { purchasePro, restorePurchases, presentCustomerCenter } = usePurchases();
+  const { purchasePro, restorePurchases } = usePurchases();
   const { userId } = useCurrentUserContext();
   const { data: quota } = useOwnedGroupQuota(userId ?? '');
   const insets = useSafeAreaInsets();
@@ -63,6 +64,7 @@ export function StoragePaywall({
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState('');
+  const [legalDoc, setLegalDoc] = useState<LegalDocumentId | null>(null);
 
   const confirm = async () => {
     if (purchasing) return;
@@ -161,9 +163,6 @@ export function StoragePaywall({
               <TouchableOpacity onPress={() => void restore()} disabled={restoring}>
                 <Text style={styles.link}>{restoring ? 'Restoring…' : 'Restore purchases'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => void presentCustomerCenter().catch(() => undefined)}>
-                <Text style={styles.link}>Manage subscription</Text>
-              </TouchableOpacity>
             </View>
             <Text style={styles.legal}>
               Payment is charged to your Apple or Google account. Pro renews each month until you cancel in the store
@@ -177,9 +176,31 @@ export function StoragePaywall({
               </Text>
               .
             </Text>
+            <View style={styles.legalLinks}>
+              <TouchableOpacity
+                onPress={() => setLegalDoc('privacy')}
+                accessibilityRole="link"
+                accessibilityLabel="Privacy Policy"
+              >
+                <Text style={styles.legalLink}>Privacy Policy</Text>
+              </TouchableOpacity>
+              <Text style={styles.legalDot}>·</Text>
+              <TouchableOpacity
+                onPress={() => setLegalDoc('terms')}
+                accessibilityRole="link"
+                accessibilityLabel="Terms of Service"
+              >
+                <Text style={styles.legalLink}>Terms of Service</Text>
+              </TouchableOpacity>
+            </View>
           </ScrollView>
         </View>
         <AppToastMount />
+        <LegalDocumentModal
+          document={legalDoc}
+          onClose={() => setLegalDoc(null)}
+          onChange={setLegalDoc}
+        />
       </View>
     </Modal>
   );
@@ -247,8 +268,22 @@ const styles = StyleSheet.create({
   },
   ctaDisabled: { opacity: 0.6 },
   ctaText: { color: Colors.accentFg, fontFamily: Fonts.semiBold, fontSize: 16 },
-  links: { marginTop: 16, flexDirection: 'row', justifyContent: 'space-between' },
+  links: { marginTop: 16, flexDirection: 'row', alignItems: 'center' },
   link: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.textSub },
+  legalLinks: {
+    marginTop: 14,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  legalLink: {
+    fontSize: 14,
+    fontFamily: Fonts.medium,
+    color: Colors.textSub,
+    textDecorationLine: 'underline',
+  },
+  legalDot: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textMuted },
   legal: { marginTop: 14, fontSize: 12, lineHeight: 17, fontFamily: Fonts.regular, color: Colors.textMuted },
   legalEmail: {
     color: Colors.textSub,

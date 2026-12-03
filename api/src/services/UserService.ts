@@ -87,13 +87,13 @@ export class UserService {
         displayName: input.displayName,
         avatarSeed: input.avatarSeed ?? null,
         thumbnail: input.thumbnail ?? null,
-        ...(input.email !== undefined ? { email: input.email } : {}),
+        ...(input.email?.trim() ? { email: input.email.trim() } : {}),
       },
       update: {
         name: input.name,
         ...(input.avatarSeed !== undefined ? { avatarSeed: input.avatarSeed } : {}),
         ...(input.thumbnail !== undefined ? { thumbnail: input.thumbnail } : {}),
-        ...(input.email !== undefined ? { email: input.email } : {}),
+        ...(input.email?.trim() ? { email: input.email.trim() } : {}),
       },
     });
     void setRevenueCatEmail(row.id, row.email);

@@ -634,7 +634,7 @@ export default function ProfileScreen() {
 
           <View style={[styles.infoRow, styles.rowBorder]}>
             <Text style={styles.infoLabelMuted}>Email</Text>
-            <Text style={styles.infoValueMuted} numberOfLines={1}>{firebaseUser?.email || '—'}</Text>
+            <Text style={styles.infoValueMuted} numberOfLines={1}>{user.email || firebaseUser?.email || '—'}</Text>
           </View>
           <View style={[styles.infoRow, styles.rowBorder]}>
             <Text style={styles.infoLabelMuted}>User ID</Text>

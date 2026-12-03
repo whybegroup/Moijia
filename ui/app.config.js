@@ -68,6 +68,7 @@ const ADMOB_SK_AD_NETWORK_ITEMS = [
 const plugins = [
   'expo-router',
   'expo-font',
+  'expo-apple-authentication',
   [
     'expo-splash-screen',
     {
@@ -160,6 +161,7 @@ module.exports = {
       resizeMode: 'contain',
     },
     ios: {
+      usesAppleSignIn: true,
       supportsTablet: false,
       bundleIdentifier: 'com.moijia.moijia',
       appleTeamId: 'U25ANZD978',

@@ -52,16 +52,20 @@ export const PurchasesProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const refreshBilling = useCallback(async (action = 'sync') => {
     if (!user?.uid) return;
-    try {
-      const quota = await UsersService.syncBilling(user.uid);
-      logBilling(action, user.uid, quota);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.users.quota(user.uid) });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.users.detail(user.uid) });
-    } catch (err) {
-      console.warn(`[billing] ${action} failed for ${user.uid}`, err);
-    }
+    const quota = await UsersService.syncBilling(user.uid);
+    logBilling(action, user.uid, quota);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.users.quota(user.uid) });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.users.detail(user.uid) });
   }, [user?.uid]);
+
+  const refreshBillingQuiet = useCallback(async (action: string) => {
+    try {
+      await refreshBilling(action);
+    } catch (err) {
+      console.warn(`[billing] ${action} failed for ${user?.uid}`, err);
+    }
+  }, [refreshBilling, user?.uid]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -79,19 +83,12 @@ export const PurchasesProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       try {
         console.log(`[billing] sign-in ${user.uid}`);
-        const name = user.displayName || user.email?.split('@')[0] || 'User';
-        await UsersService.syncUser({
-          id: user.uid,
-          name,
-          displayName: name,
-          email: user.email ?? null,
-        });
         const info = await identifyRevenueCatUser(user.uid);
+        await refreshBilling('sign-in');
         if (!cancelled) {
           setCustomerInfo(info);
           setReady(true);
         }
-        await refreshBilling('sign-in');
       } catch {
         if (!cancelled) {
           setCustomerInfo(null);
@@ -108,53 +105,55 @@ export const PurchasesProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     return addCustomerInfoListener(() => {
-      void refreshBilling('store update');
+      void refreshBillingQuiet('store update');
     });
-  }, [refreshBilling]);
+  }, [refreshBillingQuiet]);
 
   useEffect(() => {
     if (!user) return;
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refreshBilling('foreground');
+      if (state === 'active') void refreshBillingQuiet('foreground');
     });
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void refreshBilling('foreground');
+      if (document.visibilityState === 'visible') void refreshBillingQuiet('foreground');
     };
     if (Platform.OS === 'web') document.addEventListener('visibilitychange', onVisible);
     return () => {
       sub.remove();
       if (Platform.OS === 'web') document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [refreshBilling, user]);
+  }, [refreshBillingQuiet, user]);
 
   const presentPaywall = useCallback(async (): Promise<ProPaywallOutcome> => {
     const outcome = await presentCurrentPaywall();
     console.log(`[billing] paywall ${outcome}`);
-    await refreshBilling('paywall');
+    if (outcome === 'purchased' || outcome === 'restored') await refreshBilling('paywall');
     return outcome;
   }, [refreshBilling]);
 
   const presentCustomerCenter = useCallback(async () => {
-    const info = customerInfo ?? (await getCustomerInfo().catch(() => null));
-    if (info) setCustomerInfo(info);
     console.log('[billing] customer center');
     await presentMoijiaCustomerCenter(() => {
-      void refreshBilling('customer center');
+      void refreshBillingQuiet('customer center');
     });
+    const info = await getCustomerInfo();
     await refreshBilling('customer center');
-  }, [customerInfo, refreshBilling]);
+    setCustomerInfo(info);
+  }, [refreshBilling, refreshBillingQuiet]);
 
   const purchasePro = useCallback(async (): Promise<CustomerInfo | null> => {
     try {
       const info = await purchaseProRc();
-      setCustomerInfo(info);
       await refreshBilling('purchase');
+      setCustomerInfo(info);
       return info;
     } catch (error) {
       if (isPurchaseCancelled(error)) return null;
       if (isAlreadyPurchased(error)) {
         await refreshBilling('purchase');
-        return getCustomerInfo().catch(() => null);
+        const info = await getCustomerInfo();
+        setCustomerInfo(info);
+        return info;
       }
       throw new Error(purchasesErrorMessage(error, 'Could not complete purchase.'));
     }
@@ -162,8 +161,8 @@ export const PurchasesProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const restorePurchases = useCallback(async () => {
     const info = await restoreRevenueCatPurchases();
-    setCustomerInfo(info);
     await refreshBilling('restore');
+    setCustomerInfo(info);
     return info;
   }, [refreshBilling]);
 

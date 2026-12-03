@@ -3,6 +3,7 @@ import {
   getAuth,
   initializeAuth,
   GoogleAuthProvider,
+  OAuthProvider,
   EmailAuthProvider,
   signInWithCredential,
   signInWithPopup,
@@ -22,7 +23,10 @@ import {
   type Persistence,
 } from 'firebase/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { UsersService } from '@moijia/client';
 import { Platform } from 'react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 
 // Enable web browser completion for auth flows
@@ -115,6 +119,151 @@ const initAuth = () => {
 
 const auth = initAuth();
 
+/** Apple includes the name and email only on the first consent. A failed Firebase call still consumes them. */
+const APPLE_PROFILE_KEY = 'moijia.appleProfile.v1';
+const PLACEHOLDER_DISPLAY_NAME = 'User';
+
+type AppleProfile = { name?: string; email?: string };
+
+let pendingAuthDisplayName: string | null = null;
+let pendingAuthEmail: string | null = null;
+let holdAuthUser = false;
+let authListener: ((user: User | null) => void) | null = null;
+
+function emailFromIdentityToken(identityToken: string): string {
+  try {
+    const segment = identityToken.split('.')[1];
+    if (!segment) return '';
+    const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { email?: unknown };
+    return typeof payload.email === 'string' ? payload.email.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+function providerEmail(user: User, providerId: string): string {
+  return user.providerData.find((entry) => entry.providerId === providerId)?.email?.trim() || '';
+}
+
+function isGeneratedAuthName(displayName: string | null | undefined, email: string | null | undefined): boolean {
+  const name = displayName?.trim();
+  if (!name || name === PLACEHOLDER_DISPLAY_NAME) return true;
+  const mail = email?.trim();
+  if (!mail) return false;
+  return name === mail || name === mail.split('@')[0];
+}
+
+export function resolveAuthDisplayName(user: { displayName?: string | null; email?: string | null }): string {
+  const chosen = user.displayName?.trim();
+  if (chosen && !isGeneratedAuthName(chosen, user.email)) return chosen;
+  const pending = pendingAuthDisplayName?.trim();
+  if (pending) return pending;
+  return user.email?.split('@')[0]?.trim() || pendingAuthEmail?.split('@')[0]?.trim() || PLACEHOLDER_DISPLAY_NAME;
+}
+
+export function resolveAuthEmail(user: { email?: string | null }): string | null {
+  return user.email?.trim() || pendingAuthEmail?.trim() || null;
+}
+
+async function rememberAppleProfile(appleUserId: string, incoming: AppleProfile): Promise<AppleProfile> {
+  let all: Record<string, AppleProfile> = {};
+  try {
+    const raw = await AsyncStorage.getItem(APPLE_PROFILE_KEY);
+    if (raw) all = JSON.parse(raw) as Record<string, AppleProfile>;
+  } catch {
+    all = {};
+  }
+  const prev = all[appleUserId] ?? {};
+  const next: AppleProfile = {
+    name: incoming.name?.trim() || prev.name,
+    email: incoming.email?.trim() || prev.email,
+  };
+  if (next.name || next.email) {
+    all[appleUserId] = next;
+    try {
+      await AsyncStorage.setItem(APPLE_PROFILE_KEY, JSON.stringify(all));
+    } catch {
+      // The in-memory copy still covers this sign-in attempt.
+    }
+  }
+  if (next.name) pendingAuthDisplayName = next.name;
+  if (next.email) pendingAuthEmail = next.email;
+  return next;
+}
+
+async function saveAppleAccount(user: User, profile: AppleProfile, emailJustShared: boolean): Promise<void> {
+  const name = profile.name?.trim();
+  if (name) {
+    pendingAuthDisplayName = name;
+    if (isGeneratedAuthName(user.displayName, user.email)) {
+      await updateProfile(user, { displayName: name });
+    }
+  }
+  const email =
+    profile.email?.trim() ||
+    user.email?.trim() ||
+    providerEmail(user, 'apple.com') ||
+    null;
+  const displayName = name || resolveAuthDisplayName(user);
+  const existing = await UsersService.getUser(user.uid).catch((error: { status?: number }) => {
+    if (error?.status === 404) return null;
+    throw error;
+  });
+  if (!existing) {
+    await UsersService.syncUser({
+      id: user.uid,
+      name: displayName,
+      displayName,
+      email,
+    });
+    return;
+  }
+  const patch: { displayName?: string; name?: string; email?: string } = {};
+  if (name && isGeneratedAuthName(existing.displayName, existing.email ?? user.email)) {
+    patch.displayName = name;
+    patch.name = name;
+  }
+  const sharedEmail = emailJustShared ? profile.email?.trim() : undefined;
+  const nextEmail = sharedEmail || (!existing.email ? email : undefined);
+  if (nextEmail && nextEmail !== existing.email) patch.email = nextEmail;
+  if (patch.displayName || patch.email) await UsersService.updateUser(user.uid, patch);
+}
+
+async function commitSignedInUser(user: User): Promise<User> {
+  const displayName = resolveAuthDisplayName(user);
+  const email = resolveAuthEmail(user);
+  await UsersService.syncUser({
+    id: user.uid,
+    name: displayName,
+    displayName,
+    email,
+  });
+  return auth.currentUser ?? user;
+}
+
+async function withHeldAuth<T>(run: () => Promise<T>): Promise<T> {
+  holdAuthUser = true;
+  try {
+    const value = await run();
+    holdAuthUser = false;
+    authListener?.(auth.currentUser);
+    return value;
+  } catch (error) {
+    try {
+      await firebaseSignOut(auth);
+    } catch {
+      // The Firebase call failed before a session existed.
+    }
+    holdAuthUser = false;
+    pendingAuthDisplayName = null;
+    pendingAuthEmail = null;
+    authListener?.(null);
+    throw error;
+  }
+}
+
 // Google Auth Provider
 const googleProvider = new GoogleAuthProvider();
 
@@ -126,40 +275,110 @@ export { auth, googleProvider, User };
 
 // Auth helper functions
 export const signInWithGoogle = async (idToken?: string, accessToken?: string) => {
+  return withHeldAuth(async () => {
+    if (Platform.OS === 'web') {
+      const result = await signInWithPopup(auth, googleProvider);
+      return commitSignedInUser(result.user);
+    }
+    if (!idToken) {
+      throw new Error('Missing id token for mobile sign-in');
+    }
+    const credential = GoogleAuthProvider.credential(idToken, accessToken ?? undefined);
+    const result = await signInWithCredential(auth, credential);
+    return commitSignedInUser(result.user);
+  });
+};
+
+function randomNonce(length = 32): string {
+  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  const bytes = Crypto.getRandomBytes(length);
+  let nonce = '';
+  for (let i = 0; i < length; i++) nonce += chars[bytes[i]! % chars.length];
+  return nonce;
+}
+
+export const signInWithApple = async () => {
   if (Platform.OS === 'web') {
-    const result = await signInWithPopup(auth, googleProvider);
-    return result.user;
+    return withHeldAuth(async () => {
+      const provider = new OAuthProvider('apple.com');
+      provider.addScope('email');
+      provider.addScope('name');
+      const result = await signInWithPopup(auth, provider);
+      await saveAppleAccount(
+        result.user,
+        { name: result.user.displayName?.trim(), email: result.user.email ?? undefined },
+        false,
+      );
+      return auth.currentUser ?? result.user;
+    });
   }
 
-  if (!idToken) {
-    throw new Error('Missing id token for mobile sign-in');
+  if (Platform.OS !== 'ios') {
+    throw new Error('Apple Sign-In is only available on iOS and web');
   }
-  const credential = GoogleAuthProvider.credential(idToken, accessToken ?? undefined);
-  const result = await signInWithCredential(auth, credential);
-  return result.user;
+
+  const rawNonce = randomNonce();
+  const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
+  pendingAuthDisplayName = null;
+  const apple = await AppleAuthentication.signInAsync({
+    requestedScopes: [
+      AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+      AppleAuthentication.AppleAuthenticationScope.EMAIL,
+    ],
+    nonce: hashedNonce,
+  });
+  if (!apple.identityToken) {
+    throw new Error('Apple Sign-In did not return an identity token');
+  }
+
+  const provider = new OAuthProvider('apple.com');
+  const credential = provider.credential({
+    idToken: apple.identityToken,
+    rawNonce,
+  });
+  const name = [apple.fullName?.givenName, apple.fullName?.familyName]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(' ');
+  const email = apple.email?.trim() || emailFromIdentityToken(apple.identityToken);
+  const profile = await rememberAppleProfile(apple.user, { name, email });
+  return withHeldAuth(async () => {
+    const result = await signInWithCredential(auth, credential);
+    await result.user.reload();
+    const signedIn = auth.currentUser ?? result.user;
+    const sharedEmail = email || providerEmail(signedIn, 'apple.com') || signedIn.email?.trim() || '';
+    if (sharedEmail) pendingAuthEmail = sharedEmail;
+    await saveAppleAccount(
+      signedIn,
+      { ...profile, email: sharedEmail || profile.email },
+      !!sharedEmail,
+    );
+    return auth.currentUser ?? result.user;
+  });
 };
 
 export const signInWithEmail = async (email: string, password: string) => {
-  const result = await signInWithEmailAndPassword(auth, email.trim(), password);
-  return result.user;
+  return withHeldAuth(async () => {
+    const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+    return commitSignedInUser(result.user);
+  });
 };
 
 export const signUpWithEmail = async (email: string, password: string) => {
-  const trimmedEmail = email.trim();
-  const result = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
-  const user = auth.currentUser ?? result.user;
-
-  const displayName = trimmedEmail.split('@')[0] || 'User';
-  await updateProfile(user, { displayName });
-
-  auth.useDeviceLanguage();
-  try {
-    await sendEmailVerification(auth.currentUser ?? user);
-  } catch {
-    // Verify screen resends if this fails; do not block sign-up.
-  }
-
-  return auth.currentUser ?? user;
+  return withHeldAuth(async () => {
+    const trimmedEmail = email.trim();
+    const result = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
+    const user = auth.currentUser ?? result.user;
+    const displayName = trimmedEmail.split('@')[0] || 'User';
+    await updateProfile(user, { displayName });
+    auth.useDeviceLanguage();
+    try {
+      await sendEmailVerification(auth.currentUser ?? user);
+    } catch {
+      // Verify screen resends if this fails; do not block sign-up.
+    }
+    return commitSignedInUser(auth.currentUser ?? user);
+  });
 };
 
 /** Email/password accounts must verify. OAuth (Google/Apple) is already trusted. */
@@ -236,6 +455,8 @@ export const changePassword = async (currentPassword: string, newPassword: strin
 };
 
 export const signOut = async () => {
+  pendingAuthDisplayName = null;
+  pendingAuthEmail = null;
   await firebaseSignOut(auth);
 };
 
@@ -248,7 +469,9 @@ export const deleteCurrentUser = async () => {
 export const getCurrentUser = () => auth.currentUser;
 
 export const onAuthStateChange = (callback: (user: User | null) => void) => {
+  authListener = callback;
   return onAuthStateChanged(auth, (user) => {
+    if (holdAuthUser && user) return;
     callback(user);
   });
 };
