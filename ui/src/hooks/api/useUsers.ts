@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { UsersService, UserInput, UserUpdate } from '@moijia/client';
 import { queryKeys } from '../../config/queryClient';
+import { retryUnlessNotFound } from '../../utils/apiErrors';
 
 export function useUsers() {
   return useQuery({
@@ -16,6 +17,7 @@ export function useUser(id: string) {
     queryFn: () => UsersService.getUser(id),
     enabled: !!id,
     placeholderData: keepPreviousData,
+    retry: retryUnlessNotFound,
   });
 }
 

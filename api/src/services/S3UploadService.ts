@@ -163,10 +163,16 @@ export class S3UploadService {
   }
 
   public async deleteManagedUploadBestEffort(sourceUrl: string): Promise<void> {
+    const key = tryExtractUploadObjectKey(sourceUrl, getS3Config());
+    if (!key) return;
+    await this.deleteManagedObjectKeyBestEffort(key);
+  }
+
+  public async deleteManagedObjectKeyBestEffort(objectKey: string): Promise<void> {
     try {
+      const key = objectKey.trim();
+      if (!key.startsWith(`${STORAGE_KEY_PREFIX}/`)) return;
       const cfg = getS3Config();
-      const key = tryExtractUploadObjectKey(sourceUrl, cfg);
-      if (!key) return;
       if (cfg) {
         const client = createS3Client(cfg);
         await client.send(new DeleteObjectCommand({ Bucket: cfg.bucket, Key: key }));

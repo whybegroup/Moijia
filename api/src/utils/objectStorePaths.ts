@@ -39,6 +39,14 @@ export function urlMatchesOurObjectStore(url: string, cfg: S3Config): boolean {
   } catch {
     /* ignore */
   }
+  const webOrigin = process.env.PUBLIC_WEB_ORIGIN?.trim();
+  if (webOrigin) {
+    try {
+      if (u.origin === new URL(webOrigin).origin) return true;
+    } catch {
+      /* ignore */
+    }
+  }
   if (u.host === `${cfg.bucket}.s3.${cfg.region}.amazonaws.com`) return true;
   if (u.host === `${cfg.bucket}.s3.amazonaws.com`) return true;
   if (u.host === `s3.${cfg.region}.amazonaws.com`) return true;

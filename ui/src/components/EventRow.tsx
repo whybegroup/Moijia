@@ -87,8 +87,7 @@ export function EventRow({ ev, group, groupColorHex, onPress, onGroupPress, isLa
       style={[
         styles.row,
         {
-          backgroundColor: isPast ? '#F5F5F4' : Colors.surface,
-          opacity: isPast ? 0.5 : 1,
+          backgroundColor: isPast ? Colors.bg : Colors.surface,
         },
         !isLast && styles.rowBorder,
       ]}

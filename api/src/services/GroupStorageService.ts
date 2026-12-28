@@ -486,6 +486,28 @@ export class GroupStorageService {
     return [...new Set([...referenced, ...tracked.map((r) => r.publicUrl)].filter(Boolean))];
   }
 
+  /** Object keys for every managed file stored under this group. */
+  public async collectAllManagedKeysForPurge(groupId: string): Promise<string[]> {
+    const [urls, tracked] = await Promise.all([
+      this.collectAllManagedUrlsForPurge(groupId),
+      prisma.groupStorageFile.findMany({
+        where: { groupId },
+        select: { objectKey: true },
+      }),
+    ]);
+    const keys = new Set<string>();
+    for (const row of tracked) {
+      const key = row.objectKey?.trim();
+      if (key) keys.add(key);
+    }
+    const cfg = getS3Config();
+    for (const url of urls) {
+      const key = tryExtractUploadObjectKey(url, cfg);
+      if (key) keys.add(key);
+    }
+    return [...keys];
+  }
+
   public async purgeOldestUntilUnderCap(groupId: string, capBytes: number): Promise<void> {
     const files = await prisma.groupStorageFile.findMany({
       where: { groupId },

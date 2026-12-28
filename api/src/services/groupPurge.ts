@@ -15,9 +15,9 @@ export async function purgeGroupCompletely(groupId: string): Promise<boolean> {
   if (!exists) return false;
 
   await groupFriendships.removeAllForGroup(groupId);
-  const urlsToPurge = await groupStorage.collectAllManagedUrlsForPurge(groupId);
+  const keysToPurge = await groupStorage.collectAllManagedKeysForPurge(groupId);
   await prisma.group.delete({ where: { id: groupId } });
-  await Promise.all(urlsToPurge.map((url) => objectStore.deleteManagedUploadBestEffort(url)));
+  await Promise.all(keysToPurge.map((key) => objectStore.deleteManagedObjectKeyBestEffort(key)));
   await groupStorage.deleteTrackingForGroup(groupId);
   return true;
 }

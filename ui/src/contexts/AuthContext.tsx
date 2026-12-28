@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import {
   User,
@@ -13,6 +13,14 @@ import {
 import { UsersService } from '@moijia/client';
 import { queryClient, queryKeys } from '../config/queryClient';
 import { logOutRevenueCat } from '../services/revenueCat';
+import { isNotFoundError } from '../utils/apiErrors';
+import {
+  clearConfirmedAccount,
+  clearInteractiveSignIn,
+  isInteractiveSignIn,
+  logoutMissingAccount,
+  markAccountConfirmed,
+} from '../services/accountSession';
 
 interface AuthContextType {
   user: User | null;
@@ -42,6 +50,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
   const [loading, setLoading] = useState(true);
+  const signOutRef = useRef<() => Promise<void>>(async () => {});
 
   const applyUser = useCallback((next: User | null) => {
     setUser(next);
@@ -51,14 +60,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const syncUserToDatabase = async (firebaseUser: User) => {
     const displayName = resolveAuthDisplayName(firebaseUser);
     const email = resolveAuthEmail(firebaseUser);
+    const interactive = isInteractiveSignIn();
     try {
-      await UsersService.syncUser({
-        id: firebaseUser.uid,
-        name: displayName,
-        displayName: displayName,
-        email,
-      });
-      const existing = await UsersService.getUser(firebaseUser.uid);
+      let existing;
+      try {
+        existing = await UsersService.getUser(firebaseUser.uid);
+      } catch (error) {
+        if (!isNotFoundError(error)) throw error;
+        if (!interactive) {
+          clearInteractiveSignIn();
+          await logoutMissingAccount(() => signOutRef.current());
+          return;
+        }
+        existing = await UsersService.syncUser({
+          id: firebaseUser.uid,
+          name: displayName,
+          displayName,
+          email,
+        });
+      }
+      clearInteractiveSignIn();
+      await markAccountConfirmed(firebaseUser.uid);
       const saved = existing.displayName?.trim();
       const mail = existing.email ?? email;
       const generated = !saved || saved === 'User' || saved === mail || saved === mail?.split('@')[0];
@@ -105,11 +127,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [applyUser]);
 
   const signOut = useCallback(async () => {
+    await clearConfirmedAccount();
     await logOutRevenueCat();
     queryClient.clear();
     await firebaseSignOut();
     applyUser(null);
   }, [applyUser]);
+
+  signOutRef.current = signOut;
 
   const value = {
     user,

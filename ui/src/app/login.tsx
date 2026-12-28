@@ -27,6 +27,7 @@ import { WEB_APP_MAX_WIDTH } from '../constants/webAppMaxWidth';
 import { LegalDocumentModal, type LegalDocumentId } from '../components/LegalDocumentModal';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { createThemedStyles } from '../constants/createThemedStyles';
+import { consumeAccountNotice } from '../services/accountSession';
 
 function GoogleLogo({ size = 26 }: { size?: number }) {
   return (
@@ -111,6 +112,12 @@ export default function LoginScreen() {
     Keyboard.dismiss();
     setLegalDoc(document);
   };
+
+  useEffect(() => {
+    void consumeAccountNotice().then((msg) => {
+      if (msg) setError(msg);
+    });
+  }, []);
 
   useEffect(() => {
     if (Platform.OS !== 'android' || (!emailMode && !legalDoc)) return;
@@ -280,6 +287,7 @@ export default function LoginScreen() {
       <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
         <View style={styles.signInBlock}>
           <Text style={styles.providerLabel}>Sign in using one of the following methods:</Text>
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
           <View style={styles.providerRow}>
             {appleReady ? (
               <TouchableOpacity

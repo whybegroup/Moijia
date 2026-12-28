@@ -2041,7 +2041,7 @@ export function PollDetailScreen({
                     styles.submitVoteBtn,
                     submitVoteMutation.isPending && { opacity: 0.7 },
                     deletePollMutation.isPending && { opacity: 0.7 },
-                    isPollClosed && { opacity: 0.65 },
+                    isPollClosed && { opacity: 0.85 },
                   ]}
                   disabled={submitVoteMutation.isPending || deletePollMutation.isPending || isPollClosed}
                   onPress={async () => {
@@ -2579,7 +2579,7 @@ const styles = createThemedStyles(() => ({
   resultText: {
     fontSize: 11,
     fontFamily: Fonts.medium,
-    color: '#6B7280',
+    color: Colors.textSub,
     minWidth: 72,
     textAlign: 'right',
   },
@@ -2603,7 +2603,7 @@ const styles = createThemedStyles(() => ({
     width: 22,
     fontSize: 10,
     fontFamily: Fonts.semiBold,
-    color: '#6B7280',
+    color: Colors.textSub,
     textAlign: 'left',
   },
   rankingChartBarArea: {
@@ -2638,7 +2638,7 @@ const styles = createThemedStyles(() => ({
   rankingChartCount: {
     fontSize: 10,
     fontFamily: Fonts.medium,
-    color: '#6B7280',
+    color: Colors.textSub,
     flexShrink: 0,
   },
   rankingChartVoteTotal: {
@@ -2654,13 +2654,13 @@ const styles = createThemedStyles(() => ({
     marginTop: 0,
     borderRadius: Radius.xl,
     borderWidth: 1,
-    borderColor: '#D5DAE1',
+    borderColor: Colors.borderStrong,
     backgroundColor: Colors.bg,
     paddingVertical: 13,
     alignItems: 'center',
   },
   submitVoteBtnText: {
-    color: '#344054',
+    color: Colors.text,
     fontSize: 15,
     fontFamily: Fonts.semiBold,
   },
@@ -2668,13 +2668,13 @@ const styles = createThemedStyles(() => ({
     marginTop: 8,
     borderRadius: Radius.xl,
     borderWidth: 1,
-    borderColor: '#D5DAE1',
+    borderColor: Colors.borderStrong,
     backgroundColor: Colors.bg,
     paddingVertical: 13,
     alignItems: 'center',
   },
   closePollBtnText: {
-    color: '#344054',
+    color: Colors.text,
     fontSize: 15,
     fontFamily: Fonts.semiBold,
   },

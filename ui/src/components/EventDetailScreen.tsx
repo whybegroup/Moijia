@@ -4095,7 +4095,7 @@ function RsvpBtn({ status, active, disabled, isWaitlist, onPress, onLongPress }:
     <TouchableOpacity 
       onPress={onPress} 
       onLongPress={onLongPress} 
-      style={[styles.rsvpBtn, { borderColor: border, backgroundColor: bg, opacity: disabled ? 0.5 : 1 }]} 
+      style={[styles.rsvpBtn, { borderColor: border, backgroundColor: bg, opacity: disabled ? 0.72 : 1 }]} 
       activeOpacity={0.8}
       disabled={disabled}
     >

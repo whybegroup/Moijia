@@ -463,7 +463,7 @@ export function ThreadedCommentsSection({
                           ]}
                         >
                           {saveEditBusy ? (
-                            <ActivityIndicator size="small" color="#fff" />
+                            <ActivityIndicator size="small" color={Colors.accentFg} />
                           ) : (
                             <Text style={styles.commentEditPrimaryBtnText}>Save</Text>
                           )}
@@ -1012,7 +1012,7 @@ const styles = createThemedStyles(() => ({
   commentEditPrimaryBtnText: {
     fontSize: 13,
     fontFamily: Fonts.semiBold,
-    color: '#fff',
+    color: Colors.accentFg,
   },
   commentInput: {
     minHeight: 42,

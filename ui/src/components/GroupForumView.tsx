@@ -3108,7 +3108,7 @@ const styles = createThemedStyles(() => ({
   commentEditPrimaryBtnText: {
     fontSize: 13,
     fontFamily: Fonts.semiBold,
-    color: '#fff',
+    color: Colors.accentFg,
   },
   commentOptionsModalRoot: {
     flex: 1,

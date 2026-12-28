@@ -24,6 +24,7 @@ import {
 } from 'firebase/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UsersService } from '@moijia/client';
+import { markInteractiveSignIn } from '../services/accountSession';
 import { Platform } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
@@ -218,6 +219,7 @@ async function saveAppleAccount(user: User, profile: AppleProfile, emailJustShar
       displayName,
       email,
     });
+    markInteractiveSignIn();
     return;
   }
   const patch: { displayName?: string; name?: string; email?: string } = {};
@@ -229,6 +231,7 @@ async function saveAppleAccount(user: User, profile: AppleProfile, emailJustShar
   const nextEmail = sharedEmail || (!existing.email ? email : undefined);
   if (nextEmail && nextEmail !== existing.email) patch.email = nextEmail;
   if (patch.displayName || patch.email) await UsersService.updateUser(user.uid, patch);
+  markInteractiveSignIn();
 }
 
 async function commitSignedInUser(user: User): Promise<User> {
@@ -240,6 +243,7 @@ async function commitSignedInUser(user: User): Promise<User> {
     displayName,
     email,
   });
+  markInteractiveSignIn();
   return auth.currentUser ?? user;
 }
 

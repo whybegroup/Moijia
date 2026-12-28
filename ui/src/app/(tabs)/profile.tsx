@@ -38,6 +38,12 @@ import {
   signInProviderLabels,
 } from '../../config/firebase';
 import { apiErrorMessage } from '../../utils/apiErrors';
+import {
+  allowMissingAccountLogout,
+  clearConfirmedAccount,
+  markAccountConfirmed,
+  suppressMissingAccountLogout,
+} from '../../services/accountSession';
 import { queryClient } from '../../config/queryClient';
 import { logOutRevenueCat } from '../../services/revenueCat';
 import { createThemedStyles } from '../../constants/createThemedStyles';
@@ -337,6 +343,8 @@ export default function ProfileScreen() {
   };
 
   const performDeleteAccount = async () => {
+    suppressMissingAccountLogout();
+    await clearConfirmedAccount();
     try {
       await logOutRevenueCat();
       queryClient.clear();
@@ -349,6 +357,8 @@ export default function ProfileScreen() {
         await firebaseSignOut();
       }
     } catch (e) {
+      allowMissingAccountLogout();
+      if (userId) await markAccountConfirmed(userId);
       const msg = apiErrorMessage(e, 'Failed to delete account');
       if (Platform.OS === 'web') window.alert(msg);
       else Alert.alert('Error', msg);

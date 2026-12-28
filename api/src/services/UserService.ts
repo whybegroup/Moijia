@@ -3,14 +3,13 @@ import { User, UserInput, UserUpdate } from '../models';
 import { mergeNotifPrefs, parseNotifPrefsJson } from '../utils/notifPrefsCore';
 import { parseGroupOrderJson, serializeGroupOrderJson } from '../utils/groupOrder';
 import type { GroupOrderInput } from '../models/GroupOrder';
-import { groupStorage } from './GroupStorageService';
 import { S3UploadService } from './S3UploadService';
 import { deleteRevenueCatSubscriber, setRevenueCatEmail } from './RevenueCatService';
 import { groupBilling } from './GroupBillingService';
 import { httpError } from '../utils/httpError';
 import { normalizeTimeZone } from '../utils/timeZone';
 import { parseSubscriptionTier } from '../utils/subscriptionTiers';
-import { groupFriendships } from './GroupFriendshipService';
+import { purgeGroupCompletely } from './groupPurge';
 
 const prisma = new PrismaClient();
 const objectStore = new S3UploadService();
@@ -217,11 +216,7 @@ export class UserService {
     });
 
     for (const group of groups) {
-      await groupFriendships.removeAllForGroup(group.id);
-      const urls = await groupStorage.collectAllManagedUrlsForPurge(group.id);
-      await prisma.group.delete({ where: { id: group.id } });
-      await Promise.all(urls.map((u) => objectStore.deleteManagedUploadBestEffort(u)));
-      await groupStorage.deleteTrackingForGroup(group.id);
+      await purgeGroupCompletely(group.id);
     }
   }
 

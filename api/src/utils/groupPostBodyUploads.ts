@@ -7,6 +7,10 @@ export const FORUM_DELETED_FILE_HREF = 'moijia:deleted-file';
 
 export type ForumBodyUpload = { url: string; fileName?: string };
 
+function isManagedUploadUrl(url: string): boolean {
+  return /\/storage\//i.test(url) || /\/f\/[^/\s]+\/[^/\s]+/i.test(url);
+}
+
 function fileNameFromAlt(alt: string | undefined): string | undefined {
   const name = alt?.trim();
   if (!name) return undefined;
@@ -113,11 +117,11 @@ export function extractUploadItemsFromPlainText(text: string | null | undefined)
   for (const m of raw.matchAll(named)) {
     const url = (m[2] ?? '').replace(/[.,;)\]]+$/, '').trim();
     const fileName = fileNameFromAlt(m[1]);
-    if (url && /\/storage\//i.test(url)) addUpload(map, { url, fileName });
+    if (url && isManagedUploadUrl(url)) addUpload(map, { url, fileName });
   }
   for (const m of raw.matchAll(/https?:\/\/[^\s]+/g)) {
     const url = m[0].replace(/[.,;)\]]+$/, '').trim();
-    if (url && /\/storage\//i.test(url)) addUpload(map, { url });
+    if (url && isManagedUploadUrl(url)) addUpload(map, { url });
   }
   return [...map.values()];
 }
