@@ -816,40 +816,6 @@ export function ThreadedCommentsSection({
                   multiline
                 />
               )}
-              {onDraftPhotoUrlsChange && (onUploadDraftPhoto || onTakeDraftPhoto || onAddDraftPhotoByUrl) ? (
-                <View style={styles.commentComposerAttachRow}>
-                  <AddImageButton
-                    iconOnly
-                    label="Add photo"
-                    triggerIconName="camera-outline"
-                    optionsModalTitle="Add photo or video"
-                    linkModalTitle="Media URL"
-                    disabled={draftPhotoBusy}
-                    busy={draftPhotoBusy}
-                    onTakePhoto={onTakeDraftPhoto ? () => void onTakeDraftPhoto() : undefined}
-                    onChooseFromLibrary={
-                      onUploadDraftPhoto ? () => void onUploadDraftPhoto() : undefined
-                    }
-                    onInsertLink={
-                      onAddDraftPhotoByUrl
-                        ? async (url) => {
-                            await onAddDraftPhotoByUrl(url.trim());
-                          }
-                        : undefined
-                    }
-                  />
-                  {onAttachDraftFile ? (
-                    <TouchableOpacity
-                      style={[styles.commentAttachFileBtn, draftPhotoBusy && styles.replyBtnDisabled]}
-                      onPress={() => void onAttachDraftFile()}
-                      disabled={draftPhotoBusy}
-                      accessibilityLabel="Attach file"
-                    >
-                      <Ionicons name="attach-outline" size={16} color={Colors.textSub} />
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-              ) : null}
               {draftPhotoUrls.length > 0 &&
               (onDraftPhotoUrlsChange || onRemoveDraftPhotoAtIndex) ? (
                 <View style={styles.commentComposerPhotoRow}>
@@ -882,7 +848,7 @@ export function ThreadedCommentsSection({
                         style={styles.commentComposerPhotoRemoveBtn}
                         accessibilityLabel="Remove photo"
                       >
-                        <Ionicons name="close" size={11} color="#fff" />
+                        <Ionicons name="close" size={11} color={Colors.accentFg} />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -913,13 +879,49 @@ export function ThreadedCommentsSection({
                   ))}
                 </View>
               ) : null}
-              <TouchableOpacity
-                style={[styles.replyBtn, !canSubmitDraft && styles.replyBtnDisabled]}
-                onPress={() => void onSubmitDraft()}
-                disabled={!canSubmitDraft}
-              >
-                <Text style={styles.replyBtnText}>{replyTargetId ? 'Reply' : 'Comment'}</Text>
-              </TouchableOpacity>
+              <View style={styles.commentComposerAttachRow}>
+                {onDraftPhotoUrlsChange && (onUploadDraftPhoto || onTakeDraftPhoto || onAddDraftPhotoByUrl) ? (
+                  <>
+                    <AddImageButton
+                      iconOnly
+                      label="Add photo"
+                      triggerIconName="camera-outline"
+                      optionsModalTitle="Add photo or video"
+                      linkModalTitle="Media URL"
+                      disabled={draftPhotoBusy}
+                      busy={draftPhotoBusy}
+                      onTakePhoto={onTakeDraftPhoto ? () => void onTakeDraftPhoto() : undefined}
+                      onChooseFromLibrary={
+                        onUploadDraftPhoto ? () => void onUploadDraftPhoto() : undefined
+                      }
+                      onInsertLink={
+                        onAddDraftPhotoByUrl
+                          ? async (url) => {
+                              await onAddDraftPhotoByUrl(url.trim());
+                            }
+                          : undefined
+                      }
+                    />
+                    {onAttachDraftFile ? (
+                      <TouchableOpacity
+                        style={[styles.commentAttachFileBtn, draftPhotoBusy && styles.replyBtnDisabled]}
+                        onPress={() => void onAttachDraftFile()}
+                        disabled={draftPhotoBusy}
+                        accessibilityLabel="Attach file"
+                      >
+                        <Ionicons name="attach-outline" size={16} color={Colors.textSub} />
+                      </TouchableOpacity>
+                    ) : null}
+                  </>
+                ) : null}
+                <TouchableOpacity
+                  style={[styles.replyBtn, !canSubmitDraft && styles.replyBtnDisabled]}
+                  onPress={() => void onSubmitDraft()}
+                  disabled={!canSubmitDraft}
+                >
+                  <Text style={styles.replyBtnText}>{replyTargetId ? 'Reply' : 'Comment'}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
         </>
@@ -1027,7 +1029,7 @@ const styles = createThemedStyles(() => ({
     backgroundColor: Colors.bg,
   },
   replyBtn: {
-    alignSelf: 'flex-start',
+    marginLeft: 'auto',
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: Radius.md,

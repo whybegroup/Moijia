@@ -1706,7 +1706,7 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
                   style={styles.composerPhotoRemoveBtn}
                   accessibilityLabel="Remove photo"
                 >
-                  <Ionicons name="close" size={11} color="#fff" />
+                  <Ionicons name="close" size={11} color={Colors.accentFg} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -2880,7 +2880,11 @@ const styles = createThemedStyles(() => ({
     flex: 1,
   },
   commentReactionPickerCenter: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,

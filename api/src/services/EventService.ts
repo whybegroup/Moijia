@@ -37,6 +37,7 @@ import {
   newEventNotificationBody,
   timeSuggestionNotificationBody,
 } from '../utils/formatNotificationEventWhen';
+import { defaultEventWatch } from '../utils/eventWatch';
 
 const prisma = new PrismaClient();
 
@@ -389,8 +390,7 @@ export class EventService {
   }
 
   /**
-   * Notify active group members when location or start/end changes (excludes the editor).
-   * Uses the same audience as new-event alerts so calendar drag and form edits all reach the group.
+   * Notify people following this event when location or start/end changes (excludes the editor).
    */
   private async notifyWatchersEventScheduleOrLocation(
     eventId: string,
@@ -408,11 +408,9 @@ export class EventService {
     }
   ): Promise<void> {
     const normLoc = (l: string | null | undefined) => (l ?? '').trim();
-    const members = await prisma.groupMember.findMany({
-      where: { groupId, status: 'active' },
-      select: { userId: true },
-    });
-    const recipientIds = members.map((m) => m.userId).filter((uid) => uid !== excludeUserId);
+    const recipientIds = (await this.getUserIdsWatchingEvent(eventId)).filter(
+      (uid) => uid !== excludeUserId
+    );
     if (recipientIds.length === 0) return;
 
     if (changes.locChanged) {
@@ -434,7 +432,14 @@ export class EventService {
       await notificationService.createForUsersInTheirTimeZone(
         recipientIds,
         'Event time updated',
-        (timeZone) => eventTimeUpdatedNotificationBody(name, new Date(changes.start), timeZone, changes.isAllDay),
+        (timeZone) =>
+          eventTimeUpdatedNotificationBody(
+            name,
+            new Date(changes.start),
+            new Date(changes.end),
+            timeZone,
+            changes.isAllDay
+          ),
         {
           type: 'event_time_changed',
           icon: '🕐',
@@ -471,10 +476,7 @@ export class EventService {
     const watching: string[] = [];
     for (const uid of candidateIds) {
       const rsvp = event.rsvps.find((x) => x.userId === uid);
-      const defaultWatch =
-        event.createdBy === uid ||
-        rsvp?.status === 'going' ||
-        rsvp?.status === 'maybe';
+      const defaultWatch = defaultEventWatch(event.createdBy, uid, rsvp?.status);
 
       const explicit = rowByUser.get(uid);
       const effective = explicit !== undefined ? explicit : defaultWatch;
@@ -491,10 +493,7 @@ export class EventService {
     const event = await prisma.event.findUnique({ where: { id: eventId } });
     if (!event) return detailed;
     const rsvp = detailed.rsvps.find((r) => r.userId === viewerUserId);
-    const defaultWatch =
-      event.createdBy === viewerUserId ||
-      rsvp?.status === 'going' ||
-      rsvp?.status === 'maybe';
+    const defaultWatch = defaultEventWatch(event.createdBy, viewerUserId, rsvp?.status);
 
     const row = await prisma.eventWatch.findUnique({
       where: {
@@ -534,8 +533,7 @@ export class EventService {
     }
 
     const rsvp = event.rsvps.find((r) => r.userId === userId);
-    const defaultWatch =
-      event.createdBy === userId || rsvp?.status === 'going' || rsvp?.status === 'maybe';
+    const defaultWatch = defaultEventWatch(event.createdBy, userId, rsvp?.status);
 
     const want = input.watching;
 
@@ -1486,7 +1484,7 @@ export class EventService {
     const row = await prisma.comment.findUnique({
       where: { id: commentId },
       include: {
-        event: { select: { id: true, groupId: true, createdBy: true } },
+        event: { select: { id: true, name: true, groupId: true, createdBy: true } },
       },
     });
     if (!row) {
@@ -1503,6 +1501,27 @@ export class EventService {
       await prisma.commentReaction.create({
         data: { commentId, userId: input.userId, emoji },
       });
+      if (row.userId !== input.userId) {
+        const who = await prisma.user.findUnique({
+          where: { id: input.userId },
+          select: { displayName: true },
+        });
+        void notificationService
+          .createForUser(
+            row.userId,
+            'New reaction on your comment',
+            `${who?.displayName || 'Someone'} reacted ${emoji} to your comment on "${row.event.name}"`,
+            {
+              type: 'comment_reaction',
+              icon: emoji,
+              eventId: row.event.id,
+              groupId: row.event.groupId,
+              commentId,
+              dest: 'event',
+            }
+          )
+          .catch((err) => console.error('Failed to create comment reaction notification:', err));
+      }
     }
 
     const full = await prisma.comment.findUnique({

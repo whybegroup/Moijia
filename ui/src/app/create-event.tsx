@@ -1676,7 +1676,7 @@ export default function CreateEventScreen() {
                       />
                       <TouchableOpacity onPress={() => removeCoverPhotoAt(i)}
                         style={styles.removeThumb}>
-                        <Ionicons name="close" size={11} color="#fff" />
+                        <Ionicons name="close" size={11} color={Colors.accentFg} />
                       </TouchableOpacity>
                     </View>
                   ))}

@@ -85,3 +85,27 @@ export function formatEventWhen(date: Date, timeZone?: string | null, isAllDay?:
   if (isAllDay) return day;
   return `${day} at ${withZone(formatZonedClock(date, timeZone), parts)}`;
 }
+
+/** Start–end range in the same style as `formatEventWhen`. */
+export function formatEventWhenRange(
+  start: Date,
+  end: Date,
+  timeZone?: string | null,
+  isAllDay?: boolean | null
+): string {
+  const startParts = zonedParts(start, timeZone);
+  const endParts = zonedParts(end, timeZone);
+  const sameDay =
+    startParts.year === endParts.year &&
+    startParts.month === endParts.month &&
+    startParts.day === endParts.day;
+  if (isAllDay) {
+    const startDay = formatEventWhen(start, timeZone, true);
+    if (sameDay) return startDay;
+    return `${startDay} – ${formatEventWhen(end, timeZone, true)}`;
+  }
+  if (sameDay && startParts.zoneName === endParts.zoneName) {
+    return `${monthDay(startParts)} at ${formatZonedClock(start, timeZone)} – ${withZone(formatZonedClock(end, timeZone), endParts)}`;
+  }
+  return `${formatEventWhen(start, timeZone, false)} – ${formatEventWhen(end, timeZone, false)}`;
+}

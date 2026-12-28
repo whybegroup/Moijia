@@ -2947,7 +2947,7 @@ export function EventDetailScreen({
                         onPress={() => void removeCoverPhotoAt(i)}
                         style={styles.carouselRemoveThumb}
                       >
-                        <Ionicons name="close" size={11} color="#fff" />
+                        <Ionicons name="close" size={11} color={Colors.accentFg} />
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -4211,7 +4211,6 @@ function AttendanceSheet({ ev, group, users, visible, onClose }: { ev: EventDeta
 }
 
 function MemoSheet({ status, existing, onConfirm, onClose }: { status: RSVPInput.status; existing: string; onConfirm: (m: string) => void; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
   const [val, setVal] = useState(existing || '');
   useEffect(() => {
     setVal(existing || '');
@@ -4242,13 +4241,7 @@ function MemoSheet({ status, existing, onConfirm, onClose }: { status: RSVPInput
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
         />
-        <View
-          style={[
-            styles.rsvpMemoModalCenter,
-            { paddingBottom: Math.max(insets.bottom, 20) },
-          ]}
-          pointerEvents="box-none"
-        >
+        <View style={styles.rsvpMemoModalCenter} pointerEvents="box-none">
           <View style={styles.rsvpMemoModalCard}>
             <Text style={styles.rsvpMemoModalTitle}>{label}</Text>
             <Text style={styles.rsvpMemoModalHint}>Optional note</Text>
@@ -4993,7 +4986,11 @@ const styles = createThemedStyles(() => ({
     flex: 1,
   },
   commentReactionPickerCenter: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
@@ -5447,11 +5444,19 @@ const styles = createThemedStyles(() => ({
   },
   rsvpMemoModalRoot: { flex: 1 },
   rsvpMemoModalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     backgroundColor: Colors.overlay,
   },
   rsvpMemoModalCenter: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,

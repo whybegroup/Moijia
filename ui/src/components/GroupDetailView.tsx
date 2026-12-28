@@ -741,7 +741,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                     onPress={() => void removeCoverPhotoAt(i)}
                     style={styles.coverRemoveThumb}
                   >
-                    <Ionicons name="close" size={11} color="#fff" />
+                    <Ionicons name="close" size={11} color={Colors.accentFg} />
                   </TouchableOpacity>
                 )}
               </View>

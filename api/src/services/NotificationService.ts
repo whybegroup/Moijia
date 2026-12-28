@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { Notification, NotificationInput } from '../models';
 import { notifTypeToPrefKey, parseNotifPrefsJson } from '../utils/notifPrefsCore';
+import { userIsWatchingEvent } from '../utils/eventWatch';
 import { PushNotificationService } from './PushNotificationService';
 import {
   eventTimeUpdatedNotificationBody,
@@ -125,7 +126,12 @@ export class NotificationService {
       dest?: 'group' | 'event' | 'poll';
     }
   ): Promise<Notification | null> {
-    const ok = await this.shouldDeliverNotification(userId, options?.groupId, options?.type);
+    const ok = await this.shouldDeliverNotification(
+      userId,
+      options?.groupId,
+      options?.type,
+      options?.eventId
+    );
     if (!ok) return null;
     return this.create({
       id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -213,30 +219,37 @@ export class NotificationService {
   private async shouldDeliverNotification(
     userId: string,
     groupId: string | undefined,
-    notificationType: string | undefined
+    notificationType: string | undefined,
+    eventId?: string
   ): Promise<boolean> {
     const key = notifTypeToPrefKey(notificationType);
-    if (key === null) return true;
+    if (key !== null) {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { notifPrefsJson: true },
+      });
+      const globalPrefs = parseNotifPrefsJson(user?.notifPrefsJson);
+      if (!globalPrefs[key]) return false;
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { notifPrefsJson: true },
-    });
-    const globalPrefs = parseNotifPrefsJson(user?.notifPrefsJson);
-    if (!globalPrefs[key]) return false;
+      if (groupId) {
+        const member = await prisma.groupMember.findUnique({
+          where: {
+            groupId_userId: { groupId, userId },
+          },
+          select: { status: true, notifPrefsJson: true },
+        });
+        if (!member || member.status !== 'active') return false;
 
-    if (!groupId) return true;
+        const groupPrefs = parseNotifPrefsJson(member.notifPrefsJson);
+        if (!groupPrefs[key]) return false;
+      }
+    }
 
-    const member = await prisma.groupMember.findUnique({
-      where: {
-        groupId_userId: { groupId, userId },
-      },
-      select: { status: true, notifPrefsJson: true },
-    });
-    if (!member || member.status !== 'active') return false;
-
-    const groupPrefs = parseNotifPrefsJson(member.notifPrefsJson);
-    return !!groupPrefs[key];
+    // New-event alerts still go to the group so people can find the event and follow it.
+    if (eventId && notificationType !== 'event_created') {
+      return userIsWatchingEvent(userId, eventId);
+    }
+    return true;
   }
 
   /**
@@ -350,7 +363,7 @@ export class NotificationService {
 
     const events = await prisma.event.findMany({
       where: { id: { in: eventIds } },
-      select: { id: true, name: true, start: true, isAllDay: true },
+      select: { id: true, name: true, start: true, end: true, isAllDay: true },
     });
     const byId = new Map(events.map((e) => [e.id, e]));
 
@@ -377,7 +390,7 @@ export class NotificationService {
         return { ...n, body: newEventNotificationBody(ev.name, ev.start, tz, ev.isAllDay) };
       }
       if (n.type === 'event_time_changed') {
-        return { ...n, body: eventTimeUpdatedNotificationBody(ev.name, ev.start, tz, ev.isAllDay) };
+        return { ...n, body: eventTimeUpdatedNotificationBody(ev.name, ev.start, ev.end, tz, ev.isAllDay) };
       }
       if (n.type === 'time_suggestion') {
         const notifTs = new Date(n.ts).getTime();

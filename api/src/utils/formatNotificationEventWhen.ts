@@ -1,4 +1,4 @@
-import { formatEventWhen, formatZonedClock } from './timeZone';
+import { formatEventWhen, formatEventWhenRange, formatZonedClock } from './timeZone';
 
 function localeZone(timeZone?: string | null): { timeZone: string } {
   return { timeZone: timeZone?.trim() || 'UTC' };
@@ -58,10 +58,11 @@ export function newEventNotificationBody(
 export function eventTimeUpdatedNotificationBody(
   name: string,
   start: Date,
+  end: Date,
   timeZone?: string | null,
   isAllDay?: boolean | null
 ): string {
-  return `"${name}" is now ${formatNotificationEventWhen(start, timeZone, isAllDay)}`;
+  return `"${name}" is now ${formatEventWhenRange(start, end, timeZone, isAllDay)}`;
 }
 
 export function timeSuggestionNotificationBody(

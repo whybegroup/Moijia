@@ -35,6 +35,7 @@ const TYPE_TO_ICON: Record<string, IonName> = {
   subscription: 'diamond-outline',
   post_comment: 'chatbubble-ellipses-outline',
   post_reaction: 'happy-outline',
+  comment_reaction: 'happy-outline',
   general: 'notifications-outline',
 };
 
