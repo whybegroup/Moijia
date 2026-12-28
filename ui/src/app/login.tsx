@@ -699,7 +699,7 @@ const styles = createThemedStyles(() => ({
     fontSize: 15,
     lineHeight: 22,
     fontFamily: Fonts.medium,
-    color: '#787878',
+    color: '#71717A',
     textAlign: 'center',
   },
   providerRow: {
@@ -734,7 +734,7 @@ const styles = createThemedStyles(() => ({
   disclaimer: {
     fontSize: 12,
     fontFamily: Fonts.regular,
-    color: Colors.textSub,
+    color: '#71717A',
     textAlign: 'center',
     lineHeight: 18,
   },

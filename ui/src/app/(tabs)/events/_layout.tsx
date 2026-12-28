@@ -8,10 +8,12 @@ import { EventScopeNavProvider, useEventScopeNav } from '../../../components/eve
 import { useEventSubpage } from '../../../components/eventsScope/useEventSubpage';
 import { useEventsTabParentNavigation } from '../../../components/eventsScope/useEventsTabParentNavigation';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
+import { useTutorial } from '../../../contexts/TutorialContext';
 
 function EventsTabLayoutInner() {
   const subpage = useEventSubpage();
   const { optimisticAllEvents, setOptimisticAllEvents, fromEventId } = useEventScopeNav();
+  const { visible: tutorialVisible } = useTutorial();
 
   useEventsTabParentNavigation();
 
@@ -32,7 +34,7 @@ function EventsTabLayoutInner() {
         <Stack
           screenOptions={{
             headerShown: false,
-            animation: 'slide_from_right',
+            animation: tutorialVisible ? 'none' : 'slide_from_right',
             contentStyle: { flex: 1, backgroundColor: Colors.bg },
           }}
         />

@@ -37,6 +37,7 @@ import {
 } from '../utils/helpers';
 import { Pill } from './ui';
 import { CollapsibleFiltersButton } from './CollapsibleFiltersButton';
+import { TutorialAnchor } from '../contexts/TutorialTargetContext';
 import {
   useGroups,
   useNotifications,
@@ -1115,6 +1116,7 @@ export function PostsListScreen() {
           scrollEventThrottle={16}
         >
           {/* New post composer */}
+          <TutorialAnchor id="posts-composer">
           <View style={styles.card}>
             <View style={styles.cardPad}>
               {newPostDraftDirty ? (
@@ -1310,6 +1312,7 @@ export function PostsListScreen() {
               </View>
             </View>
           </View>
+          </TutorialAnchor>
 
           <Text style={[styles.sectionLabel, { marginTop: 18 }]}>POSTS</Text>
           {adsEnabled ? <ListAdCard /> : null}

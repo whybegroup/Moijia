@@ -22,6 +22,8 @@ import { UserAvatar } from '../../components/UserAvatar';
 import { SubscriptionSettingsCard } from '../../components/SubscriptionSettingsCard';
 import { TimezoneSetting } from '../../components/TimezoneSetting';
 import { AppearanceSetting } from '../../components/AppearanceSetting';
+import { TutorialSetting } from '../../components/TutorialSetting';
+import { TutorialAnchor } from '../../contexts/TutorialTargetContext';
 import { NotificationBellButton } from '../../components/NotificationBellButton';
 import { NotificationsPanelModal } from '../../components/NotificationsPanelModal';
 import { AvatarPickerModal } from '../../components/AvatarPickerModal';
@@ -471,6 +473,7 @@ export default function ProfileScreen() {
         refreshControl={refreshControl}
       >
         <Text style={styles.sectionLabel}>ACCOUNT SETTINGS</Text>
+        <TutorialAnchor id="profile-settings">
         <View style={[styles.card, { marginBottom: 20 }]}>
           <View style={styles.infoRow}>
             <View style={styles.settingsRowText}>
@@ -648,7 +651,9 @@ export default function ProfileScreen() {
           </View>
           <TimezoneSetting />
           <AppearanceSetting />
+          <TutorialSetting />
         </View>
+        </TutorialAnchor>
 
         <SubscriptionSettingsCard />
 

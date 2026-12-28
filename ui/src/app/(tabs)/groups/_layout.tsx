@@ -8,11 +8,13 @@ import { GroupScopeNavProvider, useGroupScopeNav } from '../../../components/gro
 import { groupIdFromPathname } from '../../../components/groupScope/groupIdFromPathname';
 import { useGroupsTabParentNavigation } from '../../../components/groupScope/useGroupsTabParentNavigation';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
+import { useTutorial } from '../../../contexts/TutorialContext';
 
 function GroupsTabLayoutInner() {
   const pathname = usePathname();
   const pathnameGroupId = groupIdFromPathname(pathname);
   const { optimisticAllGroups, setOptimisticAllGroups } = useGroupScopeNav();
+  const { visible: tutorialVisible } = useTutorial();
   const chromeGroupId = optimisticAllGroups ? null : pathnameGroupId;
 
   useGroupsTabParentNavigation({ enabled: !pathnameGroupId });
@@ -31,7 +33,7 @@ function GroupsTabLayoutInner() {
         <Stack
           screenOptions={{
             headerShown: false,
-            animation: 'slide_from_right',
+            animation: tutorialVisible ? 'none' : 'slide_from_right',
             contentStyle: { flex: 1, backgroundColor: Colors.bg },
           }}
         />

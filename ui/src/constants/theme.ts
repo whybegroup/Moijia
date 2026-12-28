@@ -87,8 +87,20 @@ export const darkColors: ThemeColors = {
   webGutter:    '#09090B',
 };
 
-let activeScheme: ColorSchemeName = 'light';
-let activeColors: ThemeColors = lightColors;
+function detectInitialColorScheme(): ColorSchemeName {
+  if (
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  ) {
+    return 'dark';
+  }
+  return 'light';
+}
+
+let activeScheme: ColorSchemeName = detectInitialColorScheme();
+let activeColors: ThemeColors = activeScheme === 'dark' ? darkColors : lightColors;
 
 export function getActiveColorScheme(): ColorSchemeName {
   return activeScheme;

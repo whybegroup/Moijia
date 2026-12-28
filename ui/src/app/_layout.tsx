@@ -34,6 +34,9 @@ import { isPublicAppSegment } from '../constants/legal';
 import { needsEmailVerification } from '../config/firebase';
 import { initMobileAds } from '../services/mobileAds';
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
+import { TutorialProvider, useTutorial } from '../contexts/TutorialContext';
+import { TutorialTargetProvider } from '../contexts/TutorialTargetContext';
+import { FirstTimeTutorial } from '../components/FirstTimeTutorial';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -43,6 +46,7 @@ function RootLayoutNav() {
   const pathname = usePathname();
   const searchParams = useGlobalSearchParams<{ returnTo?: string | string[] }>();
   const router = useRouter();
+  const { visible: tutorialVisible } = useTutorial();
 
   useEffect(() => {
     if (loading) {
@@ -96,7 +100,10 @@ function RootLayoutNav() {
       <Stack.Screen name="terms" options={{ headerShown: false }} />
       <Stack.Screen name="privacy" options={{ headerShown: false }} />
       <Stack.Screen name="support" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" />
+      <Stack.Screen
+        name="(tabs)"
+        options={{ animation: tutorialVisible ? 'none' : 'slide_from_right' }}
+      />
       <Stack.Screen name="event/[id]" />
       <Stack.Screen
         name="create-event"
@@ -206,6 +213,8 @@ export default function RootLayout() {
         <AuthProvider>
           <PurchasesProvider>
             <CurrentUserProvider>
+            <TutorialProvider>
+            <TutorialTargetProvider>
             {Platform.OS !== 'web' ? <PushNotificationsRegistrar /> : null}
             <GestureHandlerRootView style={{ flex: 1 }}>
               <OverflowMenuHostProvider>
@@ -214,6 +223,7 @@ export default function RootLayout() {
                 <ThemedStatusBar />
                 <ThemeSplashGate />
                 <RootLayoutNav />
+                <FirstTimeTutorial />
                 <AppToastMount />
                 <UploadProgressBanner />
                 {Platform.OS !== 'web' ? <ForegroundNotificationBanner /> : null}
@@ -221,6 +231,8 @@ export default function RootLayout() {
               </WebAppFrame>
               </OverflowMenuHostProvider>
             </GestureHandlerRootView>
+            </TutorialTargetProvider>
+            </TutorialProvider>
             </CurrentUserProvider>
           </PurchasesProvider>
         </AuthProvider>

@@ -1,14 +1,17 @@
 import {
+  Children,
+  cloneElement,
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { Appearance, AppState, Platform, useColorScheme } from 'react-native';
+import { Appearance, AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SystemUI from 'expo-system-ui';
 import {
@@ -60,6 +63,7 @@ function applyResolvedScheme(scheme: ColorSchemeName) {
   refreshThemedStyles();
   void SystemUI.setBackgroundColorAsync(Colors.bg);
   if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = scheme;
     document.documentElement.style.backgroundColor = Colors.webGutter;
     document.body.style.backgroundColor = Colors.webGutter;
   }
@@ -70,16 +74,87 @@ function readSystemScheme(scheme: string | null | undefined): ColorSchemeName | 
   return null;
 }
 
+/** Firefox website appearance and other browser UI settings surface through this query. */
+function readBrowserSystemScheme(): ColorSchemeName | null {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
+  try {
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+    if (window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function readCurrentSystemScheme(
+  appearanceScheme: string | null | undefined,
+  hookedScheme: string | null | undefined,
+): ColorSchemeName | null {
+  if (Platform.OS === 'web') {
+    return (
+      readBrowserSystemScheme() ??
+      readSystemScheme(appearanceScheme) ??
+      readSystemScheme(hookedScheme)
+    );
+  }
+  return readSystemScheme(appearanceScheme) ?? readSystemScheme(hookedScheme);
+}
+
+function subscribeSystemScheme(onStoreChange: () => void): () => void {
+  const appearanceSub = Appearance.addChangeListener(() => {
+    onStoreChange();
+  });
+  const appSub = AppState.addEventListener('change', (state) => {
+    if (state === 'active') onStoreChange();
+  });
+  const onMediaChange = () => {
+    onStoreChange();
+  };
+  let media: MediaQueryList | null = null;
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia) {
+    media = window.matchMedia('(prefers-color-scheme: dark)');
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onMediaChange);
+    } else {
+      media.addListener(onMediaChange);
+    }
+    window.addEventListener('focus', onMediaChange);
+    document.addEventListener('visibilitychange', onMediaChange);
+  }
+  return () => {
+    appearanceSub.remove();
+    appSub.remove();
+    if (media) {
+      if (typeof media.removeEventListener === 'function') {
+        media.removeEventListener('change', onMediaChange);
+      } else {
+        media.removeListener(onMediaChange);
+      }
+    }
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.removeEventListener('focus', onMediaChange);
+      document.removeEventListener('visibilitychange', onMediaChange);
+    }
+  };
+}
+
+function getSystemSchemeSnapshot(): ColorSchemeName {
+  return readCurrentSystemScheme(Appearance.getColorScheme(), null) ?? 'light';
+}
+
+function getServerSystemSchemeSnapshot(): ColorSchemeName {
+  return 'light';
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const hookedScheme = useColorScheme();
-  const [systemScheme, setSystemScheme] = useState<ColorSchemeName | null>(
-    () => readSystemScheme(Appearance.getColorScheme()) ?? readSystemScheme(hookedScheme),
+  const systemScheme = useSyncExternalStore(
+    subscribeSystemScheme,
+    getSystemSchemeSnapshot,
+    getServerSystemSchemeSnapshot,
   );
   const [preference, setPreferenceState] = useState<ThemePreference>('system');
   const [ready, setReady] = useState(false);
-  const preferenceRef = useRef(preference);
-  preferenceRef.current = preference;
-  const scheme = resolveScheme(preference, systemScheme ?? hookedScheme);
+  const scheme = resolveScheme(preference, systemScheme);
 
   if (getActiveColorScheme() !== scheme) {
     applyResolvedScheme(scheme);
@@ -99,36 +174,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyNativeAppearance(preference);
-    if (preference === 'system') {
-      const resolved = readSystemScheme(Appearance.getColorScheme());
-      if (resolved) setSystemScheme(resolved);
-    }
   }, [preference]);
-
-  useEffect(() => {
-    const sync = (next: string | null | undefined) => {
-      if (preferenceRef.current !== 'system') return;
-      const resolved = readSystemScheme(next);
-      if (resolved) setSystemScheme(resolved);
-    };
-    sync(Appearance.getColorScheme());
-    const appearanceSub = Appearance.addChangeListener(({ colorScheme }) => {
-      sync(colorScheme);
-    });
-    const appSub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') sync(Appearance.getColorScheme());
-    });
-    return () => {
-      appearanceSub.remove();
-      appSub.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (preference !== 'system') return;
-    const resolved = readSystemScheme(hookedScheme);
-    if (resolved) setSystemScheme(resolved);
-  }, [hookedScheme, preference]);
 
   useEffect(() => {
     applyResolvedScheme(scheme);
@@ -154,7 +200,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 /** Re-renders the tree when scheme/preference change so module-level themed styles apply. */
 function ThemeRenderBoundary({ children }: { children: ReactNode }) {
   useTheme();
-  return children;
+  return Children.map(children, (child) =>
+    isValidElement(child) ? cloneElement(child) : child,
+  );
 }
 
 export function useTheme(): ThemeContextValue {

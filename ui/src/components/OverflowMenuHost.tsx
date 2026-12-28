@@ -1,4 +1,16 @@
-import { createContext, memo, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Children,
+  cloneElement,
+  createContext,
+  isValidElement,
+  memo,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Colors, Shadows } from '../constants/theme';
 import { useTheme } from '../contexts/ThemeContext';
@@ -65,7 +77,9 @@ export function useOverflowMenuHost() {
 
 const FrozenSubtree = memo(function FrozenSubtree({ children }: { children: ReactNode }) {
   useTheme();
-  return <>{children}</>;
+  return Children.map(children, (child) =>
+    isValidElement(child) ? cloneElement(child) : child,
+  );
 });
 
 function defaultsFromArgs(args: OverflowMenuShowArgs) {

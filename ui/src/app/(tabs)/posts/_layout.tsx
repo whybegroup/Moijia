@@ -4,9 +4,11 @@ import { Stack } from 'expo-router';
 import { Colors } from '../../../constants/theme';
 import { PostsChrome } from '../../../components/PostsChrome';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
+import { useTutorial } from '../../../contexts/TutorialContext';
 
 export default function PostsTabLayout() {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const { visible: tutorialVisible } = useTutorial();
 
   return (
     <View style={styles.root}>
@@ -15,7 +17,7 @@ export default function PostsTabLayout() {
         <Stack
           screenOptions={{
             headerShown: false,
-            animation: 'slide_from_right',
+            animation: tutorialVisible ? 'none' : 'slide_from_right',
             contentStyle: { flex: 1, backgroundColor: Colors.bg },
           }}
           initialRouteName="index"

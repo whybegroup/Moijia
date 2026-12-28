@@ -6,6 +6,7 @@ import { EventsCalendarGlyph } from '../TabScreenIcons';
 import { NotificationBellButton } from '../NotificationBellButton';
 import type { ChromeHeaderTheme } from '../chromeHeaderTypes';
 import { createThemedStyles } from '../../constants/createThemedStyles';
+import { TutorialAnchor } from '../../contexts/TutorialTargetContext';
 
 export type EventsTopHeaderProps = {
   showNotifs: boolean;
@@ -50,6 +51,7 @@ export function EventsTopHeader({
       <View style={styles.headerActions}>
         {trailingActions}
         {showViewToggle ? (
+        <TutorialAnchor id="events-calendar">
         <View style={styles.viewToggle}>
           <TouchableOpacity
             style={[styles.viewBtn, styles.viewToggleSegLeft, viewMode === 'list' && styles.viewBtnActive]}
@@ -92,6 +94,7 @@ export function EventsTopHeader({
             </Svg>
           </TouchableOpacity>
         </View>
+        </TutorialAnchor>
         ) : null}
         {createAction}
         <NotificationBellButton

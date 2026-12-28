@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useMemo, useRef } from 'react';
 import { Tabs, usePathname, type Href } from 'expo-router';
-import { View, Text, StyleSheet } from 'react-native';
+import { PlatformPressable } from 'expo-router/react-navigation';
+import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Fonts } from '../../constants/theme';
@@ -11,6 +12,8 @@ import { useAppRouter as useRouter } from '../../hooks/useAppRouter';
 import { UserAvatar } from '../../components/UserAvatar';
 import { EventsCalendarGlyph, GroupsPeopleGlyph } from '../../components/TabScreenIcons';
 import { createThemedStyles } from '../../constants/createThemedStyles';
+import { TutorialAnchor } from '../../contexts/TutorialTargetContext';
+import type { TutorialTargetId } from '../../contexts/TutorialContext';
 
 type TabName = 'groups' | 'events' | 'polls' | 'posts' | 'profile';
 
@@ -120,6 +123,22 @@ function TabBarGlyph({
   return <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>{iconNode}</View>;
 }
 
+type TabBarButtonProps = ComponentProps<typeof PlatformPressable>;
+
+function TutorialTabButton({
+  targetId,
+  children,
+  ...props
+}: TabBarButtonProps & { targetId: TutorialTargetId }) {
+  return (
+    <PlatformPressable {...props}>
+      <TutorialAnchor id={targetId} style={styles.tabTutorialAnchor}>
+        {children}
+      </TutorialAnchor>
+    </PlatformPressable>
+  );
+}
+
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   useTheme();
@@ -191,6 +210,7 @@ export default function TabLayout() {
         listeners={tabListeners.groups}
         options={{
           title: 'Groups',
+          tabBarButton: (props) => <TutorialTabButton {...props} targetId="tab-groups" />,
           tabBarIcon: ({ focused }) => (
             <TabBarGlyph
               focused={focused}
@@ -204,6 +224,7 @@ export default function TabLayout() {
         listeners={tabListeners.events}
         options={{
           title: 'Events',
+          tabBarButton: (props) => <TutorialTabButton {...props} targetId="tab-events" />,
           tabBarIcon: ({ focused }) => (
             <TabBarGlyph
               focused={focused}
@@ -217,6 +238,7 @@ export default function TabLayout() {
         listeners={tabListeners.polls}
         options={{
           title: 'Polls',
+          tabBarButton: (props) => <TutorialTabButton {...props} targetId="tab-polls" />,
           tabBarIcon: ({ focused }) => (
             <TabBarGlyph
               focused={focused}
@@ -236,6 +258,7 @@ export default function TabLayout() {
         listeners={tabListeners.posts}
         options={{
           title: 'Posts',
+          tabBarButton: (props) => <TutorialTabButton {...props} targetId="tab-posts" />,
           tabBarIcon: ({ focused }) => (
             <TabBarGlyph
               focused={focused}
@@ -255,6 +278,7 @@ export default function TabLayout() {
         listeners={tabListeners.profile}
         options={{
           title: 'Profile',
+          tabBarButton: (props) => <TutorialTabButton {...props} targetId="tab-profile" />,
           tabBarIcon: ({ focused }) => <TabBarGlyph focused={focused} isAvatar user={me} />,
         }}
       />
@@ -290,5 +314,12 @@ const styles = createThemedStyles(() => ({
   },
   tabBarLabelTextFocused: {
     fontFamily: Fonts.bold,
+  },
+  tabTutorialAnchor: {
+    flex: 1,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
   },
 }));

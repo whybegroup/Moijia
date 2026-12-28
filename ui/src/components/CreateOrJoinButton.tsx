@@ -24,6 +24,7 @@ import { useJoinByInviteCode, useOwnedGroupQuota } from '../hooks/api';
 import { showJoinGroupToast } from '../utils/joinGroupToast';
 import { withReturnTo } from '../utils/navigationReturn';
 import { NoGroupForActionModal } from './NoGroupForActionModal';
+import { TutorialAnchor } from '../contexts/TutorialTargetContext';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
 const webInputNoFocusRing = {
@@ -143,6 +144,9 @@ export function CreateOrJoinButton({
 
   return (
     <>
+      <TutorialAnchor
+        id={mode === 'group' ? 'groups-add' : mode === 'event' ? 'events-add' : 'polls-add'}
+      >
       <TouchableOpacity
         onPress={onAddPress}
         style={
@@ -157,6 +161,7 @@ export function CreateOrJoinButton({
       >
         <Ionicons name="add" size={variant === 'header' ? 20 : 32} color={Colors.text} />
       </TouchableOpacity>
+      </TutorialAnchor>
 
       {mode === 'group' ? (
         <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={closeMenu} {...edgeToEdgeModalProps}>
