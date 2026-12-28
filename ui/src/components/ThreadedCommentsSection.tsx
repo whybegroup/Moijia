@@ -32,6 +32,7 @@ import { ResolvableImage } from './ResolvableImage';
 import { FileExtensionIcon } from './FileExtensionPreview';
 import { CommentMentionInput } from './CommentMentionInput';
 import type { User } from '@moijia/client';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export const COMMENT_THREAD_OPTIONS_MENU_WIDTH = 240;
 
@@ -927,7 +928,7 @@ export function ThreadedCommentsSection({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   commentOptionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1200,4 +1201,4 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg,
   },
   iconActionText: { fontSize: 12, fontFamily: Fonts.medium, color: Colors.textSub },
-});
+}));

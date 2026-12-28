@@ -1,8 +1,8 @@
 import { View, StyleSheet } from 'react-native';
+import { Colors } from '../constants/theme';
 import { isGrayedCalendarVisual, type CalendarRsvpVisual } from '../utils/calendarEventRsvp';
 import { CalendarEventRsvpFill } from './CalendarEventRsvpFill';
-
-const GRAYED_MARK_BG = '#E4E4E7';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type CalendarEventMarkProps = {
   visual: CalendarRsvpVisual;
@@ -37,7 +37,7 @@ export function CalendarEventMark({
       <View style={[base, styles.ring, { borderColor: accentColor }]} collapsable={false}>
         <CalendarEventRsvpFill
           striped
-          backgroundColor={visual === 'maybe' ? '#FFFBEB' : '#E8E8ED'}
+          backgroundColor={visual === 'maybe' ? Colors.maybeBg : Colors.calStripe}
           patternId={patternId}
           stripeTone={visual === 'maybe' ? 'maybe' : 'neutral'}
         />
@@ -55,7 +55,7 @@ export function CalendarEventMark({
         style={[
           base,
           styles.ring,
-          { borderColor: accentColor, backgroundColor: GRAYED_MARK_BG },
+          { borderColor: accentColor, backgroundColor: Colors.border },
         ]}
       />
     );
@@ -64,8 +64,8 @@ export function CalendarEventMark({
   return null;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   ring: {
     borderWidth: 1,
   },
-});
+}));

@@ -1,8 +1,9 @@
 import { StyleSheet } from 'react-native';
 import { Colors, Layout } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 /** Event modal, group modal, and `NavBar` — same bar + close geometry. */
-export const modalTopBarStyles = StyleSheet.create({
+export const modalTopBarStyles = createThemedStyles(() => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -28,4 +29,4 @@ export const modalTopBarStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

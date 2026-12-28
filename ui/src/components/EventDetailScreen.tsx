@@ -145,6 +145,7 @@ import { formatRecurrenceRepeatsLabel } from '../utils/recurrence';
 import { ChromeHeaderTrailingRow, DetailActionIcon, RegisterChromeHeader } from './chromeHeaderSlot';
 import { EventShareSheet } from './EventShareSheet';
 import { EventTasksSection } from './EventTasksSection';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 /** Must match API soft-delete text when an admin removes someone else's comment */
 const COMMENT_DELETED_BY_ADMIN_MSG = 'This message was deleted by admin';
@@ -180,10 +181,10 @@ function webDetailTimeInputStyle(errored: boolean): Record<string, string | numb
   return {
     padding: '6px 10px',
     borderRadius: 8,
-    border: errored ? '1.5px solid #EF4444' : '1.5px solid #E5E5E5',
-    backgroundColor: '#FAFAFA',
+    border: errored ? `1.5px solid ${Colors.todayRed}` : `1.5px solid ${Colors.border}`,
+    backgroundColor: Colors.surface,
     fontSize: 13,
-    color: '#1A1A1A',
+    color: Colors.text,
     fontFamily: 'DMSans_400Regular',
     boxSizing: 'border-box',
     outline: 'none',
@@ -4330,7 +4331,7 @@ function MemoSheet({ status, existing, onConfirm, onClose }: { status: RSVPInput
 }
 
 // ── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container:        { flex: 1, backgroundColor: Colors.bg },
   errorContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   errorText:        { fontSize: 16, fontFamily: Fonts.medium, color: Colors.textMuted },
@@ -4628,20 +4629,20 @@ const styles = StyleSheet.create({
   },
   bannerStack:      { paddingHorizontal: 20, marginBottom: 8, gap: 5 },
   bannerInner:      { paddingVertical: 6, paddingHorizontal: 10, borderRadius: Radius.md },
-  bannerAmber:      { backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
+  bannerAmber:      { backgroundColor: Colors.maybeBg, borderWidth: 1, borderColor: Colors.maybeBorder },
   bannerAmberRow:   { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bannerAmberText:  { flex: 1, fontSize: 13, color: '#92400E', fontFamily: Fonts.regular },
+  bannerAmberText:  { flex: 1, fontSize: 13, color: Colors.maybe, fontFamily: Fonts.regular },
   bannerGray:       { backgroundColor: Colors.bg, borderWidth: 1, borderColor: Colors.border },
   bannerGrayText:   { fontSize: 13, color: Colors.textMuted, fontFamily: Fonts.regular },
   bannerProgress: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: Colors.bg,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: Colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  bannerProgressText: { flex: 1, fontSize: 13, color: '#1E40AF', fontFamily: Fonts.regular },
+  bannerProgressText: { flex: 1, fontSize: 13, color: Colors.text, fontFamily: Fonts.regular },
   photoGallery:     { marginBottom: 0 },
   photoGalleryContent: { paddingHorizontal: 20, position: 'relative' },
   photoGridRow:     { flexDirection: 'row', flexWrap: 'wrap' },
@@ -5525,4 +5526,4 @@ const styles = StyleSheet.create({
   deleteConfirmText:{ fontSize: 14, fontFamily: Fonts.semiBold, color: '#fff' },
   smallActionBtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   smallActionBtnText: { fontSize: 13, fontFamily: Fonts.semiBold, color: '#fff' },
-});
+}));

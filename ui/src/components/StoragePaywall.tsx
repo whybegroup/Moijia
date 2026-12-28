@@ -22,6 +22,7 @@ import { usePurchases } from '../contexts/PurchasesContext';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { useOwnedGroupQuota } from '../hooks/api/useUsers';
 import { isPurchaseCancelled, purchasesErrorMessage } from '../services/revenueCat';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const SALES_EMAIL = 'sales@moijia.com';
 
@@ -206,7 +207,7 @@ export function StoragePaywall({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { backgroundColor: Colors.bg, alignItems: 'center', overflow: 'hidden' },
   sheet: { flex: 1, width: '100%', maxWidth: WEB_APP_MAX_WIDTH, paddingHorizontal: 24 },
   scroll: { flex: 1 },
@@ -289,4 +290,4 @@ const styles = StyleSheet.create({
     color: Colors.textSub,
     ...(Platform.OS === 'web' ? ({ userSelect: 'text' } as object) : {}),
   },
-});
+}));

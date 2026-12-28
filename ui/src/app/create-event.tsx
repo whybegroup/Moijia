@@ -76,6 +76,7 @@ import { SERIES_SCOPE_OPTIONS, type SeriesUpdateScope } from '../utils/seriesUpd
 import { useLocationSuggestions } from '../hooks/useLocationSuggestions';
 import { LocationSuggestionCard } from '../components/LocationSuggestionCard';
 import { resolvePlaceSuggestionDetails } from '../utils/locationSuggestions';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type PendingEventFile =
   | { kind: 'native'; asset: PickedFileAsset }
@@ -199,10 +200,10 @@ function webEventTimeInputStyle(errored: boolean): Record<string, string | numbe
   return {
     padding: '6px 10px',
     borderRadius: 8,
-    border: errored ? '1.5px solid #EF4444' : '1.5px solid #E5E5E5',
-    backgroundColor: '#FFFFFF',
+    border: errored ? `1.5px solid ${Colors.todayRed}` : `1.5px solid ${Colors.border}`,
+    backgroundColor: Colors.surface,
     fontSize: 13,
-    color: '#1A1A1A',
+    color: Colors.text,
     fontFamily: 'DMSans_400Regular',
     boxSizing: 'border-box',
     outline: 'none',
@@ -1999,7 +2000,7 @@ export default function CreateEventScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   inner:         { flex: 1, backgroundColor: Colors.bg },
   headerBtn:     { paddingHorizontal: 16, paddingVertical: 8, borderRadius: Radius.lg, backgroundColor: Colors.accent, flexShrink: 0 },
   headerBtnDis:  { backgroundColor: Colors.border },
@@ -2325,4 +2326,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.semiBold,
     color: Colors.textSub,
   },
-});
+}));

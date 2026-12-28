@@ -40,6 +40,7 @@ import { firstSearchParam, parseReturnToParam } from '../utils/navigationReturn'
 import { ApiError, GroupInput, GroupUpdate } from '@moijia/client';
 import { deleteManagedUploadFireAndForget } from '../services/managedUploadDelete';
 import { confirmDestructive } from '../utils/confirmDestructive';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const DEFAULT_AVATAR_SEED = 'auto';
 const AVATAR_SIZE = 56;
@@ -579,7 +580,7 @@ export default function CreateGroupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   inner: { flex: 1, backgroundColor: Colors.bg },
   headerBtn: {
     paddingHorizontal: 16,
@@ -714,4 +715,4 @@ const styles = StyleSheet.create({
     color: Colors.accentFg,
     textAlign: 'center',
   },
-});
+}));

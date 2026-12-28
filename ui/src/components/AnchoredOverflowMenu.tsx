@@ -10,6 +10,7 @@ import {
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { useOverflowMenuHost } from './OverflowMenuHost';
 import type { PopoverAlign, PopoverPlacement } from '../utils/popoverLayout';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type CloseMenu = () => void;
 
@@ -89,6 +90,6 @@ export function AnchoredOverflowMenu({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   trigger: { alignSelf: 'flex-start' },
-});
+}));

@@ -14,6 +14,7 @@ import {
   type CalendarExportScope,
   type EventCalendarDetails,
 } from '../utils/eventCalendarExport';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type CalendarExportKind = 'google' | 'apple' | 'save';
 
@@ -245,7 +246,7 @@ export function EventShareSheet({ visible, onClose, eventId, groupId, userId, de
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -296,4 +297,4 @@ const styles = StyleSheet.create({
   rowLast: { borderBottomWidth: 0 },
   rowTitle: { fontSize: 15, fontFamily: Fonts.medium, color: '#f5f5f7' },
   rowDesc: { fontSize: 12, fontFamily: Fonts.regular, color: 'rgba(255,255,255,0.55)', marginTop: 2 },
-});
+}));

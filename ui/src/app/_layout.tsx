@@ -33,6 +33,7 @@ import { firstSearchParam, parseReturnToParam, withReturnTo } from '../utils/nav
 import { isPublicAppSegment } from '../constants/legal';
 import { needsEmailVerification } from '../config/firebase';
 import { initMobileAds } from '../services/mobileAds';
+import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -136,6 +137,19 @@ function RootLayoutNav() {
   );
 }
 
+function ThemedStatusBar() {
+  const { scheme } = useTheme();
+  return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
+}
+
+function ThemeSplashGate() {
+  const { ready } = useTheme();
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+  return null;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     DMSans_400Regular,
@@ -154,9 +168,6 @@ export default function RootLayout() {
     });
   }, []);
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
 
   useEffect(() => {
     prefetchTwemojiAssets();
@@ -189,6 +200,7 @@ export default function RootLayout() {
   }
 
   return (
+    <ThemeProvider>
     <ReduxProvider store={store}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
@@ -199,7 +211,8 @@ export default function RootLayout() {
               <OverflowMenuHostProvider>
               <WebAppFrame>
               <SafeAreaProvider>
-                <StatusBar style="dark" />
+                <ThemedStatusBar />
+                <ThemeSplashGate />
                 <RootLayoutNav />
                 <AppToastMount />
                 <UploadProgressBanner />
@@ -213,5 +226,6 @@ export default function RootLayout() {
         </AuthProvider>
       </QueryClientProvider>
     </ReduxProvider>
+    </ThemeProvider>
   );
 }

@@ -8,6 +8,7 @@ import { useGroups, useNotifications, useAllGroupMemberColors } from '../hooks/a
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { NotificationsPanelModal } from './NotificationsPanelModal';
 import { NotificationBellButton } from './NotificationBellButton';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type PostsChromeProps = {
   viewMode: 'list' | 'grid';
@@ -95,7 +96,7 @@ export function PostsChrome({ viewMode, onViewModeChange }: PostsChromeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   chrome: {
     flexGrow: 0,
     flexShrink: 0,
@@ -150,5 +151,5 @@ const styles = StyleSheet.create({
     borderRightColor: Colors.border,
   },
   viewToggleSegRight: {},
-  viewBtnActive: { backgroundColor: '#F0F0EE' },
-});
+  viewBtnActive: { backgroundColor: Colors.tabActive },
+}));

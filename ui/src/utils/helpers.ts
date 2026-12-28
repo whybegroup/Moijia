@@ -1,3 +1,5 @@
+import { Colors } from '../constants/theme';
+
 // ── Date formatting ───────────────────────────────────────────────────────────
 // Event/API instants are UTC ISO strings (`…Z`). `formatLocalDateInput` / `fmtTime` interpret in the
 // system timezone. For explicit naming, see `utils/datetimeUtc.ts`.
@@ -153,14 +155,15 @@ function toHex2(n: number): string {
 }
 
 /**
- * Opaque #RRGGBB tint of `hex` over white.
+ * Opaque #RRGGBB tint of `hex` over the current surface.
  * Android drops `rgba()` / `#RRGGBBAA` on borders, headers, and gesture-handler buttons.
  */
 export function groupColorWithOpacity(hex: string, opacity: number): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return hex || '#EC4899';
+  const base = hexToRgb(Colors.surface) ?? { r: 255, g: 255, b: 255 };
   const t = Math.max(0, Math.min(1, opacity));
-  return `#${toHex2(rgb.r * t + 255 * (1 - t))}${toHex2(rgb.g * t + 255 * (1 - t))}${toHex2(rgb.b * t + 255 * (1 - t))}`;
+  return `#${toHex2(rgb.r * t + base.r * (1 - t))}${toHex2(rgb.g * t + base.g * (1 - t))}${toHex2(rgb.b * t + base.b * (1 - t))}`;
 }
 
 /** Border radius for group avatar wrapper - matches My Groups (12 for 44px). */

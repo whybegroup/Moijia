@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import ColorPicker, { HueSlider, OpacitySlider, Panel1, type ColorFormatsObject } from 'reanimated-color-picker';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type Props = {
   value: string;
@@ -34,7 +35,7 @@ export function HsvaColorPicker({ value, onComplete, showOpacity = true }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { width: '100%' },
   placeholder: { height: 220 },
-});
+}));

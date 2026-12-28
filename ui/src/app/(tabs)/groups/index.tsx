@@ -37,6 +37,7 @@ import { DowngradeNotice } from '../../../components/DowngradeNotice';
 import { ListAdCard } from '../../../components/ListAdCard';
 import { useAdsEnabled } from '../../../hooks/useAdsEnabled';
 import { formatPlanDate } from '../../../utils/groupPlanPeriod';
+import { createThemedStyles } from '../../../constants/createThemedStyles';
 
 type ActiveGroupRowProps = {
   group: GroupScoped;
@@ -544,7 +545,7 @@ export default function GroupsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   listContainer: { flex: 1 },
   listContent: { paddingHorizontal: 16, flexGrow: 1 },
@@ -597,7 +598,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontSize: 13,
     fontFamily: Fonts.medium,
-    color: '#92400E',
+    color: Colors.maybe,
     lineHeight: 18,
   },
   adminBadge: {
@@ -652,4 +653,4 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     lineHeight: 20,
   },
-});
+}));

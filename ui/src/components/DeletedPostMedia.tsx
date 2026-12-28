@@ -16,6 +16,7 @@ import { displayFileName } from '../utils/fileKind';
 import { isDeletedFileHref, isDeletedImageSrc, withDeletedFileSuffix } from '../utils/deletedMedia';
 import { FileExtensionIcon } from './FileExtensionPreview';
 import { ResolvableImage } from './ResolvableImage';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function DeletedImagePlaceholder({
   style,
@@ -117,7 +118,7 @@ export function PostAttachmentFileRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   imagePh: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -149,4 +150,4 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
     textDecorationColor: Colors.textMuted,
   },
-});
+}));

@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { needsEmailVerification } from '../config/firebase';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from '../constants/legal';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const PURPOSE =
   'Moijia is a group workspace. People in a group plan events, run polls, post updates and comments, and keep photos, videos, and files in shared storage.';
@@ -70,7 +71,7 @@ export default function Index() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: {
     flex: 1,
     backgroundColor: Colors.bg,
@@ -149,4 +150,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.textMuted,
   },
-});
+}));

@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo, useRef, type ReactElement } from 'react
 import { RefreshControl, type RefreshControlProps } from 'react-native';
 import { queryClient } from '../config/queryClient';
 import { Colors } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 
 type RefreshFn = () => void | Promise<unknown>;
 
@@ -42,6 +43,7 @@ export function usePullToRefresh(
   options?: { enabled?: boolean },
 ) {
   const refreshEnabled = options?.enabled ?? true;
+  const { scheme } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const fnsRef = useRef<RefreshFn[]>([]);
   fnsRef.current = Array.isArray(onRefreshData) ? onRefreshData : [onRefreshData];
@@ -66,7 +68,7 @@ export function usePullToRefresh(
         colors={[Colors.textSub]}
       />
     ),
-    [refreshing, onRefresh, refreshEnabled]
+    [refreshing, onRefresh, refreshEnabled, scheme]
   );
 
   return { refreshing, onRefresh, refreshControl };

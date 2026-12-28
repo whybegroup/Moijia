@@ -1,4 +1,4 @@
-import type { EventArg, NavigationProp, ParamListBase } from '@react-navigation/native';
+import type { EventArg, NavigationProp, ParamListBase } from 'expo-router/react-navigation';
 
 export type TransitionStartEvent = EventArg<'transitionStart', true, { closing: boolean }>;
 

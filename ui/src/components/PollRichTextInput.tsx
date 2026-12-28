@@ -13,6 +13,7 @@ import {
 import { PollTextFont } from '@moijia/client';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -205,7 +206,7 @@ export function PollRichTextInput({ value, onChange, placeholder, textFont }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   toolbar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -270,4 +271,4 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
   },
   modalBtnText: { fontSize: 15, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

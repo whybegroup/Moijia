@@ -10,6 +10,7 @@ import {
   NotificationsPanelCard,
 } from './NotificationsPanelCard';
 import type { NotificationsPanelModalProps } from './notificationsPanelTypes';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type { NotificationsPanelGroup, NotificationsPanelModalProps } from './notificationsPanelTypes';
 
@@ -70,7 +71,7 @@ export function NotificationsPanelModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: {
     position: 'fixed' as const,
     top: 0,
@@ -86,4 +87,4 @@ const styles = StyleSheet.create({
   panelWrap: {
     position: 'absolute',
   },
-});
+}));

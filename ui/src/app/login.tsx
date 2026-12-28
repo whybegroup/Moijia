@@ -26,6 +26,7 @@ import { Colors, Fonts, Radius } from '../constants/theme';
 import { WEB_APP_MAX_WIDTH } from '../constants/webAppMaxWidth';
 import { LegalDocumentModal, type LegalDocumentId } from '../components/LegalDocumentModal';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 function GoogleLogo({ size = 26 }: { size?: number }) {
   return (
@@ -112,7 +113,7 @@ export default function LoginScreen() {
   };
 
   useEffect(() => {
-    if (!emailMode && !legalDoc) return;
+    if (Platform.OS !== 'android' || (!emailMode && !legalDoc)) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (legalDoc) {
         setLegalDoc(null);
@@ -318,7 +319,7 @@ export default function LoginScreen() {
               accessibilityRole="button"
               accessibilityLabel="Continue with email"
             >
-              <Ionicons name="mail" size={24} color={Colors.text} />
+              <Ionicons name="mail" size={24} color="#18181B" />
             </TouchableOpacity>
           </View>
         </View>
@@ -523,7 +524,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     width: '100%',
@@ -531,7 +532,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAFAF9',
   },
   bgImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
     pointerEvents: 'none',
@@ -742,4 +743,4 @@ const styles = StyleSheet.create({
     color: '#2d668b',
     textDecorationLine: 'underline',
   },
-});
+}));

@@ -5,6 +5,7 @@ import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Colors, Fonts } from '../constants/theme';
 import { LEGAL_EFFECTIVE_DATE } from '../constants/legal';
 import { NavBar } from './ui';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function LegalDocumentScreen({
   title,
@@ -54,7 +55,7 @@ export function LegalLink({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: {
     flex: 1,
     backgroundColor: Colors.bg,
@@ -90,4 +91,4 @@ const styles = StyleSheet.create({
     color: Colors.text,
     textDecorationLine: 'underline',
   },
-});
+}));

@@ -7,6 +7,7 @@ import {
   GROUP_STORAGE_CATEGORY_LABELS,
   type GroupStorageCategoryUsage,
 } from '../utils/groupStorageCategories';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function GroupStorageUsageBar({
   usedBytes,
@@ -97,7 +98,7 @@ export function GroupStorageUsageBar({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginHorizontal: 20, marginTop: 12, marginBottom: 4 },
   sectionLabel: {
     fontSize: 11,
@@ -157,4 +158,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.medium,
     color: Colors.textSub,
   },
-});
+}));

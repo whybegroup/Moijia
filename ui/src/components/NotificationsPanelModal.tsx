@@ -4,6 +4,7 @@ import { Layout } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { NotificationsPanelCard } from './NotificationsPanelCard';
 import type { NotificationsPanelModalProps } from './notificationsPanelTypes';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type { NotificationsPanelGroup, NotificationsPanelModalProps } from './notificationsPanelTypes';
 
@@ -38,7 +39,7 @@ export function NotificationsPanelModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   overlay: { flex: 1, opacity: 1 },
   backdrop: {
     position: 'absolute',
@@ -54,4 +55,4 @@ const styles = StyleSheet.create({
     width: 300,
     maxWidth: '90%',
   },
-});
+}));

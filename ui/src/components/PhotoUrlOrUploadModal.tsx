@@ -24,6 +24,7 @@ import {
 } from '../services/pickAndUploadImage';
 import { uid } from '../utils/api-helpers';
 import { withUploadSession } from '../services/uploadProgress';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type PhotoUrlOrUploadModalProps = {
   visible: boolean;
@@ -279,7 +280,7 @@ const webBtnBox =
     ? ({ boxSizing: 'border-box' as const, maxWidth: '100%' as const } as const)
     : null;
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.32)',
@@ -359,4 +360,4 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
   uploadingText: { fontSize: 13, fontFamily: Fonts.medium, color: '#fff' },
-});
+}));

@@ -9,6 +9,8 @@ import { FileExtensionPreview } from './FileExtensionPreview';
 import { DeletedImagePlaceholder, PostMediaImage } from './DeletedPostMedia';
 import { isImageFileUrl, isVideoFileUrl } from '../utils/fileKind';
 import { isDeletedFileHref, isDeletedImageSrc, isDeletedMediaUrl } from '../utils/deletedMedia';
+import { createThemedStyles } from '../constants/createThemedStyles';
+import { useTheme } from '../contexts/ThemeContext';
 
 /**
  * The library's default parser leaves markdown-it's `linkify` off, so bare URLs stay inert
@@ -60,6 +62,7 @@ export const ForumPostMarkdownBody = memo(function ForumPostMarkdownBody({
   setImageLightbox,
   onDeleteUrl,
 }: ForumPostMarkdownBodyProps) {
+  useTheme();
   const router = useAppRouter();
 
   const rules = useMemo(
@@ -174,7 +177,7 @@ export const ForumPostMarkdownBody = memo(function ForumPostMarkdownBody({
   );
 });
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   mentionInBody: { color: Colors.accent, fontFamily: Fonts.semiBold },
   inlineImage: {
     width: '100%',
@@ -202,4 +205,4 @@ const styles = StyleSheet.create({
     textDecorationColor: Colors.textMuted,
     fontFamily: Fonts.regular,
   },
-});
+}));

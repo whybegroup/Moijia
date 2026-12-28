@@ -5,9 +5,6 @@ import type { CalendarStripeTone } from '../components/CalendarEventRsvpFill';
 
 export type CalendarRsvpVisual = 'going' | 'maybe' | 'none' | 'notGoing';
 
-const GRAYED_CAL_BG = '#E4E4E7';
-const GRAYED_CAL_TEXT = '#A1A1AA';
-const MAYBE_STRIPE_BASE = '#FFFBEB';
 
 export function getMyCalendarRsvpVisual(
   ev: EventDetailed,
@@ -74,7 +71,7 @@ export function getCalendarEventAppearance(
       striped: true,
       stripeTone: 'maybe',
       grayed: false,
-      backgroundColor: MAYBE_STRIPE_BASE,
+      backgroundColor: Colors.maybeBg,
       borderLeftColor: groupPalette.dot,
       textColor: Colors.text,
       dotColor: groupPalette.dot,
@@ -86,9 +83,9 @@ export function getCalendarEventAppearance(
       striped: false,
       stripeTone: 'neutral',
       grayed: true,
-      backgroundColor: GRAYED_CAL_BG,
+      backgroundColor: Colors.border,
       borderLeftColor: groupPalette.dot,
-      textColor: GRAYED_CAL_TEXT,
+      textColor: Colors.textMuted,
       dotColor: groupPalette.dot,
     };
   }
@@ -97,7 +94,7 @@ export function getCalendarEventAppearance(
     striped: true,
     stripeTone: 'neutral',
     grayed: false,
-    backgroundColor: '#E8E8ED',
+    backgroundColor: Colors.calStripe,
     borderLeftColor: groupPalette.dot,
     textColor: Colors.text,
     dotColor: groupPalette.dot,

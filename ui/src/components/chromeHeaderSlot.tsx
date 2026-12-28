@@ -7,6 +7,7 @@ import type { ChromeHeaderSlotSetters, ChromeHeaderTheme } from './chromeHeaderT
 import { usePollScopeNavOptional } from './pollsScope/PollScopeNavContext';
 import { useEventScopeNavOptional } from './eventsScope/EventScopeNavContext';
 import { useGroupScopeNavOptional } from './groupScope/GroupScopeNavContext';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type { ChromeHeaderSlotSetters, ChromeHeaderSlotState, ChromeHeaderTheme } from './chromeHeaderTypes';
 
@@ -114,7 +115,7 @@ export function DetailActionIcon({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   iconBtn: {
     width: 34,
@@ -126,4 +127,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

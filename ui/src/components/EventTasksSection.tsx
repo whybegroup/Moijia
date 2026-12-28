@@ -24,6 +24,7 @@ import {
   useDeleteEventTask,
   useUpdateEventTask,
 } from '../hooks/api/useEventTasks';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type AssignTarget = { kind: 'draft' } | { kind: 'task'; taskId: string } | null;
 
@@ -449,7 +450,7 @@ export function EventTasksSection({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   sectionLabel: {
     fontSize: 11,
     fontFamily: Fonts.semiBold,
@@ -721,4 +722,4 @@ const styles = StyleSheet.create({
   },
   scopeSaveBtnDisabled: { opacity: 0.45 },
   scopeSaveText: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

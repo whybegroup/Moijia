@@ -20,6 +20,7 @@ import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { formatNotificationBody } from '../utils/notificationDisplay';
 import { navigateFromNotificationPayload } from '../utils/notificationNavigation';
 import { NotificationListIcon } from './NotificationListIcon';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const SHOW_MS = 5000;
 const SHOW_MS_MAX = 12000;
@@ -276,7 +277,7 @@ export function ForegroundNotificationBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   layer: {
     position: 'absolute',
     top: 0,
@@ -327,4 +328,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: Colors.textSub,
   },
-});
+}));

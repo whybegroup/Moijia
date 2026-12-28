@@ -17,6 +17,7 @@ import { UploadProgressBanner } from './UploadProgressBanner';
 import { GroupAvatarPicker } from './GroupAvatarPicker';
 import { UserAvatarPicker } from './UserAvatarPicker';
 import { uploadPendingAvatarFile, type PendingAvatarFile } from '../services/pickAndUploadImage';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const DEFAULT_AVATAR_SEED = 'auto';
 
@@ -197,7 +198,7 @@ export function AvatarPickerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   overlay:  {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.32)',
@@ -223,4 +224,4 @@ const styles = StyleSheet.create({
   saveBtn: { marginTop: 12, paddingVertical: 12, borderRadius: Radius.lg, backgroundColor: Colors.accent, alignItems: 'center', flexShrink: 0 },
   saveBtnDisabled: { backgroundColor: Colors.border },
   saveBtnText: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

@@ -4,13 +4,14 @@ import DateTimePicker, {
   type IOSNativeProps,
 } from '@react-native-community/datetimepicker';
 import { Colors } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 
 type Props = IOSNativeProps | AndroidNativeProps;
 
-/** Light chrome: native iOS UIDatePicker follows `userInterfaceStyle: 'dark'` unless overridden. */
 export default function AppDateTimePicker(props: Props) {
+  const { scheme } = useTheme();
   if (Platform.OS === 'ios') {
-    return <DateTimePicker {...props} themeVariant="light" accentColor={Colors.accent} />;
+    return <DateTimePicker {...props} themeVariant={scheme} accentColor={Colors.accent} />;
   }
   return <DateTimePicker {...props} />;
 }

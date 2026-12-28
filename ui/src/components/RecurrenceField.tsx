@@ -30,6 +30,7 @@ import {
   getRecurrenceUntilMaxCalendarDate,
   clampRecurrenceUntilYmd,
 } from '../utils/recurrence';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type Props = {
   anchorDate: Date;
@@ -633,7 +634,7 @@ export function RecurrenceField({ anchorDate, value, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: 24 },
   row: {
     flexDirection: 'row',
@@ -937,4 +938,4 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   doneBtnText: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

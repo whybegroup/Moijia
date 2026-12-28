@@ -84,6 +84,7 @@ import {
 } from '../services/managedUploadDelete';
 import { canDeleteManagedMedia, isGroupAdminOrOwner } from '../utils/canDeleteManagedMedia';
 import { confirmDestructive } from '../utils/confirmDestructive';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const POST_ATTACHMENT_MARKER = '[[MOIJIA_POST_ATTACHMENTS]]';
 
@@ -2184,7 +2185,7 @@ export function PostsListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: Colors.bg },
   filtersContainer: {
     backgroundColor: Colors.bg,
@@ -2725,4 +2726,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.medium,
     color: Colors.text,
   },
-});
+}));

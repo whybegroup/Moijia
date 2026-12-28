@@ -25,6 +25,7 @@ import { withReturnTo } from '../utils/navigationReturn';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { parseFromEventId, buildGroupEventDetailUrl } from '../utils/breadcrumbUrl';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type GroupEventsViewProps = {
   groupId: string;
@@ -153,7 +154,7 @@ export function GroupEventsView({ groupId }: GroupEventsViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   content: { flex: 1, paddingTop: 4, minHeight: 0 },
   list: { flex: 1 },
@@ -180,4 +181,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
-});
+}));

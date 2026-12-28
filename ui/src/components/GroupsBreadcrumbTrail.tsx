@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, type GestureResponderEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type BreadcrumbSegment = {
   label: string;
@@ -89,7 +90,7 @@ export function GroupsBreadcrumbTrail({ segments }: GroupsBreadcrumbTrailProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   breadcrumbBar: {
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -104,4 +105,4 @@ const styles = StyleSheet.create({
   breadcrumbSegTouchableLast: { flex: 1, minWidth: 0 },
   breadcrumbChevronButton: { marginLeft: 2 },
   breadcrumbChevron: { flexShrink: 0, marginTop: 1 },
-});
+}));

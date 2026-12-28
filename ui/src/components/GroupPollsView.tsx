@@ -7,6 +7,7 @@ import { useGroup } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { PollsListScreen } from './PollsListScreen';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type GroupPollsViewProps = {
   groupId: string;
@@ -40,6 +41,6 @@ export function GroupPollsView({ groupId }: GroupPollsViewProps) {
   return <View style={styles.page}>{body}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
-});
+}));

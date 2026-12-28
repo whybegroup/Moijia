@@ -5,6 +5,7 @@ import { Colors, Fonts, Layout } from '../../constants/theme';
 import { EventsCalendarGlyph } from '../TabScreenIcons';
 import { NotificationBellButton } from '../NotificationBellButton';
 import type { ChromeHeaderTheme } from '../chromeHeaderTypes';
+import { createThemedStyles } from '../../constants/createThemedStyles';
 
 export type EventsTopHeaderProps = {
   showNotifs: boolean;
@@ -103,7 +104,7 @@ export function EventsTopHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -129,5 +130,5 @@ const styles = StyleSheet.create({
   viewBtn: { width: 36, height: 32, alignItems: 'center', justifyContent: 'center' },
   viewToggleSegLeft: { borderRightWidth: 1, borderRightColor: Colors.border },
   viewToggleSegRight: {},
-  viewBtnActive: { backgroundColor: '#F0F0EE' },
-});
+  viewBtnActive: { backgroundColor: Colors.tabActive },
+}));

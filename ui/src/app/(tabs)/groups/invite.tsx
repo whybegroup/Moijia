@@ -13,6 +13,7 @@ import { usePullToRefresh } from '../../../hooks/usePullToRefresh';
 import { useCurrentUserContext } from '../../../contexts/CurrentUserContext';
 import { groupInviteLink } from '../../../utils/inviteLink';
 import { groupInviteShareCopy } from '../../../utils/sharePreviewCopy';
+import { createThemedStyles } from '../../../constants/createThemedStyles';
 
 export default function GroupInviteScreen() {
   const { id }    = useLocalSearchParams<{ id: string }>();
@@ -159,7 +160,7 @@ export default function GroupInviteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe:            { flex: 1, backgroundColor: Colors.bg },
   codeCard:        { backgroundColor: Colors.surface, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, padding: 24, marginBottom: 16, alignItems: 'center' },
   codeSectionLabel:{ fontSize: 11, fontFamily: Fonts.semiBold, color: Colors.textMuted, letterSpacing: 0.8, marginBottom: 12 },
@@ -179,4 +180,4 @@ const styles = StyleSheet.create({
   addInput:        { flex: 1, padding: 9, paddingHorizontal: 14, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.bg, fontSize: 14, color: Colors.text, fontFamily: Fonts.regular },
   addBtn:          { paddingHorizontal: 16, paddingVertical: 9, borderRadius: Radius.lg, backgroundColor: Colors.accent },
   addBtnText:      { fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

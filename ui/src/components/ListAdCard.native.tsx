@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import { IOS_BANNER_AD_UNIT_ID } from '../config/ads';
 import { Colors, Fonts, Radius } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const MAX_BANNER_HEIGHT = 72;
 
@@ -61,7 +62,7 @@ export function ListAdCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: Colors.surface,
     borderRadius: Radius['2xl'],
@@ -86,4 +87,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     color: Colors.textMuted,
   },
-});
+}));

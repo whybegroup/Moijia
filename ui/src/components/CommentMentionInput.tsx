@@ -19,6 +19,7 @@ import {
   primaryMentionSlug,
 } from '../utils/mentionUtils';
 import type { User } from '@moijia/client';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type MentionMember = Pick<User, 'id' | 'displayName' | 'name'>;
 
@@ -173,7 +174,7 @@ export function CommentMentionInput({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   /** Bottom bar: grow horizontally in the row. */
   wrapComposer: { flex: 1, minWidth: 0, flexDirection: 'column' },
   /** Inline comment edit: strict column flow — do not use flex:1 here (breaks RN Web multiline). */
@@ -243,4 +244,4 @@ const styles = StyleSheet.create({
     color: Colors.textSub,
     marginTop: 2,
   },
-});
+}));

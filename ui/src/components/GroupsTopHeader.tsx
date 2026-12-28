@@ -4,6 +4,7 @@ import { Colors, Fonts, Layout } from '../constants/theme';
 import { GroupsPeopleGlyph } from './TabScreenIcons';
 import { NotificationBellButton } from './NotificationBellButton';
 import type { ChromeHeaderTheme } from './chromeHeaderTypes';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type GroupsTopHeaderProps = {
   showNotifs: boolean;
@@ -53,7 +54,7 @@ export function GroupsTopHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -68,4 +69,4 @@ const styles = StyleSheet.create({
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 },
   title: { fontSize: 18, fontFamily: Fonts.extraBold, color: Colors.text, flexShrink: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-});
+}));

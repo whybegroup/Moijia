@@ -12,6 +12,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Fonts, Radius } from '../constants/theme';
 import { FileExtensionPreview } from './FileExtensionPreview';
 import HtmlPreview from './HtmlPreview';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const MAX_HTML_BYTES = 2 * 1024 * 1024;
 
@@ -103,7 +104,7 @@ export function FileViewerHtml({ uri, fileName }: { uri: string; fileName?: stri
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flex: 1,
     width: '100%',
@@ -133,4 +134,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: Fonts.semiBold,
   },
-});
+}));

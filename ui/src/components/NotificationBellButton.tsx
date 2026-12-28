@@ -1,6 +1,7 @@
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Colors, Fonts } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type NotificationBellButtonProps = {
   showNotifs: boolean;
@@ -46,7 +47,7 @@ export function NotificationBellButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   iconBtn: {
     width: 34,
     height: 34,
@@ -87,4 +88,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
   },
-});
+}));

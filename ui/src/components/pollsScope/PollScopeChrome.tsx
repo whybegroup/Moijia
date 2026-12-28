@@ -10,6 +10,7 @@ import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { CreateOrJoinButton } from '../CreateOrJoinButton';
 import { usePollScopeBreadcrumbs } from './usePollScopeBreadcrumbs';
 import { usePollScopeHeaderSlot } from './PollScopeNavContext';
+import { createThemedStyles } from '../../constants/createThemedStyles';
 
 type PollScopeChromeProps = {
   pollId: string | null;
@@ -85,10 +86,10 @@ export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   chrome: {
     flexGrow: 0,
     flexShrink: 0,
     backgroundColor: Colors.bg,
   },
-});
+}));

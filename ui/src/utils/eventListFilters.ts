@@ -1,4 +1,5 @@
 import type { EventDetailed } from '@moijia/client';
+import { Colors } from '../constants/theme';
 
 export type EventDateMode = 'specific' | 'now' | 'allTime';
 
@@ -65,10 +66,10 @@ export function webFilterModalInputStyle(): Record<string, string | number> {
     width: '100%',
     padding: '10px 12px',
     borderRadius: 10,
-    border: '1px solid #18181B',
-    backgroundColor: '#F4F4F5',
+    border: `1px solid ${Colors.accent}`,
+    backgroundColor: Colors.bg,
     fontSize: 14,
-    color: '#18181B',
+    color: Colors.text,
     fontFamily: 'DMSans_500Medium',
     boxSizing: 'border-box',
     outline: 'none',

@@ -8,6 +8,7 @@ import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { PollDetailScreen } from './PollDetailScreen';
 import { useGroupScopeNav } from './groupScope/GroupScopeNavContext';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type GroupPollDetailViewProps = {
   groupId: string;
@@ -62,6 +63,6 @@ export function GroupPollDetailView({ groupId, pollId }: GroupPollDetailViewProp
   return <View style={styles.page}>{body}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
-});
+}));

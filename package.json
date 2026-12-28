@@ -11,5 +11,9 @@
     "dev": "npm run dev --workspace=api",
     "dev:ui": "npm start --workspace=ui",
     "build": "npm run build --workspace=api"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }

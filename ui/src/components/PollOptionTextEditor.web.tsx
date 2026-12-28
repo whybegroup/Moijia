@@ -2,6 +2,7 @@ import React, { useRef, useCallback, useEffect, createElement } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { PollTextFont } from '@moijia/client';
 import { Colors, Radius } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const fontChipDomBase: React.CSSProperties = {
   padding: '6px 12px',
@@ -187,7 +188,7 @@ export function PollOptionTextEditor({ value, onChange, textFont, onTextFontChan
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   fontRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   toolbar: {
     flexDirection: 'row',
@@ -196,4 +197,4 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     alignItems: 'center',
   },
-});
+}));

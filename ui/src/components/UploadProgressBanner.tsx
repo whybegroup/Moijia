@@ -6,6 +6,7 @@ import {
   subscribeUploadProgress,
   type UploadProgressState,
 } from '../services/uploadProgress';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function UploadProgressBanner({ skipSafeArea = false }: { skipSafeArea?: boolean }) {
   const insets = useSafeAreaInsets();
@@ -42,7 +43,7 @@ export function UploadProgressBanner({ skipSafeArea = false }: { skipSafeArea?: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   layer: {
     position: 'absolute',
     top: 0,
@@ -91,4 +92,4 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: Colors.accent,
   },
-});
+}));

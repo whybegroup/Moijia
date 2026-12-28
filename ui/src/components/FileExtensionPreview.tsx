@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { isDeletedFileHref, withDeletedFileSuffix } from '../utils/deletedMedia';
 import { displayFileName, fileKindStyle } from '../utils/fileKind';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function FileExtensionIcon({
   url,
@@ -72,7 +73,7 @@ export function FileExtensionPreview({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   stack: {
     flex: 1,
     width: '100%',
@@ -133,4 +134,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.medium,
     color: Colors.text,
   },
-});
+}));

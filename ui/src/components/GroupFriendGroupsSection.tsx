@@ -24,6 +24,7 @@ import { GroupAvatar } from './GroupAvatar';
 import { apiErrorMessage } from '../utils/apiErrors';
 import { showJoinGroupToast } from '../utils/joinGroupToast';
 import Toast from 'react-native-toast-message';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const webInputNoFocusRing = {
   outlineStyle: 'none' as const,
@@ -253,7 +254,7 @@ function statusLine(item: FriendGroup): string {
   return n === 1 ? '1 member' : `${n} members`;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   section: { marginHorizontal: 20, marginTop: 12 },
   sectionLabel: {
     fontSize: 11,
@@ -289,11 +290,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: Radius.full,
-    backgroundColor: '#FFFBEB',
+    backgroundColor: Colors.maybeBg,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: Colors.maybeBorder,
   },
-  pendingBadgeText: { fontSize: 11, fontFamily: Fonts.semiBold, color: '#92400E' },
+  pendingBadgeText: { fontSize: 11, fontFamily: Fonts.semiBold, color: Colors.maybe },
   approveBtn: {
     paddingHorizontal: 12,
     paddingVertical: 5,
@@ -342,4 +343,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   addBtnText: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

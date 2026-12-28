@@ -31,6 +31,7 @@ import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { UserAvatar } from './UserAvatar';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type GroupMembersViewProps = {
   groupId: string;
@@ -357,7 +358,7 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
@@ -409,4 +410,4 @@ const styles = StyleSheet.create({
   menuHeaderText: { fontSize: 12, fontFamily: Fonts.semiBold, color: Colors.textMuted },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingHorizontal: 16 },
   menuItemText: { fontSize: 14, color: Colors.text, fontFamily: Fonts.regular },
-});
+}));

@@ -13,6 +13,7 @@ import { Colors, Fonts, Radius } from '../constants/theme';
 import { useAuth } from '../contexts/AuthContext';
 import { needsEmailVerification, sendVerificationEmail } from '../config/firebase';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 function showMessage(title: string, message: string) {
   if (Platform.OS === 'web') window.alert(message);
@@ -128,7 +129,7 @@ export default function VerifyEmailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   safe: { flex: 1, paddingHorizontal: 24, justifyContent: 'center' },
   title: {
@@ -169,4 +170,4 @@ const styles = StyleSheet.create({
     color: Colors.textSub,
     textDecorationLine: 'underline',
   },
-});
+}));

@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { Colors, Shadows } from '../constants/theme';
 import { layoutPopover, type PopoverAlign, type PopoverPlacement } from '../utils/popoverLayout';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type CloseMenu = () => void;
 
@@ -154,7 +155,7 @@ export function AnchoredOverflowMenu({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   trigger: { alignSelf: 'flex-start' },
   root: {
     position: 'fixed' as const,
@@ -187,4 +188,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     width: '100%',
   },
-});
+}));

@@ -21,6 +21,7 @@ import { SUPPORT_PATH } from '../../constants/legal';
 import { UserAvatar } from '../../components/UserAvatar';
 import { SubscriptionSettingsCard } from '../../components/SubscriptionSettingsCard';
 import { TimezoneSetting } from '../../components/TimezoneSetting';
+import { AppearanceSetting } from '../../components/AppearanceSetting';
 import { NotificationBellButton } from '../../components/NotificationBellButton';
 import { NotificationsPanelModal } from '../../components/NotificationsPanelModal';
 import { AvatarPickerModal } from '../../components/AvatarPickerModal';
@@ -37,6 +38,7 @@ import {
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { queryClient } from '../../config/queryClient';
 import { logOutRevenueCat } from '../../services/revenueCat';
+import { createThemedStyles } from '../../constants/createThemedStyles';
 
 function alertMessage(title: string, message: string) {
   if (Platform.OS === 'web') window.alert(message);
@@ -645,6 +647,7 @@ export default function ProfileScreen() {
             <Text style={styles.infoValueMuted}>{signInProviderLabels(firebaseUser)}</Text>
           </View>
           <TimezoneSetting />
+          <AppearanceSetting />
         </View>
 
         <SubscriptionSettingsCard />
@@ -847,7 +850,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe:             { flex: 1, backgroundColor: Colors.bg },
   header:           { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: Layout.tabHeaderMinHeight, paddingHorizontal: 20, paddingVertical: 12, backgroundColor: Colors.surface, borderBottomWidth: 1, borderBottomColor: Colors.border },
   headerTitleRow:   { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 },
@@ -914,7 +917,7 @@ const styles = StyleSheet.create({
   emptyState:        { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 10 },
   emptyStateTitle:   { fontSize: 18, color: Colors.text, fontFamily: Fonts.extraBold, textAlign: 'center' },
   emptyStateText:    { fontSize: 14, color: Colors.textMuted, fontFamily: Fonts.regular, textAlign: 'center', lineHeight: 20 },
-  signOutBtn:       { marginTop: 20, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2', alignItems: 'center' },
+  signOutBtn:       { marginTop: 20, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: Colors.dangerBorder, backgroundColor: Colors.dangerBg, alignItems: 'center' },
   signOutText:      { fontSize: 14, color: '#DC2626', fontFamily: Fonts.semiBold },
   deleteAccountBtn: {
     marginTop: 10,
@@ -925,4 +928,4 @@ const styles = StyleSheet.create({
   },
   deleteAccountBtnDisabled: { opacity: 0.6 },
   deleteAccountText: { fontSize: 14, color: '#fff', fontFamily: Fonts.semiBold },
-});
+}));

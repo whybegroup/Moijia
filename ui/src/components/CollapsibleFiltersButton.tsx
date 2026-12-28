@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
 import { Colors, Fonts, Radius } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type CollapsibleFiltersButtonProps = {
   expanded: boolean;
@@ -72,7 +73,7 @@ export function CollapsibleFiltersButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -127,4 +128,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.surface,
   },
-});
+}));

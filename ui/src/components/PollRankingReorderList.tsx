@@ -10,6 +10,7 @@ import {
   type ReorderableListRenderItemInfo,
 } from 'react-native-reorderable-list';
 import { Colors } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function RankingPollOptionRowShell({
   dragLabel,
@@ -99,7 +100,7 @@ export function PollRankingReorderList<T>({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   dragHandle: {
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -122,4 +123,4 @@ const styles = StyleSheet.create({
   gap: {
     height: 8,
   },
-});
+}));

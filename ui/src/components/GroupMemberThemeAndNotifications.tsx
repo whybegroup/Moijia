@@ -12,6 +12,7 @@ import {
   useUpdateGroupMemberNotifPrefs,
 } from '../hooks/api';
 import { HsvaColorPicker } from './HsvaColorPicker';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const REMINDER_OPTIONS = ['Never', '1 hour before', '1 day before', '1 week before'] as const;
 
@@ -203,7 +204,7 @@ export function GroupMemberThemeAndNotifications({ groupId, userId, groupName }:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   sectionLabel: {
     fontSize: 11,
     fontFamily: Fonts.semiBold,
@@ -245,4 +246,4 @@ const styles = StyleSheet.create({
   reminderChipActive: { borderColor: Colors.accent, backgroundColor: Colors.accent },
   reminderChipText: { fontSize: 12, color: Colors.textSub, fontFamily: Fonts.regular },
   reminderChipTextActive: { color: Colors.accentFg, fontFamily: Fonts.semiBold },
-});
+}));

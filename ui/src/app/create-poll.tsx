@@ -55,6 +55,7 @@ import {
 } from '../services/pickAndUploadImage';
 import { firstSearchParam, parseReturnToParam } from '../utils/navigationReturn';
 import { confirmDestructive } from '../utils/confirmDestructive';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const MAX_OPTIONS_PER_QUESTION = 50;
 
@@ -1218,7 +1219,7 @@ export default function CreatePollScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   inner: { flex: 1, backgroundColor: Colors.bg },
   headerBtn: {
     paddingHorizontal: 16,
@@ -1477,4 +1478,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   submitBtnText: { fontSize: 16, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

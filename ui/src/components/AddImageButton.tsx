@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View }
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type AddImageButtonProps = {
   disabled?: boolean;
@@ -152,7 +153,7 @@ export function AddImageButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   disabled: { opacity: 0.45 },
   iconBtn: {
     width: 34,
@@ -249,4 +250,4 @@ const styles = StyleSheet.create({
   cancelText: { fontSize: 13, fontFamily: Fonts.medium, color: Colors.textSub },
   applyBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.md, backgroundColor: Colors.accent },
   applyText: { fontSize: 13, fontFamily: Fonts.semiBold, color: '#fff' },
-});
+}));

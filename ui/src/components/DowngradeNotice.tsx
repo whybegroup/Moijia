@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { downgradeWarningBody } from '../utils/downgradePlan';
 import { formatPlanDate } from '../utils/groupPlanPeriod';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function DowngradeNotice({
   choosing,
@@ -21,7 +22,7 @@ export function DowngradeNotice({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   notice: {
     marginTop: 8,
     marginBottom: 4,
@@ -33,4 +34,4 @@ const styles = StyleSheet.create({
   },
   noticeTitle: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.text, marginBottom: 6 },
   noticeBody: { fontSize: 13, lineHeight: 18, fontFamily: Fonts.regular, color: Colors.textSub },
-});
+}));

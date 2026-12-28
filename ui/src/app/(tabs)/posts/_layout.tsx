@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { Colors } from '../../../constants/theme';
 import { PostsChrome } from '../../../components/PostsChrome';
+import { createThemedStyles } from '../../../constants/createThemedStyles';
 
 export default function PostsTabLayout() {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
@@ -24,7 +25,7 @@ export default function PostsTabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: { flex: 1, backgroundColor: Colors.bg },
   stack: { flex: 1, minHeight: 0 },
-});
+}));

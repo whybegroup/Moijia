@@ -4,6 +4,7 @@ import { Colors, Fonts, Radius } from '../constants/theme';
 import { getGroupColor, getDefaultGroupThemeFromName, fmtTime, getMyWaitlistPosition } from '../utils/helpers';
 import type { EventDetailed, GroupScoped, User } from '@moijia/client';
 import { UserAvatarStack } from './UserAvatarStack';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 interface EventRowProps {
   ev: EventDetailed;
@@ -215,7 +216,7 @@ export function EventRow({ ev, group, groupColorHex, onPress, onGroupPress, isLa
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -255,9 +256,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     flexShrink: 0,
-    backgroundColor: '#EFF6FF',
+    backgroundColor: Colors.bg,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: Colors.border,
     borderRadius: Radius.md,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
   inProgressPillText: {
     fontSize: 11,
     fontFamily: Fonts.regular,
-    color: '#1E40AF',
+    color: Colors.text,
   },
   groupNameWrap: {
     alignSelf: 'flex-start',
@@ -344,7 +345,7 @@ const styles = StyleSheet.create({
     gap: 5,
     borderWidth: 1,
     borderColor: '#F59E0B',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: Colors.maybeBg,
     borderRadius: Radius.md,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
   },
   pillIcon: { marginTop: 0 },
   needsText: {
-    fontSize: 12, fontFamily: Fonts.medium, color: '#92400E',
+    fontSize: 12, fontFamily: Fonts.medium, color: Colors.maybe,
   },
   hoursLeftWrap: {
     flexDirection: 'row',
@@ -361,14 +362,14 @@ const styles = StyleSheet.create({
     gap: 5,
     borderWidth: 1,
     borderColor: '#F59E0B',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: Colors.maybeBg,
     borderRadius: Radius.md,
     paddingHorizontal: 8,
     paddingVertical: 3,
     marginTop: 4,
   },
   hoursLeftText: {
-    fontSize: 12, fontFamily: Fonts.medium, color: '#92400E',
+    fontSize: 12, fontFamily: Fonts.medium, color: Colors.maybe,
   },
   location: {
     flex: 1,
@@ -390,4 +391,4 @@ const styles = StyleSheet.create({
   avatarRow: {
     marginTop: 6,
   },
-});
+}));

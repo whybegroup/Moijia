@@ -106,6 +106,7 @@ import {
 } from '../services/managedUploadDelete';
 import { canDeleteManagedMedia, isGroupAdminOrOwner } from '../utils/canDeleteManagedMedia';
 import { confirmDestructive } from '../utils/confirmDestructive';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type GroupForumViewProps = {
   groupId: string;
@@ -2512,7 +2513,7 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110 },
@@ -3288,4 +3289,4 @@ const styles = StyleSheet.create({
   commentMeta: { fontSize: 11, fontFamily: Fonts.regular, color: Colors.textMuted, marginBottom: 4 },
   commentBody: { fontSize: 13, fontFamily: Fonts.regular, color: Colors.text, lineHeight: 20 },
   postMentionInputWrap: { alignSelf: 'stretch', width: '100%' },
-});
+}));

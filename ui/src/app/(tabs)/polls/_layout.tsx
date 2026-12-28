@@ -7,6 +7,7 @@ import { PollsTabNavBridge } from '../../../components/pollsScope/PollsTabNavBri
 import { PollScopeNavProvider, usePollScopeNav } from '../../../components/pollsScope/PollScopeNavContext';
 import { pollIdFromPollsTabPathname } from '../../../components/pollsScope/pollIdFromPathname';
 import { usePollsTabParentNavigation } from '../../../components/pollsScope/usePollsTabParentNavigation';
+import { createThemedStyles } from '../../../constants/createThemedStyles';
 
 function PollsTabLayoutInner() {
   const pathname = usePathname();
@@ -47,7 +48,7 @@ export default function PollsTabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: { flex: 1, backgroundColor: Colors.bg },
   stack: { flex: 1, minHeight: 0 },
-});
+}));

@@ -18,6 +18,7 @@ import {
   ensureCachedImageFileUri,
   peekCachedImageFileUri,
 } from '../services/imageDiskCache';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type Props = {
   storedUrl: string;
@@ -178,7 +179,7 @@ export function ResolvableImage({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   ph: { backgroundColor: Colors.bg, alignItems: 'center', justifyContent: 'center' },
   videoPh: {
     backgroundColor: '#171717',
@@ -186,4 +187,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-});
+}));

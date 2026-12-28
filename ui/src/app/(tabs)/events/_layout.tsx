@@ -7,6 +7,7 @@ import { EventsTabNavBridge } from '../../../components/eventsScope/EventsTabNav
 import { EventScopeNavProvider, useEventScopeNav } from '../../../components/eventsScope/EventScopeNavContext';
 import { useEventSubpage } from '../../../components/eventsScope/useEventSubpage';
 import { useEventsTabParentNavigation } from '../../../components/eventsScope/useEventsTabParentNavigation';
+import { createThemedStyles } from '../../../constants/createThemedStyles';
 
 function EventsTabLayoutInner() {
   const subpage = useEventSubpage();
@@ -48,7 +49,7 @@ export default function EventsTabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: { flex: 1, backgroundColor: Colors.bg },
   stack: { flex: 1, minHeight: 0 },
-});
+}));

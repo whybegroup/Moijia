@@ -15,6 +15,7 @@ import { EventRow } from './EventRow';
 import { useUsers } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import type { EventDetailed, GroupScoped } from '@moijia/client';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 interface ListViewProps {
   events: EventDetailed[];
@@ -229,7 +230,7 @@ export function ListView({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: { flex: 1, minHeight: 0 },
   list: { flex: 1, paddingHorizontal: 16 },
   toolbarRow: {
@@ -288,4 +289,4 @@ const styles = StyleSheet.create({
     color: Colors.todayRed,
     fontFamily: Fonts.semiBold,
   },
-});
+}));

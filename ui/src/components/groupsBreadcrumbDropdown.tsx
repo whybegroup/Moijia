@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { clampToWebAppColumn, toWebAppColumnX, webAppColumnWidth } from '../utils/webAppColumnCoords';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type BreadcrumbDropdownItem = {
   id: string;
@@ -40,7 +41,7 @@ export function breadcrumbDropdownLeft(
   return clampToWebAppColumn(raw, menuWidth, 12);
 }
 
-export const groupsBreadcrumbDropdownStyles = StyleSheet.create({
+export const groupsBreadcrumbDropdownStyles = createThemedStyles(() => ({
   overlay: { ...StyleSheet.absoluteFillObject },
   overlayBackdrop: {
     ...StyleSheet.absoluteFillObject,
@@ -73,14 +74,14 @@ export const groupsBreadcrumbDropdownStyles = StyleSheet.create({
     backgroundColor: Colors.bg,
   },
   rowPressed: {
-    backgroundColor: '#E4E4E7',
+    backgroundColor: Colors.border,
   },
   rowPressedSelected: {
     backgroundColor: Colors.borderStrong,
   },
   rowText: { flex: 1, fontSize: 15, fontFamily: Fonts.medium, color: Colors.text },
   rowTextSelected: { fontFamily: Fonts.regular, color: Colors.textMuted },
-});
+}));
 
 type GroupsBreadcrumbDropdownModalProps = {
   visible: boolean;

@@ -1,11 +1,13 @@
 import { createContext, memo, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Colors, Shadows } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import {
   layoutPopover,
   type PopoverAlign,
   type PopoverPlacement,
 } from '../utils/popoverLayout';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type OverflowMenuAnchor = {
   x: number;
@@ -62,6 +64,7 @@ export function useOverflowMenuHost() {
 }
 
 const FrozenSubtree = memo(function FrozenSubtree({ children }: { children: ReactNode }) {
+  useTheme();
   return <>{children}</>;
 });
 
@@ -239,7 +242,7 @@ export function OverflowMenuHostProvider({ children }: { children: ReactNode }) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: { flex: 1 },
   layer: {
     ...StyleSheet.absoluteFillObject,
@@ -271,4 +274,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     width: '100%',
   },
-});
+}));

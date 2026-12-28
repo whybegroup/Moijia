@@ -6,6 +6,7 @@ import { useCommentQuickReactions } from '../hooks/useCommentQuickReactions';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { AnchoredOverflowMenu } from './AnchoredOverflowMenu';
 import { EmojiBar } from './EmojiBar';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type Props = {
   onReact: (emoji: string) => void;
@@ -51,7 +52,7 @@ export function ReactionQuickPicker({ onReact, onViewAll, disabled, children }: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   shadowWrap: {
     borderRadius: Radius['2xl'],
     ...Shadows.md,
@@ -65,4 +66,4 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     overflow: 'visible',
   },
-});
+}));

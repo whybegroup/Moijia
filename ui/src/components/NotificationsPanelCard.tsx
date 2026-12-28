@@ -18,6 +18,7 @@ import { useUpdateNotification, useMarkAllNotificationsRead } from '../hooks/api
 import { navigateFromNotification } from '../utils/notificationNavigation';
 import { formatNotificationBody, formatNotificationTimestamp } from '../utils/notificationDisplay';
 import type { NotificationsPanelGroup } from './notificationsPanelTypes';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export const NOTIFICATIONS_PANEL_WIDTH = 300;
 export const NOTIFICATIONS_PANEL_EDGE_INSET = 20;
@@ -142,7 +143,7 @@ export function NotificationsPanelCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   panel: {
     width: '100%',
     backgroundColor: Colors.surface,
@@ -199,4 +200,4 @@ const styles = StyleSheet.create({
   unreadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.notGoing },
   ts: { fontSize: 11, fontFamily: Fonts.regular, color: Colors.textMuted, marginBottom: 2 },
   body: { fontSize: 12, lineHeight: 17, color: Colors.textSub },
-});
+}));

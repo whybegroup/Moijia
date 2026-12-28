@@ -1,6 +1,7 @@
 import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type CommentReplyQuoteProps = {
   author: string;
@@ -46,6 +47,6 @@ export function CommentReplyQuote({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   pressed: { opacity: 0.88 },
-});
+}));

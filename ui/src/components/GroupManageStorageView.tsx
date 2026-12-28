@@ -24,6 +24,7 @@ import {
   GROUP_STORAGE_CATEGORY_LABELS,
   groupStorageCategoryUsages,
 } from '../utils/groupStorageCategories';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function GroupManageStorageView({ groupId }: { groupId: string }) {
   const router = useRouter();
@@ -129,7 +130,7 @@ export function GroupManageStorageView({ groupId }: { groupId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
@@ -162,4 +163,4 @@ const styles = StyleSheet.create({
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
   rowDot: { width: 10, height: 10, borderRadius: 5 },
   rowLabel: { flex: 1, fontSize: 14, fontFamily: Fonts.medium, color: Colors.text },
-});
+}));

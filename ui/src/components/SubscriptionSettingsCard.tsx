@@ -7,6 +7,7 @@ import { useOwnedGroupQuota } from '../hooks/api/useUsers';
 import { formatPlanDate } from '../utils/groupPlanPeriod';
 import { DowngradeNotice } from './DowngradeNotice';
 import { StoragePaywall } from './StoragePaywall';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function SubscriptionSettingsCard() {
   const { userId } = useCurrentUserContext();
@@ -86,7 +87,7 @@ export function SubscriptionSettingsCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   sectionLabel: {
     fontSize: 11,
     fontFamily: Fonts.semiBold,
@@ -116,4 +117,4 @@ const styles = StyleSheet.create({
   expires: { color: Colors.notGoing, fontFamily: Fonts.semiBold },
   actionText: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.accent },
   warning: { flex: 1, fontSize: 14, lineHeight: 20, fontFamily: Fonts.semiBold, color: Colors.notGoing },
-});
+}));

@@ -14,12 +14,15 @@ import { Colors, Radius, Shadows, Fonts } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { modalTopBarStyles } from './modalTopBarStyles';
 import { avatarColor } from '../utils/helpers';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 /** Same as Field labels — Photos and other form-style section titles. */
 export const formSectionTitleStyle: TextStyle = {
   fontSize: 12,
   fontFamily: Fonts.semiBold,
-  color: Colors.textSub,
+  get color() {
+    return Colors.textSub;
+  },
   textTransform: 'uppercase',
   letterSpacing: 0.6,
   marginBottom: 6,
@@ -367,7 +370,7 @@ export function TInput({ value, onChange, placeholder, multiline, rows = 3, maxL
 }
 
 // ── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarDot: {
     position: 'absolute', top: -2, right: -2,
@@ -498,7 +501,14 @@ const styles = StyleSheet.create({
     color: Colors.textMuted, letterSpacing: 0.8,
     marginBottom: 10,
   },
-  fieldLabel: formSectionTitleStyle,
+  fieldLabel: {
+    fontSize: 12,
+    fontFamily: Fonts.semiBold,
+    color: Colors.textSub,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: 6,
+  },
   fieldRequiredMark: { color: Colors.todayRed, fontFamily: Fonts.semiBold },
   tInput: {
     padding: 10, paddingHorizontal: 14,
@@ -508,4 +518,4 @@ const styles = StyleSheet.create({
     fontSize: 14, color: Colors.text,
     fontFamily: Fonts.regular,
   },
-});
+}));

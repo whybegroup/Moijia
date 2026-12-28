@@ -2,9 +2,12 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Colors } from '../constants/theme';
 import { WEB_APP_MAX_WIDTH } from '../constants/webAppMaxWidth';
+import { createThemedStyles } from '../constants/createThemedStyles';
+import { useTheme } from '../contexts/ThemeContext';
 
 /** Centers the app in a max-width column on web; no-op on native. */
 export function WebAppFrame({ children }: { children: ReactNode }) {
+  useTheme();
   if (Platform.OS !== 'web') return children;
   return (
     <View style={styles.gutter}>
@@ -13,12 +16,12 @@ export function WebAppFrame({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   gutter: {
     flex: 1,
     width: '100%',
     minHeight: '100%',
-    backgroundColor: '#E4E4E7',
+    backgroundColor: Colors.webGutter,
     alignItems: 'center',
   },
   column: {
@@ -33,4 +36,4 @@ const styles = StyleSheet.create({
         } as object)
       : null),
   },
-});
+}));

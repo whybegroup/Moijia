@@ -17,6 +17,7 @@ import { Colors, Fonts, Radius } from '../constants/theme';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { useUpdateUser } from '../hooks/api/useUsers';
 import { apiErrorMessage } from '../utils/apiErrors';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const ROW_HEIGHT = 64;
 
@@ -295,7 +296,7 @@ export function TimezoneSetting() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -349,4 +350,4 @@ const styles = StyleSheet.create({
   optionTitle: { fontSize: 15, fontFamily: Fonts.medium, color: Colors.text },
   optionId: { fontSize: 12, fontFamily: Fonts.regular, color: Colors.textMuted },
   empty: { padding: 16, color: Colors.textMuted, fontFamily: Fonts.regular },
-});
+}));

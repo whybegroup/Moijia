@@ -13,6 +13,7 @@ import { Fonts, Radius } from '../constants/theme';
 import { extensionFromFileNameOrUrl } from '../utils/fileKind';
 import { FileExtensionPreview } from './FileExtensionPreview';
 import DocumentPreview from './DocumentPreview';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const MAX_PREVIEW_BYTES = 12 * 1024 * 1024;
 
@@ -116,7 +117,7 @@ export function FileViewerDocument({ uri, fileName }: { uri: string; fileName?: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flex: 1,
     width: '100%',
@@ -146,4 +147,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: Fonts.semiBold,
   },
-});
+}));

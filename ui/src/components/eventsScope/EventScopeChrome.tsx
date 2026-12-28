@@ -11,6 +11,7 @@ import { CreateOrJoinButton } from '../CreateOrJoinButton';
 import { useEventScopeBreadcrumbs } from './useEventScopeBreadcrumbs';
 import { useEventScopeHeaderSlot, useEventScopeNav } from './EventScopeNavContext';
 import type { EventSubpage } from './useEventSubpage';
+import { createThemedStyles } from '../../constants/createThemedStyles';
 
 type EventScopeChromeProps = {
   subpage: EventSubpage;
@@ -104,10 +105,10 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   chrome: {
     flexGrow: 0,
     flexShrink: 0,
     backgroundColor: Colors.bg,
   },
-});
+}));

@@ -2,6 +2,7 @@ import { Text, View, StyleSheet } from 'react-native';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { GROUP_TIERS, parseSizeTier } from '../utils/groupTiers';
 import { formatPlanDate } from '../utils/groupPlanPeriod';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 function formatWhen(raw: Date | string | null | undefined): string | null {
   if (!raw) return null;
@@ -57,7 +58,7 @@ export function GroupDowngradeBanner({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   banner: {
     marginHorizontal: 20,
     marginTop: 12,
@@ -78,4 +79,4 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.text, marginBottom: 6 },
   body: { fontSize: 13, lineHeight: 18, fontFamily: Fonts.regular, color: Colors.textSub },
-});
+}));

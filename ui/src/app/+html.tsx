@@ -1,8 +1,6 @@
-import { ScrollViewStyleReset } from 'expo-router/html';
+import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 import { WEB_APP_MAX_WIDTH } from '../constants/webAppMaxWidth';
-
-const gutter = '#E4E4E7';
 
 const css = `
 html, body, #root {
@@ -10,7 +8,10 @@ html, body, #root {
 }
 html, body {
   margin: 0;
-  background-color: ${gutter};
+  background-color: #E4E4E7;
+}
+@media (prefers-color-scheme: dark) {
+  html, body { background-color: #09090B; }
 }
 body > [role="dialog"],
 body > [aria-modal="true"] {
@@ -21,16 +22,21 @@ body > [aria-modal="true"] {
 
 /** Web document shell: gutter color + pin RN Modals to the app column. */
 export default function Root({ children }: PropsWithChildren) {
+  const { bodyAttributes, bodyNodes, htmlAttributes, headNodes } = useServerDocumentContext();
   return (
-    <html lang="en">
+    <html lang="en" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: css }} />
+        {headNodes}
       </head>
-      <body>{children}</body>
+      <body {...bodyAttributes}>
+        {children}
+        {bodyNodes}
+      </body>
     </html>
   );
 }

@@ -4,6 +4,7 @@ import type { Poll, GroupScoped } from '@moijia/client';
 import { PollOptionInputKind } from '@moijia/client';
 import { Colors, Fonts } from '../constants/theme';
 import { getGroupColor, getDefaultGroupThemeFromName, fmtTime } from '../utils/helpers';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 function stripHtmlPreview(html: string): string {
   return html
@@ -224,7 +225,7 @@ export function PollRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -270,11 +271,11 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   urgencyBadgeCritical: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: Colors.notGoingBg,
     borderColor: Colors.todayRed,
   },
   urgencyBadgeSoon: {
-    backgroundColor: '#FFFBEB',
+    backgroundColor: Colors.maybeBg,
     borderColor: '#FCD34D',
   },
   urgencyBadgeCalm: {
@@ -331,4 +332,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.medium,
     color: Colors.textMuted,
   },
-});
+}));

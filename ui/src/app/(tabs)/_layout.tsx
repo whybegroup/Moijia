@@ -5,10 +5,12 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Fonts } from '../../constants/theme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useCurrentUserContext } from '../../contexts/CurrentUserContext';
 import { useAppRouter as useRouter } from '../../hooks/useAppRouter';
 import { UserAvatar } from '../../components/UserAvatar';
 import { EventsCalendarGlyph, GroupsPeopleGlyph } from '../../components/TabScreenIcons';
+import { createThemedStyles } from '../../constants/createThemedStyles';
 
 type TabName = 'groups' | 'events' | 'polls' | 'posts' | 'profile';
 
@@ -120,6 +122,7 @@ function TabBarGlyph({
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  useTheme();
   const { user: me } = useCurrentUserContext();
   const pathname = usePathname();
   const router = useRouter();
@@ -259,7 +262,7 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   iconWrap: {
     width: 40,
     height: 26,
@@ -267,7 +270,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconWrapActive: { backgroundColor: '#F0F0EE' },
+  iconWrapActive: { backgroundColor: Colors.tabActive },
   avatarWrap: {
     width: 26,
     height: 26,
@@ -288,4 +291,4 @@ const styles = StyleSheet.create({
   tabBarLabelTextFocused: {
     fontFamily: Fonts.bold,
   },
-});
+}));

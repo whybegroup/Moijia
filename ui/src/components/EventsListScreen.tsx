@@ -35,6 +35,7 @@ import {
 } from '../utils/eventsScreenPrefs';
 import { type EventDetailed } from '@moijia/client';
 import { withReturnTo } from '../utils/navigationReturn';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function EventsListScreen() {
   const router = useRouter();
@@ -409,7 +410,7 @@ export function EventsListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: Colors.bg },
   pillsRow: { flexGrow: 0, width: '100%' },
   eventsContent: { flex: 1, paddingTop: 4, zIndex: 0, minHeight: 0 },
@@ -425,4 +426,4 @@ const styles = StyleSheet.create({
   emptyGlyph: { marginBottom: 16 },
   emptyTitle: { fontSize: 20, fontFamily: Fonts.bold, color: Colors.text, marginBottom: 8 },
   emptyDesc: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textMuted, textAlign: 'center', marginBottom: 24, lineHeight: 20 },
-});
+}));

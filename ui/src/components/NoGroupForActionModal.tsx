@@ -1,6 +1,7 @@
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type NoGroupForActionVariant = 'event' | 'poll';
 
@@ -30,7 +31,7 @@ export function NoGroupForActionModal({ visible, variant, onDismiss }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -64,4 +65,4 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   buttonText: { fontSize: 15, fontFamily: Fonts.semiBold, color: Colors.accentFg, textAlign: 'center' },
-});
+}));

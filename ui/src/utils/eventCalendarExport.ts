@@ -1,5 +1,5 @@
 import { Linking, Platform, Share } from 'react-native';
-import * as Calendar from 'expo-calendar';
+import * as Calendar from 'expo-calendar/legacy';
 import { File, Paths } from 'expo-file-system';
 import * as WebBrowser from 'expo-web-browser';
 import Toast from 'react-native-toast-message';
@@ -453,7 +453,7 @@ async function presentSystemCalendarComposer(
 async function writeIcsCacheFile(ics: string, filename: string): Promise<string> {
   const file = new File(Paths.cache, filename);
   file.create({ overwrite: true });
-  await Promise.resolve(file.write(ics));
+  await file.write(ics);
   return file.uri;
 }
 

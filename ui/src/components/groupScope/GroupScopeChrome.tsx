@@ -14,6 +14,7 @@ import { useGroupScopeHeaderSlot, useGroupScopeNav } from './GroupScopeNavContex
 import { useGroupSubpage } from './useGroupSubpage';
 import { useGroupScopeBreadcrumbs } from './useGroupScopeBreadcrumbs';
 import { getGroupColor, getDefaultGroupThemeFromName } from '../../utils/helpers';
+import { createThemedStyles } from '../../constants/createThemedStyles';
 
 type GroupScopeChromeProps = {
   /** When null, breadcrumbs show the All Groups list (no group scope). */
@@ -135,10 +136,10 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   chrome: {
     flexGrow: 0,
     flexShrink: 0,
     backgroundColor: Colors.bg,
   },
-});
+}));

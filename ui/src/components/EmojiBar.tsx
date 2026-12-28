@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Colors } from '../constants/theme';
 import { ReactionEmojiGlyph } from './ReactionEmojiGlyph';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type EmojiBarProps = {
   quickReactions: string[];
@@ -58,7 +59,7 @@ export function EmojiBar({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -100,4 +101,4 @@ const styles = StyleSheet.create({
     top: 2,
     right: 2,
   },
-});
+}));

@@ -1,7 +1,37 @@
-import { StyleSheet, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import { createThemedStyles } from './createThemedStyles';
 
-// ── Colors ────────────────────────────────────────────────────────────────────
-export const Colors = {
+export type ColorSchemeName = 'light' | 'dark';
+
+export type ThemeColors = {
+  bg: string;
+  surface: string;
+  border: string;
+  borderStrong: string;
+  text: string;
+  textSub: string;
+  textMuted: string;
+  accent: string;
+  accentFg: string;
+  going: string;
+  goingBg: string;
+  goingBorder: string;
+  maybe: string;
+  maybeBg: string;
+  maybeBorder: string;
+  notGoing: string;
+  notGoingBg: string;
+  todayRed: string;
+  overlay: string;
+  dangerBg: string;
+  dangerBorder: string;
+  tabActive: string;
+  calStripe: string;
+  calStripeLine: string;
+  webGutter: string;
+};
+
+export const lightColors: ThemeColors = {
   bg:           '#F4F4F5',
   surface:      '#FFFFFF',
   border:       '#EBEBEA',
@@ -21,7 +51,76 @@ export const Colors = {
   notGoingBg:   '#FEF2F2',
   todayRed:     '#EF4444',
   overlay:      'rgba(0,0,0,0.32)',
+  dangerBg:     '#FEF2F2',
+  dangerBorder: '#FCA5A5',
+  tabActive:    '#F0F0EE',
+  calStripe:    '#E8E8ED',
+  calStripeLine:'#FFFFFF',
+  webGutter:    '#E4E4E7',
 };
+
+export const darkColors: ThemeColors = {
+  bg:           '#09090B',
+  surface:      '#18181B',
+  border:       '#27272A',
+  borderStrong: '#3F3F46',
+  text:         '#FAFAFA',
+  textSub:      '#A1A1AA',
+  textMuted:    '#71717A',
+  accent:       '#FAFAFA',
+  accentFg:     '#18181B',
+  going:        '#4ADE80',
+  goingBg:      '#052E16',
+  goingBorder:  '#166534',
+  maybe:        '#FBBF24',
+  maybeBg:      '#422006',
+  maybeBorder:  '#854D0E',
+  notGoing:     '#F87171',
+  notGoingBg:   '#450A0A',
+  todayRed:     '#F87171',
+  overlay:      'rgba(0,0,0,0.56)',
+  dangerBg:     '#450A0A',
+  dangerBorder: '#7F1D1D',
+  tabActive:    '#27272A',
+  calStripe:    '#27272A',
+  calStripeLine:'#3F3F46',
+  webGutter:    '#09090B',
+};
+
+let activeScheme: ColorSchemeName = 'light';
+let activeColors: ThemeColors = lightColors;
+
+export function getActiveColorScheme(): ColorSchemeName {
+  return activeScheme;
+}
+
+export function getThemeColors(scheme: ColorSchemeName = activeScheme): ThemeColors {
+  return scheme === 'dark' ? darkColors : lightColors;
+}
+
+export function setActiveColorScheme(scheme: ColorSchemeName): void {
+  activeScheme = scheme;
+  activeColors = getThemeColors(scheme);
+}
+
+/** Live palette. Reads always resolve against the current light/dark scheme. */
+export const Colors: ThemeColors = new Proxy({} as ThemeColors, {
+  get(_target, prop: string | symbol) {
+    if (typeof prop !== 'string') return undefined;
+    return activeColors[prop as keyof ThemeColors];
+  },
+  ownKeys() {
+    return Reflect.ownKeys(activeColors);
+  },
+  getOwnPropertyDescriptor(_target, prop) {
+    if (typeof prop !== 'string' || !(prop in activeColors)) return undefined;
+    return {
+      enumerable: true,
+      configurable: true,
+      value: activeColors[prop as keyof ThemeColors],
+    };
+  },
+});
 
 // Group palettes
 export const GroupPalettes = [
@@ -41,7 +140,7 @@ export const Fonts = {
   extraBold:  'DMSans_700Bold',
 };
 
-export const TextStyles = StyleSheet.create({
+export const TextStyles = createThemedStyles(() => ({
   h1:      { fontFamily: 'DMSans_700Bold', fontSize: 22, color: Colors.text, lineHeight: 28 },
   h2:      { fontFamily: 'DMSans_700Bold',       fontSize: 18, color: Colors.text, lineHeight: 24 },
   h3:      { fontFamily: 'DMSans_700Bold',       fontSize: 16, color: Colors.text, lineHeight: 22 },
@@ -50,7 +149,7 @@ export const TextStyles = StyleSheet.create({
   caption: { fontFamily: 'DMSans_400Regular',    fontSize: 12, color: Colors.textMuted, lineHeight: 16 },
   label:   { fontFamily: 'DMSans_600SemiBold',   fontSize: 12, color: Colors.textSub },
   mono:    { fontFamily: Platform.OS === 'ios' ? 'Courier New' : 'monospace', fontSize: 14 },
-});
+}));
 
 // ── Spacing ───────────────────────────────────────────────────────────────────
 export const Spacing = {

@@ -9,6 +9,7 @@ import { showJoinGroupToast } from '../../utils/joinGroupToast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCurrentUserContext } from '../../contexts/CurrentUserContext';
 import { firstSearchParam } from '../../utils/navigationReturn';
+import { createThemedStyles } from '../../constants/createThemedStyles';
 
 export default function JoinByInviteCodeScreen() {
   const router = useRouter();
@@ -92,7 +93,7 @@ export default function JoinByInviteCodeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: Colors.bg },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
   title: {
@@ -125,4 +126,4 @@ const styles = StyleSheet.create({
   btnText: { fontSize: 15, fontFamily: Fonts.semiBold, color: Colors.accentFg },
   linkBtn: { padding: 8 },
   linkText: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.textSub },
-});
+}));

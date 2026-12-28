@@ -13,6 +13,7 @@ import {
 import { PollTextFont } from '@moijia/client';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const FONT_LABELS: { key: PollTextFont; label: string }[] = [
   { key: PollTextFont.SANS, label: 'Sans' },
@@ -139,7 +140,7 @@ export function PollOptionTextEditor({ value, onChange, textFont, onTextFontChan
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   fontRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   fontChip: {
     paddingHorizontal: 12,
@@ -211,4 +212,4 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
   },
   modalBtnText: { fontSize: 15, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

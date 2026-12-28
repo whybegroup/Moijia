@@ -5,6 +5,7 @@ import { WEB_APP_MAX_WIDTH } from '../constants/webAppMaxWidth';
 import { Colors } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { LegalDocumentScreen } from './LegalDocumentScreen';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type LegalDocumentId = 'terms' | 'privacy';
 
@@ -42,10 +43,10 @@ export function LegalDocumentModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   frame: {
     flex: 1,
-    backgroundColor: Platform.OS === 'web' ? '#E4E4E7' : Colors.bg,
+    backgroundColor: Platform.OS === 'web' ? Colors.webGutter : Colors.bg,
   },
   page: {
     flex: 1,
@@ -55,4 +56,4 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     backgroundColor: Colors.bg,
   },
-});
+}));

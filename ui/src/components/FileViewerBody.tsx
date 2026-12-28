@@ -28,6 +28,7 @@ import { DeletedImagePlaceholder } from './DeletedPostMedia';
 import { FileViewerPdf } from './FileViewerPdf';
 import { FileViewerHtml } from './FileViewerHtml';
 import { FileViewerDocument } from './FileViewerDocument';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const TEXT_LIMIT = 200_000;
 
@@ -324,7 +325,7 @@ export function FileViewerBody({ storedUrl, fileName, urlMap, active }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   body: { flex: 1, width: '100%' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   deletedImage: { width: 160, height: 160 },
@@ -401,4 +402,4 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   openBtnText: { color: '#fff', fontSize: 15, fontFamily: Fonts.semiBold },
-});
+}));

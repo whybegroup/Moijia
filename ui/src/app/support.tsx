@@ -17,6 +17,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiErrorMessage } from '../utils/apiErrors';
 import { KeyboardSafeScrollView } from '../components/KeyboardSafeScrollView';
 import { NavBar } from '../components/ui';
+import { createThemedStyles } from '../constants/createThemedStyles';
 import '../config/apiBase';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -162,7 +163,7 @@ export default function SupportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: Colors.bg },
   scroll: { flex: 1 },
   body: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
@@ -281,4 +282,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.semiBold,
     color: Colors.text,
   },
-});
+}));

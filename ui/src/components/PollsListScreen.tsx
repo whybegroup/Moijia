@@ -32,6 +32,7 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { Pill } from './ui';
 import { CollapsibleFiltersButton } from './CollapsibleFiltersButton';
 import { PollRow, getDeadlineUrgency } from './PollRow';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 function deadlineForPoll(poll: Poll): Date | null {
   if ((poll as Poll & { deadline?: string | null }).deadline) {
@@ -69,10 +70,10 @@ function webFilterModalInputStyle(): Record<string, string | number> {
     width: '100%',
     padding: '10px 12px',
     borderRadius: 10,
-    border: '1px solid #18181B',
-    backgroundColor: '#F4F4F5',
+    border: `1px solid ${Colors.accent}`,
+    backgroundColor: Colors.bg,
     fontSize: 14,
-    color: '#18181B',
+    color: Colors.text,
     fontFamily: 'DMSans_500Medium',
     boxSizing: 'border-box',
     outline: 'none',
@@ -731,7 +732,7 @@ export function PollsListScreen({ lockedGroupId, embedded }: PollsListScreenProp
   return <View style={[styles.safe, embedded && styles.embeddedRoot]}>{inner}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: Colors.bg },
   embeddedRoot: { minHeight: 0 },
   pollsScroll: { flex: 1, backgroundColor: Colors.bg },
@@ -902,7 +903,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#18181B',
+    borderColor: Colors.borderStrong,
     backgroundColor: Colors.bg,
     marginBottom: 4,
   },
@@ -972,4 +973,4 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontSize: 18, fontFamily: Fonts.bold, color: Colors.text },
   emptyDesc: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.textMuted },
-});
+}));

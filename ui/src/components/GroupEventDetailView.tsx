@@ -8,6 +8,7 @@ import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { EventDetailScreen } from './EventDetailScreen';
 import { useGroupScopeNav } from './groupScope/GroupScopeNavContext';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type GroupEventDetailViewProps = {
   groupId: string;
@@ -68,6 +69,6 @@ export function GroupEventDetailView({
   return <View style={styles.page}>{body}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
-});
+}));

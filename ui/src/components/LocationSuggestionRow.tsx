@@ -5,6 +5,7 @@ import {
   formatSuggestionDistance,
   type LocationSuggestion,
 } from '../utils/locationSuggestions';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type Props = {
   suggestion: LocationSuggestion;
@@ -55,7 +56,7 @@ export function LocationSuggestionRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -97,4 +98,4 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontFamily: Fonts.regular,
   },
-});
+}));

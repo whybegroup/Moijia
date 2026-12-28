@@ -69,6 +69,8 @@ const plugins = [
   'expo-router',
   'expo-font',
   'expo-apple-authentication',
+  '@react-native-community/datetimepicker',
+  'expo-status-bar',
   [
     'expo-splash-screen',
     {
@@ -93,6 +95,7 @@ const plugins = [
     'expo-build-properties',
     {
       ios: {
+        deploymentTarget: '16.4',
         extraPods: [
           { name: 'GoogleUtilities', modular_headers: true },
           { name: 'GoogleDataTransport', modular_headers: true },
@@ -154,7 +157,7 @@ module.exports = {
     orientation: 'portrait',
     icon: './assets/favicon.png',
     scheme: 'moijia',
-    userInterfaceStyle: 'dark',
+    userInterfaceStyle: 'automatic',
     splash: {
       image: './assets/splash.png',
       backgroundColor: '#FAFAF9',
@@ -208,6 +211,7 @@ module.exports = {
     web: {
       bundler: 'metro',
       favicon: './assets/favicon.png',
+      output: 'static',
     },
     plugins,
     experiments: {

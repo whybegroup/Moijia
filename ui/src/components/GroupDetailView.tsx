@@ -71,6 +71,7 @@ import { groupInviteLink } from '../utils/inviteLink';
 import { shareGroupInvite } from '../utils/shareContent';
 import { groupStorageCategoryUsages } from '../utils/groupStorageCategories';
 import { ChromeHeaderTrailingRow, DetailActionIcon, RegisterChromeHeader } from './chromeHeaderSlot';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const AVATAR_SIZE = 56;
 
@@ -1320,7 +1321,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page:             { flex: 1, backgroundColor: Colors.bg },
   groupScrollView:  { flex: 1, backgroundColor: Colors.bg },
   groupScrollContent: { flexGrow: 1, backgroundColor: Colors.bg, paddingBottom: 8 },
@@ -1500,7 +1501,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.borderStrong,
     overflow: 'hidden',
   },
-  cardPendingNotice:{ backgroundColor: '#FFFBEB', borderWidth: StyleSheet.hairlineWidth, borderColor: '#FDE68A' },
+  cardPendingNotice:{ backgroundColor: Colors.maybeBg, borderWidth: StyleSheet.hairlineWidth, borderColor: Colors.maybeBorder },
   cardDanger:       { borderWidth: StyleSheet.hairlineWidth, borderColor: '#FECACA' },
   planSection:      { marginHorizontal: 20, marginTop: 12 },
   sectionLabel:     {
@@ -1512,7 +1513,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionLabelSpaced: { marginTop: 24 },
-  pendingCard:      { borderWidth: StyleSheet.hairlineWidth, borderColor: '#FDE68A', marginBottom: 16 },
+  pendingCard:      { borderWidth: StyleSheet.hairlineWidth, borderColor: Colors.maybeBorder, marginBottom: 16 },
   memberRow:        { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
   rowBorder:        { borderBottomWidth: 1, borderBottomColor: Colors.border },
   memberName:       { fontSize: 14, fontFamily: Fonts.medium, color: Colors.text },
@@ -1809,7 +1810,7 @@ const styles = StyleSheet.create({
   announcementRowTextEmphasis: {
     fontSize: 14,
     fontFamily: Fonts.medium,
-    color: '#92400E',
+    color: Colors.maybe,
     lineHeight: 20,
   },
   announcementRowPlaceholder: {
@@ -1818,4 +1819,4 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     lineHeight: 20,
   },
-});
+}));

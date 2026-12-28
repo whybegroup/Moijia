@@ -17,6 +17,7 @@ import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { GroupMemberThemeAndNotifications } from './GroupMemberThemeAndNotifications';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type GroupSettingsViewProps = {
   groupId: string;
@@ -95,7 +96,7 @@ export function GroupSettingsView({ groupId }: GroupSettingsViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
@@ -109,4 +110,4 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   card: { backgroundColor: Colors.surface, borderRadius: Radius['2xl'], overflow: 'hidden' },
-});
+}));

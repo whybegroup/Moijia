@@ -6,6 +6,7 @@ import { useGuardedPress } from '../hooks/useGuardedPress';
 import { AppToastMount } from './AppToastMount';
 import { UploadProgressBanner } from './UploadProgressBanner';
 import { KeyboardFormRoot } from './KeyboardSafeScrollView';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const POPOVER_MAX_W = 560;
 
@@ -67,7 +68,7 @@ export function EventFormPopoverChrome({ children, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: {
     flex: 1,
     justifyContent: 'center',
@@ -80,4 +81,4 @@ const styles = StyleSheet.create({
   sheet: {
     backgroundColor: Colors.surface,
   },
-});
+}));

@@ -32,6 +32,7 @@ import {
   type GroupStorageCategory,
 } from '../utils/groupStorageCategories';
 import { parseFromEventId, buildGroupStorageUrl } from '../utils/breadcrumbUrl';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const COLS = 3;
 const GAP = 4;
@@ -383,7 +384,7 @@ export function GroupStorageCategoryView({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
@@ -470,4 +471,4 @@ const styles = StyleSheet.create({
   },
   deleteBtnDisabled: { opacity: 0.4 },
   deleteBtnText: { fontSize: 15, fontFamily: Fonts.semiBold, color: '#fff' },
-});
+}));

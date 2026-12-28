@@ -2,6 +2,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Colors, Fonts } from '../constants/theme';
 import { UserAvatar } from './UserAvatar';
 import type { User } from '@moijia/client';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type DotUserIds = Set<string> | readonly string[];
 
@@ -75,7 +76,7 @@ export function UserAvatarStack({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   avatarDot: {
     position: 'absolute',
     top: -2,
@@ -94,4 +95,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

@@ -20,6 +20,7 @@ import {
   type PendingAvatarFile,
   type PickedImageAsset,
 } from '../services/pickAndUploadImage';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type Props = {
   /** Firebase uid — required for presigned S3 upload */
@@ -186,7 +187,7 @@ export function AvatarThumbnailField({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   label: {
     fontSize: 12,
     fontFamily: Fonts.semiBold,
@@ -237,4 +238,4 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 16,
   },
-});
+}));

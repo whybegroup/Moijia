@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { Colors } from '../../../../constants/theme';
 import { InnerGroupSubpageBridge } from '../../../../components/groupScope/InnerGroupSubpageBridge';
 import { useGroupsTabParentNavigation } from '../../../../components/groupScope/useGroupsTabParentNavigation';
+import { createThemedStyles } from '../../../../constants/createThemedStyles';
 
 export default function GroupDetailStackLayout() {
   const params = useLocalSearchParams<{ id: string | string[] }>();
@@ -24,6 +25,6 @@ export default function GroupDetailStackLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: { flex: 1, backgroundColor: Colors.bg },
-});
+}));

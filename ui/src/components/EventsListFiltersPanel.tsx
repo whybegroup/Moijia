@@ -26,6 +26,7 @@ import {
   webFilterModalInputStyle,
   type EventDateMode,
 } from '../utils/eventListFilters';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type EventsListFiltersPanelProps = {
   filterRsvp: string[];
@@ -526,7 +527,7 @@ export function EventsListFiltersPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   filtersContainer: {
     backgroundColor: Colors.bg,
   },
@@ -681,7 +682,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#18181B',
+    borderColor: Colors.borderStrong,
     backgroundColor: Colors.bg,
     marginBottom: 4,
   },
@@ -752,4 +753,4 @@ const styles = StyleSheet.create({
     borderColor: Colors.accent,
     backgroundColor: Colors.bg,
   },
-});
+}));

@@ -1,11 +1,10 @@
 import { View, StyleSheet, Platform } from 'react-native';
 import Svg, { Defs, Pattern, Rect, Line } from 'react-native-svg';
+import { Colors, getActiveColorScheme } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type CalendarStripeTone = 'neutral' | 'maybe';
 
-const NEUTRAL_STRIPE_BASE = '#E8E8ED';
-const NEUTRAL_STRIPE_LINE = '#FFFFFF';
-const MAYBE_STRIPE_BASE = '#FFFBEB';
 const MAYBE_STRIPE_LINE = '#FDE68A';
 
 const STRIPE_BASE_ON_DARK = 'rgba(255,255,255,0.14)';
@@ -28,11 +27,11 @@ function stripeColors(tone: CalendarStripeTone, onDark: boolean) {
   if (tone === 'maybe') {
     return onDark
       ? { base: MAYBE_STRIPE_BASE_ON_DARK, line: MAYBE_STRIPE_LINE_ON_DARK }
-      : { base: MAYBE_STRIPE_BASE, line: MAYBE_STRIPE_LINE };
+      : { base: Colors.maybeBg, line: MAYBE_STRIPE_LINE };
   }
   return onDark
     ? { base: STRIPE_BASE_ON_DARK, line: STRIPE_LINE_ON_DARK }
-    : { base: NEUTRAL_STRIPE_BASE, line: NEUTRAL_STRIPE_LINE };
+    : { base: Colors.calStripe, line: Colors.calStripeLine };
 }
 
 function webStripeBackground(tone: CalendarStripeTone, onDark: boolean): Record<string, string> {
@@ -95,6 +94,7 @@ export function CalendarEventRsvpFill({
   stripeTone = 'neutral',
   onDarkBackground = false,
 }: CalendarEventRsvpFillProps) {
+  const onDark = onDarkBackground || getActiveColorScheme() === 'dark';
   if (!striped) {
     return <View style={[styles.fill, { backgroundColor }]} pointerEvents="none" collapsable={false} />;
   }
@@ -102,7 +102,7 @@ export function CalendarEventRsvpFill({
   if (Platform.OS === 'web') {
     return (
       <View
-        style={[styles.fill, webStripeBackground(stripeTone, onDarkBackground) as object]}
+        style={[styles.fill, webStripeBackground(stripeTone, onDark) as object]}
         pointerEvents="none"
         collapsable={false}
       />
@@ -111,13 +111,13 @@ export function CalendarEventRsvpFill({
 
   return (
     <View style={styles.fill} pointerEvents="none" collapsable={false}>
-      <NativeStripePattern patternId={patternId} tone={stripeTone} onDark={onDarkBackground} />
+      <NativeStripePattern patternId={patternId} tone={stripeTone} onDark={onDark} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   fill: {
     ...StyleSheet.absoluteFillObject,
   },
-});
+}));

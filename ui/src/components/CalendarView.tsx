@@ -54,6 +54,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const CALENDAR_DAY_SELECTED_BG = 'rgba(0, 0, 0, 0.1)';
 
 import type { CalendarScopeMode } from '../utils/eventsScreenPrefs';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type { CalendarScopeMode };
 
@@ -1619,7 +1620,7 @@ export function CalendarView({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   calendarRoot: {
     flex: 1,
     minHeight: 0,
@@ -1703,7 +1704,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
   },
   scopeMenuItemPressed: {
-    backgroundColor: '#E4E4E7',
+    backgroundColor: Colors.border,
   },
   scopeMenuItemText: {
     fontSize: 15,
@@ -2212,4 +2213,4 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     lineHeight: 8,
   },
-});
+}));

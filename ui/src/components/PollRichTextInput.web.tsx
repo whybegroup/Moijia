@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useCallback, createElement } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { PollTextFont } from '@moijia/client';
 import { Colors, Radius } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -171,7 +172,7 @@ export function PollRichTextInput({ value, onChange, placeholder, textFont }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   toolbar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -179,4 +180,4 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     alignItems: 'center',
   },
-});
+}));

@@ -12,6 +12,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Fonts, Radius } from '../constants/theme';
 import { FileExtensionPreview } from './FileExtensionPreview';
 import PdfFirstPagePreview from './PdfFirstPagePreview';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const MAX_PREVIEW_BYTES = 12 * 1024 * 1024;
 
@@ -152,7 +153,7 @@ export function FileViewerPdf({ uri, fileName }: { uri: string; fileName?: strin
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flex: 1,
     width: '100%',
@@ -197,4 +198,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: Fonts.semiBold,
   },
-});
+}));

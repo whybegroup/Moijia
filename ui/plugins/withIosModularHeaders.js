@@ -14,13 +14,13 @@ function withIosModularHeaders(config) {
         contents = `use_modular_headers!\n${contents}`;
       }
     }
-    if (!contents.includes("IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'")) {
+    if (!contents.includes("IPHONEOS_DEPLOYMENT_TARGET'] = '16.4'")) {
       const deploymentTargetFix = `
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |config|
         deployment_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
-        if deployment_target.nil? || deployment_target.to_f < 15.0
-          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        if deployment_target.nil? || deployment_target.to_f < 16.4
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.4'
         end
       end
     end

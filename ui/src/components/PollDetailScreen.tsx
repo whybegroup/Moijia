@@ -74,6 +74,7 @@ import { sharePoll } from '../utils/shareContent';
 import { ChromeHeaderTrailingRow, DetailActionIcon, RegisterChromeHeader } from './chromeHeaderSlot';
 import { deleteManagedUploadFireAndForget } from '../services/managedUploadDelete';
 import { canDeleteManagedMedia } from '../utils/canDeleteManagedMedia';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const MAX_OPTIONS_PER_QUESTION = 50;
 const POLL_SIDE_MARGIN = 20;
@@ -2290,7 +2291,7 @@ export function PollDetailScreen({
   return <EventFormPopoverChrome onClose={dismiss}>{sheetBody}</EventFormPopoverChrome>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: Colors.bg },
   eventScrollView: { flex: 1, backgroundColor: Colors.bg },
   eventScrollContent: { flexGrow: 1, backgroundColor: Colors.bg, paddingBottom: 14 },
@@ -2359,7 +2360,7 @@ const styles = StyleSheet.create({
   pollQBlockMissing: {
     borderWidth: 2,
     borderColor: '#CA8A04',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: Colors.maybeBg,
   },
   questionHeader: {
     flexDirection: 'row',
@@ -2427,7 +2428,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: '#D1D5DB',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
   },
   voteOptionRowSelected: {
     borderColor: '#9CA3AF',
@@ -2459,7 +2460,7 @@ const styles = StyleSheet.create({
     borderColor: '#C9CED6',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
   },
   voteRadioOuterSelected: {
     borderColor: '#7B8798',
@@ -2478,7 +2479,7 @@ const styles = StyleSheet.create({
     borderColor: '#D1D5DB',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
   },
   voteIndicatorSelected: {
     borderColor: '#6B7280',
@@ -2516,11 +2517,11 @@ const styles = StyleSheet.create({
   rankBadgeGold: { backgroundColor: '#FEF3C7', borderColor: '#FCD34D' },
   rankBadgeSilver: { backgroundColor: '#F1F5F9', borderColor: '#CBD5E1' },
   rankBadgeBronze: { backgroundColor: '#FEE2E2', borderColor: '#FDBA74' },
-  rankBadgeText: { fontSize: 11, fontFamily: Fonts.semiBold, color: '#374151' },
+  rankBadgeText: { fontSize: 11, fontFamily: Fonts.semiBold, color: Colors.text },
   textAnswerInput: {
     borderWidth: 1,
     borderColor: '#D1D5DB',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -2534,7 +2535,7 @@ const styles = StyleSheet.create({
   textAnswerInputMissing: {
     borderWidth: 2,
     borderColor: '#CA8A04',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: Colors.maybeBg,
   },
   textAnswerReadOnly: {
     borderRadius: Radius.lg,
@@ -2544,12 +2545,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.text,
     fontFamily: Fonts.regular,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: Colors.bg,
   },
   textAnswerReadOnlyMissing: {
     borderWidth: 2,
     borderColor: '#CA8A04',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: Colors.maybeBg,
   },
   questionResponderFooter: {
     marginTop: 10,
@@ -2619,7 +2620,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: Colors.border,
     overflow: 'hidden',
     minWidth: 2,
   },
@@ -2654,7 +2655,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xl,
     borderWidth: 1,
     borderColor: '#D5DAE1',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: Colors.bg,
     paddingVertical: 13,
     alignItems: 'center',
   },
@@ -2668,7 +2669,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xl,
     borderWidth: 1,
     borderColor: '#D5DAE1',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: Colors.bg,
     paddingVertical: 13,
     alignItems: 'center',
   },
@@ -2705,7 +2706,7 @@ const styles = StyleSheet.create({
     maxWidth: 460,
     flexGrow: 0,
     alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     borderRadius: Radius.xl,
     borderWidth: 1,
     borderColor: '#D1D5DB',
@@ -2724,8 +2725,8 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#F9FAFB',
+    borderColor: Colors.border,
+    backgroundColor: Colors.bg,
   },
   modalAvatarWrap: {
     width: 30,
@@ -2736,7 +2737,7 @@ const styles = StyleSheet.create({
   modalResponderName: {
     fontSize: 13,
     fontFamily: Fonts.semiBold,
-    color: '#374151',
+    color: Colors.text,
   },
   modalResponseText: {
     marginTop: 3,
@@ -2756,12 +2757,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: Radius.lg,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: Colors.border,
   },
   modalCloseText: {
     fontSize: 13,
     fontFamily: Fonts.semiBold,
-    color: '#374151',
+    color: Colors.text,
   },
   /** Match create-poll `addOptionBtn` / `addOptionText` */
   suggestOptionBtn: {
@@ -2809,7 +2810,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.border,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: Colors.bg,
   },
   pendingSuggestionLabel: {
     fontSize: 14,
@@ -2829,8 +2830,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
   },
-  pendingSuggestionBtnDecline: { borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' },
-  pendingSuggestionBtnAccept: { borderColor: '#86EFAC', backgroundColor: '#F0FDF4' },
+  pendingSuggestionBtnDecline: { borderColor: Colors.dangerBorder, backgroundColor: Colors.dangerBg },
+  pendingSuggestionBtnAccept: { borderColor: Colors.goingBorder, backgroundColor: Colors.goingBg },
   pendingSuggestionBtnTextDecline: { fontSize: 12, fontFamily: Fonts.semiBold, color: '#B91C1C' },
   pendingSuggestionBtnTextAccept: { fontSize: 12, fontFamily: Fonts.semiBold, color: '#166534' },
   suggestModalSubtitle: {
@@ -2847,7 +2848,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: Colors.text,
     fontFamily: Fonts.regular,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
   },
   suggestModalActions: {
     flexDirection: 'row',
@@ -2857,4 +2858,4 @@ const styles = StyleSheet.create({
   },
   suggestModalCancel: { alignSelf: 'auto' },
   suggestModalSend: { alignSelf: 'auto', backgroundColor: Colors.accent },
-});
+}));

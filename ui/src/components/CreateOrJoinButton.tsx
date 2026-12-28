@@ -24,6 +24,7 @@ import { useJoinByInviteCode, useOwnedGroupQuota } from '../hooks/api';
 import { showJoinGroupToast } from '../utils/joinGroupToast';
 import { withReturnTo } from '../utils/navigationReturn';
 import { NoGroupForActionModal } from './NoGroupForActionModal';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 const webInputNoFocusRing = {
   outlineWidth: 0,
@@ -229,7 +230,7 @@ export function CreateOrJoinButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   headerBtn: {
     width: 34,
     height: 34,
@@ -354,4 +355,4 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
   },
   inviteJoinBtnText: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-});
+}));

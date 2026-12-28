@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/theme';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type IonName = ComponentProps<typeof Ionicons>['name'];
 
@@ -98,7 +99,7 @@ export function NotificationListIcon({ type, icon, color = Colors.text }: Props)
   return <EmojiFallback icon={icon} />;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   emoji: {
     fontSize: 19,
     textAlign: 'center',
@@ -108,4 +109,4 @@ const styles = StyleSheet.create({
       default: { lineHeight: 22 },
     }),
   },
-});
+}));

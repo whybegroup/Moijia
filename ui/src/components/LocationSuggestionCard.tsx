@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import type { LocationSuggestion } from '../utils/locationSuggestions';
 import { LocationSuggestionRow } from './LocationSuggestionRow';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 type Props = {
   typed: string;
@@ -65,14 +66,14 @@ export function LocationSuggestionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     marginTop: 8,
     borderWidth: 1,
     borderColor: Colors.border,
     borderRadius: Radius.md,
     overflow: 'hidden',
-    backgroundColor: '#FAFAFA',
+    backgroundColor: Colors.surface,
   },
   hint: {
     paddingHorizontal: 10,
@@ -89,4 +90,4 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     lineHeight: 16,
   },
-});
+}));

@@ -7,6 +7,7 @@ import { GroupsTabNavBridge } from '../../../components/groupScope/GroupsTabNavB
 import { GroupScopeNavProvider, useGroupScopeNav } from '../../../components/groupScope/GroupScopeNavContext';
 import { groupIdFromPathname } from '../../../components/groupScope/groupIdFromPathname';
 import { useGroupsTabParentNavigation } from '../../../components/groupScope/useGroupsTabParentNavigation';
+import { createThemedStyles } from '../../../constants/createThemedStyles';
 
 function GroupsTabLayoutInner() {
   const pathname = usePathname();
@@ -47,7 +48,7 @@ export default function GroupsTabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: { flex: 1, backgroundColor: Colors.bg },
   stack: { flex: 1, minHeight: 0 },
-});
+}));

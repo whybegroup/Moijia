@@ -37,6 +37,7 @@ import { displayFileName, isImageFileUrl, isVideoFileUrl } from '../utils/fileKi
 import { confirmDestructive } from '../utils/confirmDestructive';
 import { managedUploadOwnerUserId } from '../utils/canDeleteManagedMedia';
 import { FileViewerBody } from './FileViewerBody';
+import { createThemedStyles } from '../constants/createThemedStyles';
 
 function isLocalDraftMediaUrl(url: string): boolean {
   const u = (url || '').trim().toLowerCase();
@@ -718,7 +719,7 @@ export function ImageLightboxModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   gestureRoot: { flex: 1 },
   root: {
     flex: 1,
@@ -825,4 +826,4 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     overflow: 'hidden',
   },
-});
+}));
