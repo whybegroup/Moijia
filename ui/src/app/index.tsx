@@ -15,6 +15,9 @@ export default function Index() {
   const { user, loading } = useAuth();
 
   if (Platform.OS !== 'web') {
+    if (loading) return null;
+    if (!user) return <Redirect href="/login" />;
+    if (needsEmailVerification(user)) return <Redirect href="/verify-email" />;
     return <Redirect href="/(tabs)/groups" />;
   }
 

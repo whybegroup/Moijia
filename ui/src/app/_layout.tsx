@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Stack, useSegments, usePathname, useGlobalSearchParams, type Href } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { StatusBar } from 'expo-status-bar';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -34,6 +34,7 @@ import { isPublicAppSegment } from '../constants/legal';
 import { needsEmailVerification } from '../config/firebase';
 import { initMobileAds } from '../services/mobileAds';
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
+import { Colors } from '../constants/theme';
 import { TutorialProvider, useTutorial } from '../contexts/TutorialContext';
 import { TutorialTargetProvider } from '../contexts/TutorialTargetContext';
 import { FirstTimeTutorial } from '../components/FirstTimeTutorial';
@@ -59,40 +60,41 @@ function RootLayoutNav() {
     const onVerifyEmail = segments[0] === 'verify-email';
     const returnTo = parseReturnToParam(firstSearchParam(searchParams.returnTo));
 
-    // Small delay to ensure navigation is ready
-    const timeout = setTimeout(() => {
-      if (!user && !publicScreen) {
-        const returnPath =
-          onVerifyEmail && returnTo
-            ? returnTo
-            : pathname && pathname !== '/' && !onVerifyEmail
-              ? pathname
-              : undefined;
-        router.replace(returnPath ? withReturnTo('/login', returnPath) : '/login');
-        return;
-      }
-      const allowUnverified =
-        onVerifyEmail ||
-        segments[0] === 'terms' ||
-        segments[0] === 'privacy' ||
-        segments[0] === 'support';
-      if (user && needsEmailVerification(user) && !allowUnverified) {
-        const returnPath = inAuthGroup ? returnTo : pathname && pathname !== '/' ? pathname : returnTo;
-        router.replace(returnPath ? withReturnTo('/verify-email', returnPath) : '/verify-email');
-        return;
-      }
-      if (user && !needsEmailVerification(user) && (inAuthGroup || onVerifyEmail)) {
-        router.replace((returnTo ?? '/(tabs)/groups') as Href);
-      }
-    }, 100);
-
-    return () => clearTimeout(timeout);
+    if (!user && !publicScreen) {
+      const returnPath =
+        onVerifyEmail && returnTo
+          ? returnTo
+          : pathname && pathname !== '/' && !onVerifyEmail
+            ? pathname
+            : undefined;
+      router.replace(returnPath ? withReturnTo('/login', returnPath) : '/login');
+      return;
+    }
+    const allowUnverified =
+      onVerifyEmail ||
+      segments[0] === 'terms' ||
+      segments[0] === 'privacy' ||
+      segments[0] === 'support';
+    if (user && needsEmailVerification(user) && !allowUnverified) {
+      const returnPath = inAuthGroup ? returnTo : pathname && pathname !== '/' ? pathname : returnTo;
+      router.replace(returnPath ? withReturnTo('/verify-email', returnPath) : '/verify-email');
+      return;
+    }
+    if (user && !needsEmailVerification(user) && (inAuthGroup || onVerifyEmail)) {
+      router.replace((returnTo ?? '/(tabs)/groups') as Href);
+    }
   }, [user, emailVerified, loading, segments, router, pathname, searchParams.returnTo]);
+
+  const onHome = pathname === '/' || pathname === '';
+  const holdForAuth =
+    loading ||
+    (!user && !isPublicAppSegment(segments[0]) && !onHome) ||
+    (!!user && needsEmailVerification(user) && segments[0] !== 'verify-email' && !isPublicAppSegment(segments[0]) && !onHome);
 
   // Always mount Stack — returning null here unmounts the navigator and can trigger
   // "Rendered fewer hooks than expected" in expo-router / React Navigation during sign-out.
   return (
-    <>
+    <View style={styles.root}>
     <NavigationGuardReset />
     <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       <Stack.Screen name="login" options={{ headerShown: false }} />
@@ -140,7 +142,8 @@ function RootLayoutNav() {
       <Stack.Screen name="join/[code]" />
       <Stack.Screen name="groups/[id]" />
     </Stack>
-    </>
+    {holdForAuth ? <View style={[styles.authHold, { backgroundColor: Colors.bg }]} /> : null}
+    </View>
   );
 }
 
@@ -151,9 +154,10 @@ function ThemedStatusBar() {
 
 function ThemeSplashGate() {
   const { ready } = useTheme();
+  const { loading } = useAuth();
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+    if (ready && !loading) SplashScreen.hideAsync();
+  }, [ready, loading]);
   return null;
 }
 
@@ -241,3 +245,14 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  authHold: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+});
