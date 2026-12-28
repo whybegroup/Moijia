@@ -6,7 +6,7 @@ import {
   Path,
   Post,
   Put,
-  Query,
+  QueryParam,
   Route,
   Tags,
   SuccessResponse,
@@ -45,11 +45,11 @@ export class EventController extends Controller {
    */
   @Get()
   public async getEvents(
-    @Query() userId: string,
-    @Query() groupId?: string,
-    @Query() startAfter?: string,
-    @Query() startBefore?: string,
-    @Query() limit?: number
+    @QueryParam() userId: string,
+    @QueryParam() groupId?: string,
+    @QueryParam() startAfter?: string,
+    @QueryParam() startBefore?: string,
+    @QueryParam() limit?: number
   ): Promise<EventDetailed[]> {
     if (!userId) {
       this.setStatus(400);
@@ -70,7 +70,7 @@ export class EventController extends Controller {
   @Put('{id}/watch')
   public async setEventWatch(
     @Path() id: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: EventWatchInput
   ): Promise<{ watching: boolean; defaultWatching: boolean }> {
     if (!userId) {
@@ -87,7 +87,7 @@ export class EventController extends Controller {
   @Get('{id}')
   public async getEvent(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<EventDetailed> {
     if (!userId) {
       this.setStatus(400);
@@ -107,7 +107,7 @@ export class EventController extends Controller {
   @Post()
   @SuccessResponse('201', 'Created')
   public async createEvent(
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: EventInput
   ): Promise<Event> {
     if (!userId) {
@@ -129,7 +129,7 @@ export class EventController extends Controller {
   @Put('{id}')
   public async updateEvent(
     @Path() id: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: EventUpdate
   ): Promise<Event> {
     if (!userId) {
@@ -149,7 +149,7 @@ export class EventController extends Controller {
    */
   @Delete('{id}')
   @SuccessResponse('204', 'No Content')
-  public async deleteEvent(@Path() id: string, @Query() userId: string): Promise<void> {
+  public async deleteEvent(@Path() id: string, @QueryParam() userId: string): Promise<void> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -165,7 +165,7 @@ export class EventController extends Controller {
   @SuccessResponse('204', 'No Content')
   public async deleteRecurrenceSeries(
     @Path() seriesId: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<void> {
     if (!userId) {
       this.setStatus(400);
@@ -182,7 +182,7 @@ export class EventController extends Controller {
   @Post('{id}/recurrence/truncate')
   public async truncateRecurrenceSeries(
     @Path() id: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: RecurrenceTruncateSeriesInput
   ): Promise<RecurrenceTruncateResult> {
     if (!userId) {
@@ -234,7 +234,7 @@ export class EventController extends Controller {
   @Get('{id}/comments')
   public async getComments(
     @Path() id: string,
-    @Query() userId?: string
+    @QueryParam() userId?: string
   ): Promise<Comment[]> {
     return this.eventService.getComments(id, userId);
   }
@@ -260,7 +260,7 @@ export class EventController extends Controller {
   @SuccessResponse('201', 'Created')
   public async createTimeSuggestion(
     @Path() id: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: EventTimeSuggestionInput,
   ): Promise<EventTimeSuggestion> {
     if (!userId) {
@@ -282,7 +282,7 @@ export class EventController extends Controller {
   public async acceptTimeSuggestion(
     @Path() id: string,
     @Path() suggestionId: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
   ): Promise<Event> {
     if (!userId) {
       this.setStatus(400);
@@ -298,7 +298,7 @@ export class EventController extends Controller {
   public async rejectTimeSuggestion(
     @Path() id: string,
     @Path() suggestionId: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
   ): Promise<EventTimeSuggestion> {
     if (!userId) {
       this.setStatus(400);
@@ -340,8 +340,8 @@ export class EventController extends Controller {
   public async deleteTask(
     @Path() id: string,
     @Path() taskId: string,
-    @Query() actorId: string,
-    @Query() seriesUpdateScope?: 'this_occurrence' | 'this_and_following' | 'all_occurrences',
+    @QueryParam() actorId: string,
+    @QueryParam() seriesUpdateScope?: 'this_occurrence' | 'this_and_following' | 'all_occurrences',
   ): Promise<void> {
     if (!actorId) {
       this.setStatus(400);
@@ -386,7 +386,7 @@ export class CommentController extends Controller {
    */
   @Delete('{id}')
   @SuccessResponse('204', 'No Content')
-  public async deleteComment(@Path() id: string, @Query() actorId: string): Promise<void> {
+  public async deleteComment(@Path() id: string, @QueryParam() actorId: string): Promise<void> {
     await this.eventService.deleteComment(id, { actorId });
     this.setStatus(204);
   }

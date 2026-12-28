@@ -6,7 +6,7 @@ import {
   Path,
   Post,
   Put,
-  Query,
+  QueryParam,
   Route,
   Tags,
   SuccessResponse,
@@ -144,7 +144,7 @@ export class UserController extends Controller {
   @SuccessResponse('204', 'No Content')
   public async unregisterPushToken(
     @Path() id: string,
-    @Query() token: string
+    @QueryParam() token: string
   ): Promise<void> {
     await this.pushTokenService.unregister(id, token);
     this.setStatus(204);

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Path, Post, Put, Query, Route, SuccessResponse, Tags } from 'tsoa';
+import { Body, Controller, Delete, Get, Path, Post, Put, QueryParam, Route, SuccessResponse, Tags } from 'tsoa';
 import {
   Poll,
   PollCloseInput,
@@ -24,7 +24,7 @@ export class PollController extends Controller {
    */
   @Post()
   @SuccessResponse('201', 'Created')
-  public async createPoll(@Query() userId: string, @Body() body: PollInput): Promise<Poll> {
+  public async createPoll(@QueryParam() userId: string, @Body() body: PollInput): Promise<Poll> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -41,7 +41,7 @@ export class PollController extends Controller {
    * Edit an existing poll (creator only).
    */
   @Put('{id}')
-  public async updatePoll(@Path() id: string, @Query() userId: string, @Body() body: PollInput): Promise<Poll> {
+  public async updatePoll(@Path() id: string, @QueryParam() userId: string, @Body() body: PollInput): Promise<Poll> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -53,7 +53,7 @@ export class PollController extends Controller {
    * Get a poll if the user is an active member of its group.
    */
   @Get('{id}')
-  public async getPoll(@Path() id: string, @Query() userId: string): Promise<Poll> {
+  public async getPoll(@Path() id: string, @QueryParam() userId: string): Promise<Poll> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -69,7 +69,7 @@ export class PollController extends Controller {
    * List polls where the user is an active member of the group.
    */
   @Get()
-  public async listPolls(@Query() userId: string): Promise<Poll[]> {
+  public async listPolls(@QueryParam() userId: string): Promise<Poll[]> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -83,7 +83,7 @@ export class PollController extends Controller {
   @Put('{id}/watch')
   public async setPollWatch(
     @Path() id: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: PollWatchInput
   ): Promise<{ watching: boolean; defaultWatching: boolean }> {
     if (!userId) {
@@ -124,7 +124,7 @@ export class PollController extends Controller {
    * Read aggregated poll results + caller's current selections.
    */
   @Get('{id}/results')
-  public async getPollResults(@Path() id: string, @Query() userId: string): Promise<PollResults> {
+  public async getPollResults(@Path() id: string, @QueryParam() userId: string): Promise<PollResults> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -153,7 +153,7 @@ export class PollController extends Controller {
    * List option suggestions (active group members).
    */
   @Get('{id}/option-suggestions')
-  public async listPollOptionSuggestions(@Path() id: string, @Query() userId: string): Promise<PollOptionSuggestion[]> {
+  public async listPollOptionSuggestions(@Path() id: string, @QueryParam() userId: string): Promise<PollOptionSuggestion[]> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -182,7 +182,7 @@ export class PollController extends Controller {
    */
   @Delete('{id}')
   @SuccessResponse('204', 'No Content')
-  public async deletePoll(@Path() id: string, @Query() userId: string): Promise<void> {
+  public async deletePoll(@Path() id: string, @QueryParam() userId: string): Promise<void> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');

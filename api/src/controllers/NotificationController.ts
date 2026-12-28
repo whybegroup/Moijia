@@ -6,7 +6,7 @@ import {
   Path,
   Post,
   Put,
-  Query,
+  QueryParam,
   Route,
   Tags,
   SuccessResponse,
@@ -26,8 +26,8 @@ export class NotificationController extends Controller {
    */
   @Get()
   public async getNotifications(
-    @Query() userId?: string,
-    @Query() timeZone?: string
+    @QueryParam() userId?: string,
+    @QueryParam() timeZone?: string
   ): Promise<Notification[]> {
     return this.notificationService.getAll(userId, timeZone);
   }

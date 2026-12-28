@@ -7,7 +7,7 @@ import {
   Patch,
   Post,
   Put,
-  Query,
+  QueryParam,
   Route,
   Tags,
   SuccessResponse,
@@ -51,8 +51,8 @@ export class GroupController extends Controller {
    */
   @Get()
   public async getGroups(
-    @Query() userId: string,
-    @Query() includeDeleted?: boolean
+    @QueryParam() userId: string,
+    @QueryParam() includeDeleted?: boolean
   ): Promise<GroupScoped[]> {
     if (!userId) {
       this.setStatus(400);
@@ -68,7 +68,7 @@ export class GroupController extends Controller {
   @Get('{id}')
   public async getGroup(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<GroupScoped> {
     if (!userId) {
       this.setStatus(400);
@@ -88,7 +88,7 @@ export class GroupController extends Controller {
   @Get('{id}/members')
   public async getGroupMembers(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<User[]> {
     if (!userId) {
       this.setStatus(400);
@@ -123,7 +123,7 @@ export class GroupController extends Controller {
   @Put('{id}')
   public async updateGroup(
     @Path() id: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: GroupUpdate
   ): Promise<GroupScoped> {
     if (!userId) {
@@ -151,7 +151,7 @@ export class GroupController extends Controller {
   @SuccessResponse('200', 'OK')
   public async regenerateInviteCode(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<{ inviteCode: string }> {
     if (!userId) {
       this.setStatus(400);
@@ -178,7 +178,7 @@ export class GroupController extends Controller {
   @SuccessResponse('204', 'No Content')
   public async deleteGroup(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<void> {
     if (!userId) {
       this.setStatus(400);
@@ -259,7 +259,7 @@ export class GroupController extends Controller {
   @Get('{id}/storage-breakdown')
   public async getStorageBreakdown(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<GroupStorageBreakdown> {
     if (!userId) {
       this.setStatus(400);
@@ -275,7 +275,7 @@ export class GroupController extends Controller {
   public async getStorageFiles(
     @Path() id: string,
     @Path() category: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<GroupStorageFileList> {
     if (!userId) {
       this.setStatus(400);
@@ -291,7 +291,7 @@ export class GroupController extends Controller {
   @Delete('{id}/storage-files')
   public async deleteStorageFile(
     @Path() id: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: GroupStorageFileDeleteInput
   ): Promise<void> {
     if (!userId) {
@@ -307,7 +307,7 @@ export class GroupController extends Controller {
   @Get('{id}/friend-groups')
   public async getFriendGroups(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<FriendGroup[]> {
     if (!userId) {
       this.setStatus(400);
@@ -368,7 +368,7 @@ export class GroupController extends Controller {
   public async removeFriendGroup(
     @Path() id: string,
     @Path() friendGroupId: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<void> {
     if (!userId) {
       this.setStatus(400);
@@ -479,7 +479,7 @@ export class GroupController extends Controller {
   @Get('{id}/requests/pending')
   public async getPendingRequests(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<User[]> {
     if (!userId) {
       this.setStatus(400);
@@ -619,7 +619,7 @@ export class GroupController extends Controller {
   @Post('{id}/requests/handle')
   public async handleMembershipRequest(
     @Path() id: string,
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: MembershipRequestAction
   ): Promise<void> {
     if (!userId) {
@@ -729,7 +729,7 @@ export class GroupController extends Controller {
   @Get('{id}/posts')
   public async getGroupPosts(
     @Path() id: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<GroupPost[]> {
     if (!userId) {
       this.setStatus(400);
@@ -769,7 +769,7 @@ export class GroupController extends Controller {
   /** Delete your own group post. */
   @Delete('posts/{postId}')
   @SuccessResponse('204', 'No Content')
-  public async deleteGroupPost(@Path() postId: string, @Query() userId: string): Promise<void> {
+  public async deleteGroupPost(@Path() postId: string, @QueryParam() userId: string): Promise<void> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -824,7 +824,7 @@ export class GroupController extends Controller {
   @SuccessResponse('204', 'No Content')
   public async deleteGroupPostComment(
     @Path() commentId: string,
-    @Query() userId: string
+    @QueryParam() userId: string
   ): Promise<void> {
     if (!userId) {
       this.setStatus(400);

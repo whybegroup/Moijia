@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Query, Route, Tags } from 'tsoa';
+import { Body, Controller, Post, QueryParam, Route, Tags } from 'tsoa';
 import {
   CompleteUploadRequest,
   DeleteUploadRequest,
@@ -79,7 +79,7 @@ export class UploadController extends Controller {
    */
   @Post('delete')
   public async deleteUploadedObject(
-    @Query() userId: string,
+    @QueryParam() userId: string,
     @Body() body: DeleteUploadRequest,
   ): Promise<void> {
     if (!userId?.trim()) {
