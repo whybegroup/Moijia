@@ -9,6 +9,7 @@ import {
   useAllGroupMemberColors,
   useDeleteUser,
   useGroups,
+  useOwnedGroupQuota,
   useNotifications,
   useUpdateUser,
   useUser,
@@ -214,6 +215,7 @@ export default function ProfileScreen() {
   const updateUser = useUpdateUser(userId || '');
   const deleteUser = useDeleteUser();
   const { data: allGroups = [] } = useGroups(userId ?? '', true);
+  const { data: quota } = useOwnedGroupQuota(userId ?? '');
   const { data: notifs = [], isLoading: notifsLoading } = useNotifications(userId || '');
   const { data: groupColors = {} } = useAllGroupMemberColors(userId || '');
   const [showNotifs, setShowNotifs] = useState(false);
@@ -371,6 +373,17 @@ export default function ProfileScreen() {
       alertMessage(
         'Delete Account',
         'Transfer or delete every group you own before deleting your account.'
+      );
+      return;
+    }
+    if (!quota) {
+      alertMessage('Delete Account', 'Could not check your subscription. Please try again.');
+      return;
+    }
+    if (quota.subscriptionTier === 'pro' && quota.subscriptionWillRenew) {
+      alertMessage(
+        'Delete Account',
+        'Cancel your subscription before deleting your account.'
       );
       return;
     }

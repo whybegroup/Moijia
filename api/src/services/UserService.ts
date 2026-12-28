@@ -183,7 +183,7 @@ export class UserService {
   public async delete(id: string): Promise<void> {
     const existing = await prisma.user.findUnique({
       where: { id },
-      select: { id: true, thumbnail: true },
+      select: { id: true, thumbnail: true, subscriptionTier: true, subscriptionWillRenew: true },
     });
     if (!existing) return;
 
@@ -193,6 +193,10 @@ export class UserService {
         409,
         'Transfer or delete every group you own before deleting your account.'
       );
+    }
+
+    if (existing.subscriptionTier === 'pro' && existing.subscriptionWillRenew) {
+      throw httpError(409, 'Cancel your subscription before deleting your account.');
     }
 
     await this.purgeOwnedGroups(id);
