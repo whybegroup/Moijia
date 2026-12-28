@@ -76,7 +76,7 @@ export function GroupEventsView({ groupId }: GroupEventsViewProps) {
     filterState.endMode !== 'allTime'
   );
 
-  useMissingGroupRedirect(isError, groupError, group?.membershipStatus, '/(tabs)/groups');
+  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, '/(tabs)/groups');
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {

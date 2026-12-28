@@ -32,6 +32,7 @@ export function GroupPollDetailView({ groupId, pollId }: GroupPollDetailViewProp
     (group.membershipStatus === 'member' || group.membershipStatus === 'admin');
 
   useMissingGroupRedirect(
+    groupId,
     isError,
     groupError,
     group?.membershipStatus,

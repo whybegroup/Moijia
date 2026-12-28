@@ -93,7 +93,7 @@ export function GroupStorageCategoryView({
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
 
-  useMissingGroupRedirect(isError, groupError, group?.membershipStatus, fallbackHref);
+  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, fallbackHref);
 
   useEffect(() => {
     if (group && !canView) router.replace(fallbackHref);

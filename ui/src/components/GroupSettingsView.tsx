@@ -31,7 +31,7 @@ export function GroupSettingsView({ groupId }: GroupSettingsViewProps) {
   const updateGroup = useUpdateGroup(groupId, currentUserId ?? '');
   const { refreshControl } = usePullToRefresh(refetchGroup);
 
-  useMissingGroupRedirect(isError, groupError, group?.membershipStatus, '/(tabs)/groups');
+  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, '/(tabs)/groups');
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {

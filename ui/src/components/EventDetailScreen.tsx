@@ -111,6 +111,7 @@ import { useLocationSuggestions } from '../hooks/useLocationSuggestions';
 import {
   isMissingQueryError,
   useMissingResourceAlert,
+  wasGroupDeletedLocally,
 } from '../hooks/useMissingResourceAlert';
 import { parseNotGroupMemberError } from '../utils/apiErrors';
 import { openContentLink } from '../utils/inAppLinks';
@@ -441,13 +442,36 @@ export function EventDetailScreen({
     eventId || '',
     currentUserId ?? ''
   );
-  const { data: group, refetch: refetchGroup } = useGroup(
-    ev?.groupId || '',
-    currentUserId ?? ''
-  );
+  const lastGroupIdRef = useRef(routeGroupId ?? '');
+  if (ev?.groupId) lastGroupIdRef.current = ev.groupId;
+  else if (routeGroupId) lastGroupIdRef.current = routeGroupId;
+  const resolvedGroupId = ev?.groupId || lastGroupIdRef.current || routeGroupId || '';
+  const {
+    data: group,
+    isError: groupIsError,
+    error: groupError,
+    refetch: refetchGroup,
+  } = useGroup(resolvedGroupId, currentUserId ?? '');
 
+  const groupGone =
+    (!!resolvedGroupId && wasGroupDeletedLocally(resolvedGroupId)) ||
+    isMissingQueryError(groupIsError, groupError);
   const eventGone = !!eventId && isMissingQueryError(eventIsError, eventError);
-  useMissingResourceAlert('event', eventGone, dismiss);
+  const groupLookupSettled = !resolvedGroupId || groupGone || !!group || groupIsError;
+  const dismissGoneGroup = useCallback(() => {
+    if (variant === 'events' || pathname.includes('/events')) {
+      navigateEventsTabTo(router, ALL_EVENTS_HREF, eventsTabNav);
+      return;
+    }
+    router.replace('/(tabs)/groups');
+  }, [variant, pathname, router, eventsTabNav]);
+  useMissingResourceAlert(
+    'group',
+    groupGone,
+    dismissGoneGroup,
+    resolvedGroupId ? `group:${resolvedGroupId}` : undefined
+  );
+  useMissingResourceAlert('event', eventGone && !groupGone && groupLookupSettled, dismiss);
   const eventJoinInfo = eventIsError ? parseNotGroupMemberError(eventError) : null;
   useShareLinkJoinPrompt({
     kind: 'event',

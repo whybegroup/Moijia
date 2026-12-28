@@ -100,7 +100,7 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
     [membersMap, usersMap]
   );
 
-  useMissingGroupRedirect(isError, groupError, group?.membershipStatus, '/(tabs)/groups');
+  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, '/(tabs)/groups');
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {

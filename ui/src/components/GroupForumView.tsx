@@ -410,6 +410,7 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
   const deleteCommentMutation = useDeleteGroupPostComment(groupId, currentUserId ?? '');
 
   useMissingGroupRedirect(
+    groupId,
     isError,
     groupError,
     focusPostId ? undefined : group?.membershipStatus,

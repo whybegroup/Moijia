@@ -54,7 +54,7 @@ export function GroupManageStorageView({ groupId }: { groupId: string }) {
   );
   const { refreshControl } = usePullToRefresh([refetchGroup, refetchBreakdown]);
 
-  useMissingGroupRedirect(isError, groupError, group?.membershipStatus, fallbackHref);
+  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, fallbackHref);
 
   useEffect(() => {
     if (group && !canView) {

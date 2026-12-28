@@ -50,6 +50,7 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import {
   isMissingQueryError,
   useMissingResourceAlert,
+  wasGroupDeletedLocally,
 } from '../hooks/useMissingResourceAlert';
 import { apiErrorMessage, parseNotGroupMemberError } from '../utils/apiErrors';
 import { useShareLinkJoinPrompt } from '../hooks/useShareLinkJoinPrompt';
@@ -996,8 +997,17 @@ export function PollDetailScreen({
   const { data: results, refetch: refetchResults } = usePollResults(id ?? '', userId ?? '', {
     enabled: !isError,
   });
-  const { data: group, refetch: refetchGroup } = useGroup(poll?.groupId ?? '', userId ?? '', {
-    enabled: !isError,
+  const lastGroupIdRef = useRef(routeGroupId ?? '');
+  if (poll?.groupId) lastGroupIdRef.current = poll.groupId;
+  else if (routeGroupId) lastGroupIdRef.current = routeGroupId;
+  const resolvedGroupId = poll?.groupId || lastGroupIdRef.current || routeGroupId || '';
+  const {
+    data: group,
+    isError: groupIsError,
+    error: groupError,
+    refetch: refetchGroup,
+  } = useGroup(resolvedGroupId, userId ?? '', {
+    enabled: !!resolvedGroupId,
   });
   const colorGroupId = poll?.groupId ?? routeGroupId ?? '';
   const { data: memberColorData, refetch: refetchMemberColor } = useGroupMemberColor(
@@ -1251,11 +1261,29 @@ export function PollDetailScreen({
     router.replace('/(tabs)/events');
   };
 
+  const groupGone =
+    (!!resolvedGroupId && wasGroupDeletedLocally(resolvedGroupId)) ||
+    isMissingQueryError(groupIsError, groupError);
+  const pollGone = !!id && isMissingQueryError(isError, pollError);
+  const groupLookupSettled = !resolvedGroupId || groupGone || !!group || groupIsError;
+  const dismissGoneGroup = () => {
+    if (variant === 'polls' || pathname.includes('/polls')) {
+      navigatePollsTabTo(router, ALL_POLLS_HREF, pollsTabNav);
+      return;
+    }
+    if (variant === 'groups' || pathname.includes('/events')) {
+      router.replace((pathname.includes('/events') ? '/(tabs)/events' : '/(tabs)/groups') as Href);
+      return;
+    }
+    dismiss();
+  };
   useMissingResourceAlert(
-    'poll',
-    !!id && isMissingQueryError(isError, pollError),
-    dismiss
+    'group',
+    groupGone,
+    dismissGoneGroup,
+    resolvedGroupId ? `group:${resolvedGroupId}` : undefined
   );
+  useMissingResourceAlert('poll', pollGone && !groupGone && groupLookupSettled, dismiss);
   const pollJoinInfo = isError ? parseNotGroupMemberError(pollError) : null;
   useShareLinkJoinPrompt({
     kind: 'poll',

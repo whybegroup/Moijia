@@ -38,7 +38,11 @@ import {
 } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
-import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
+import {
+  markGroupDeletedLocally,
+  unmarkGroupDeletedLocally,
+  useMissingGroupRedirect,
+} from '../hooks/useMissingResourceAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { GroupAvatar } from './GroupAvatar';
 import { AvatarPickerModal } from './AvatarPickerModal';
@@ -353,7 +357,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     ]);
   }, [profileDirty]);
 
-  useMissingGroupRedirect(isError, groupError, group?.membershipStatus, '/(tabs)/groups');
+  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, '/(tabs)/groups');
   const [showLeave,   setShowLeave]   = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
@@ -470,10 +474,12 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
 
   const doHardDelete = async () => {
     setShowDeleteConfirm(false);
+    markGroupDeletedLocally(groupId);
     try {
       await hardDeleteMutation.mutateAsync(groupId);
       dismiss();
     } catch (e: any) {
+      unmarkGroupDeletedLocally(groupId);
       const msg = e?.body?.error ?? e?.response?.data?.error ?? e?.message ?? 'Failed to delete';
       if (Platform.OS === 'web') window.alert(msg);
       else Alert.alert('Error', msg);

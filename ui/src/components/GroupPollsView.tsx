@@ -24,7 +24,7 @@ export function GroupPollsView({ groupId }: GroupPollsViewProps) {
     !!group &&
     (group.membershipStatus === 'member' || group.membershipStatus === 'admin');
 
-  useMissingGroupRedirect(isError, groupError, group?.membershipStatus, '/(tabs)/groups');
+  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, '/(tabs)/groups');
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {
