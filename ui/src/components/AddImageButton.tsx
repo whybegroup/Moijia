@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
@@ -40,7 +50,9 @@ export function AddImageButton({
   const [showOptions, setShowOptions] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isDisabled = disabled || busy;
+  const overlayFill = { width: windowWidth, height: windowHeight };
 
   const closeAll = () => {
     setShowOptions(false);
@@ -68,85 +80,115 @@ export function AddImageButton({
       </TouchableOpacity>
 
       {showOptions ? (
-        <Modal visible transparent animationType="fade" onRequestClose={closeAll} {...edgeToEdgeModalProps}>
-          <View style={styles.overlayRoot}>
-            <Pressable style={styles.overlayBackdrop} onPress={closeAll} />
-            <View style={styles.overlayCenter} pointerEvents="box-none">
-              <View style={styles.card} pointerEvents="auto">
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
+          onRequestClose={closeAll}
+          {...edgeToEdgeModalProps}
+        >
+          <Pressable style={[styles.overlayRoot, overlayFill]} onPress={closeAll}>
+            <Pressable style={styles.card} onPress={() => {}}>
+              <View style={styles.titleRow}>
                 <Text style={styles.title}>{optionsModalTitle}</Text>
                 <TouchableOpacity
-                  style={styles.optionBtn}
-                  onPress={async () => {
-                    closeAll();
-                    await onTakePhoto();
-                  }}
+                  onPress={closeAll}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                  style={styles.closeBtn}
                 >
-                  <Ionicons name="camera-outline" size={16} color={Colors.textSub} />
-                  <Text style={styles.optionText}>Take photo or video</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.optionBtn}
-                  onPress={async () => {
-                    closeAll();
-                    await onChooseFromLibrary();
-                  }}
-                >
-                  <Ionicons name="folder-open-outline" size={16} color={Colors.textSub} />
-                  <Text style={styles.optionText}>Choose from library</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.optionBtn}
-                  onPress={() => {
-                    setShowOptions(false);
-                    setShowLinkModal(true);
-                  }}
-                >
-                  <Ionicons name="link-outline" size={16} color={Colors.textSub} />
-                  <Text style={styles.optionText}>Insert link</Text>
+                  <Ionicons name="close" size={20} color={Colors.textSub} />
                 </TouchableOpacity>
               </View>
-            </View>
-          </View>
+              <TouchableOpacity
+                style={styles.optionBtn}
+                onPress={async () => {
+                  closeAll();
+                  await onTakePhoto();
+                }}
+              >
+                <Ionicons name="camera-outline" size={16} color={Colors.textSub} />
+                <Text style={styles.optionText}>Take photo or video</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.optionBtn}
+                onPress={async () => {
+                  closeAll();
+                  await onChooseFromLibrary();
+                }}
+              >
+                <Ionicons name="folder-open-outline" size={16} color={Colors.textSub} />
+                <Text style={styles.optionText}>Choose from library</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.optionBtn}
+                onPress={() => {
+                  setShowOptions(false);
+                  setShowLinkModal(true);
+                }}
+              >
+                <Ionicons name="link-outline" size={16} color={Colors.textSub} />
+                <Text style={styles.optionText}>Insert link</Text>
+              </TouchableOpacity>
+            </Pressable>
+          </Pressable>
         </Modal>
       ) : null}
 
       {showLinkModal ? (
-        <Modal visible transparent animationType="fade" onRequestClose={closeAll} {...edgeToEdgeModalProps}>
-          <View style={styles.overlayRoot}>
-            <Pressable style={styles.overlayBackdrop} onPress={closeAll} />
-            <View style={styles.overlayCenter} pointerEvents="box-none">
-              <View style={styles.card} pointerEvents="auto">
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
+          onRequestClose={closeAll}
+          {...edgeToEdgeModalProps}
+        >
+          <Pressable style={[styles.overlayRoot, overlayFill]} onPress={closeAll}>
+            <Pressable style={styles.card} onPress={() => {}}>
+              <View style={styles.titleRow}>
                 <Text style={styles.title}>{linkModalTitle}</Text>
-                <TextInput
-                  value={linkUrl}
-                  onChangeText={setLinkUrl}
-                  placeholder="https://example.com/image.gif or video.mp4"
-                  placeholderTextColor={Colors.textMuted}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={styles.input}
-                />
-                <View style={styles.actions}>
-                  <TouchableOpacity style={styles.cancelBtn} onPress={closeAll}>
-                    <Text style={styles.cancelText}>Cancel</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.applyBtn, !linkUrl.trim() && styles.disabled]}
-                    onPress={async () => {
-                      const url = linkUrl.trim();
-                      if (!url) return;
-                      closeAll();
-                      setLinkUrl('');
-                      await onInsertLink(url);
-                    }}
-                    disabled={!linkUrl.trim()}
-                  >
-                    <Text style={styles.applyText}>Apply</Text>
-                  </TouchableOpacity>
-                </View>
+                <TouchableOpacity
+                  onPress={closeAll}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                  style={styles.closeBtn}
+                >
+                  <Ionicons name="close" size={20} color={Colors.textSub} />
+                </TouchableOpacity>
               </View>
-            </View>
-          </View>
+              <TextInput
+                value={linkUrl}
+                onChangeText={setLinkUrl}
+                placeholder="https://example.com/image.gif or video.mp4"
+                placeholderTextColor={Colors.textMuted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={styles.input}
+              />
+              <View style={styles.actions}>
+                <TouchableOpacity style={styles.cancelBtn} onPress={closeAll}>
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.applyBtn, !linkUrl.trim() && styles.disabled]}
+                  onPress={async () => {
+                    const url = linkUrl.trim();
+                    if (!url) return;
+                    closeAll();
+                    setLinkUrl('');
+                    await onInsertLink(url);
+                  }}
+                  disabled={!linkUrl.trim()}
+                >
+                  <Text style={styles.applyText}>Apply</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Pressable>
         </Modal>
       ) : null}
     </>
@@ -193,13 +235,12 @@ const styles = createThemedStyles(() => ({
     color: Colors.textSub,
     fontFamily: Fonts.medium,
   },
-  overlayRoot: { flex: 1 },
-  overlayBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: Colors.overlay },
-  overlayCenter: {
-    ...StyleSheet.absoluteFillObject,
+  overlayRoot: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
+    backgroundColor: Colors.overlay,
   },
   card: {
     width: '100%',
@@ -212,7 +253,20 @@ const styles = createThemedStyles(() => ({
     padding: 14,
     ...Shadows.md,
   },
-  title: { fontSize: 15, fontFamily: Fonts.semiBold, color: Colors.text, marginBottom: 10 },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 10,
+  },
+  title: { flex: 1, fontSize: 15, fontFamily: Fonts.semiBold, color: Colors.text },
+  closeBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   optionBtn: {
     flexDirection: 'row',
     alignItems: 'center',

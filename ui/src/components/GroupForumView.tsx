@@ -25,8 +25,7 @@ import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { KeyboardSafeScrollView } from './KeyboardSafeScrollView';
 import { AnchoredOverflowMenu } from './AnchoredOverflowMenu';
-import { COMMENT_REACTION_EMOJIS } from '../constants/commentReactionEmojis';
-import { ReactionEmojiGlyph } from './ReactionEmojiGlyph';
+import { FullReactionPickerModal } from './FullReactionPickerModal';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import {
@@ -1783,7 +1782,7 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
             disabled={!canSubmit || submitBusy}
           >
             {submitBusy ? (
-              <ActivityIndicator size="small" color="#fff" />
+              <ActivityIndicator size="small" color={Colors.accentFg} />
             ) : (
               <Text style={styles.postBtnText}>{isNew ? 'Post' : 'Save changes'}</Text>
             )}
@@ -2323,51 +2322,14 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
         )}
       </KeyboardSafeScrollView>
 
-      {reactionPickerTarget && currentUserId ? (
-        <Modal {...edgeToEdgeModalProps}
-          visible
-          transparent
-          animationType="fade"
-          presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
-          onRequestClose={() => setReactionPickerTarget(null)}
-          statusBarTranslucent
-        >
-          <View style={styles.commentReactionPickerRoot}>
-            <Pressable
-              style={[StyleSheet.absoluteFill, { backgroundColor: Colors.overlay }]}
-              onPress={() => setReactionPickerTarget(null)}
-              accessibilityRole="button"
-              accessibilityLabel="Close emoji picker"
-            />
-            <View style={styles.commentReactionPickerCenter} pointerEvents="box-none">
-              <View style={styles.commentReactionPickerCard} pointerEvents="auto">
-                <Text style={styles.commentReactionPickerTitle}>Choose a reaction</Text>
-                <ScrollView
-                  nestedScrollEnabled
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                  style={styles.commentReactionPickerScroll}
-                  contentContainerStyle={styles.commentReactionPickerGrid}
-                >
-                  {COMMENT_REACTION_EMOJIS.map((emoji, emojiIdx) => (
-                    <TouchableOpacity
-                      key={`${emoji}-${emojiIdx}`}
-                      onPress={() => applyReactionAndDismiss(emoji)}
-                      disabled={
-                        togglePostReactionMutation.isPending || toggleCommentReactionMutation.isPending
-                      }
-                      style={styles.commentActionEmojiHit}
-                      accessibilityLabel={`React with ${emoji}`}
-                    >
-                      <ReactionEmojiGlyph emoji={emoji} size={22} />
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
+      <FullReactionPickerModal
+        visible={!!reactionPickerTarget && !!currentUserId}
+        onClose={() => setReactionPickerTarget(null)}
+        onPick={applyReactionAndDismiss}
+        disabled={
+          togglePostReactionMutation.isPending || toggleCommentReactionMutation.isPending
+        }
+      />
 
       {reactionDetailModal ? (
         <Modal {...edgeToEdgeModalProps}
@@ -2699,7 +2661,7 @@ const styles = createThemedStyles(() => ({
     backgroundColor: Colors.accent,
   },
   postBtnDisabled: { opacity: 0.45 },
-  postBtnText: { color: '#fff', fontFamily: Fonts.semiBold, fontSize: 13 },
+  postBtnText: { color: Colors.accentFg, fontFamily: Fonts.semiBold, fontSize: 13 },
   emptyText: { color: Colors.textMuted, fontFamily: Fonts.regular, fontSize: 14, lineHeight: 21 },
   metaText: { fontSize: 12, fontFamily: Fonts.regular, color: Colors.textMuted, marginBottom: 12 },
   metaPostMe: { color: Colors.going, fontFamily: Fonts.semiBold },

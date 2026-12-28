@@ -3,6 +3,7 @@ import {
   cloneElement,
   isValidElement,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -10,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { usePathname } from 'expo-router';
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { Colors, Shadows } from '../constants/theme';
 import { layoutPopover, type PopoverAlign, type PopoverPlacement } from '../utils/popoverLayout';
@@ -51,6 +53,14 @@ export function AnchoredOverflowMenu({
   const [menuBox, setMenuBox] = useState<{ w: number; h: number } | null>(null);
   const triggerRef = useRef<View>(null);
   const close = useCallback(() => setOpen(false), []);
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+
+  useEffect(() => {
+    if (pathnameRef.current === pathname) return;
+    pathnameRef.current = pathname;
+    setOpen(false);
+  }, [pathname]);
 
   useLayoutEffect(() => {
     if (!open) {

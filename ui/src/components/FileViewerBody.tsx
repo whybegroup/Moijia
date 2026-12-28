@@ -326,7 +326,7 @@ export function FileViewerBody({ storedUrl, fileName, urlMap, active }: Props) {
 }
 
 const styles = createThemedStyles(() => ({
-  body: { flex: 1, width: '100%' },
+  body: { flex: 1, width: '100%', backgroundColor: '#000' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   deletedImage: { width: 160, height: 160 },
   audioWrap: {
@@ -378,7 +378,7 @@ const styles = createThemedStyles(() => ({
     fontSize: 12,
     fontFamily: Fonts.medium,
   },
-  video: { width: '100%', height: '100%' },
+  video: { width: '100%', height: '100%', backgroundColor: '#000' },
   textScroll: { flex: 1, width: '100%' },
   textContent: { paddingHorizontal: 20, paddingVertical: 12, paddingBottom: 32 },
   textBody: {

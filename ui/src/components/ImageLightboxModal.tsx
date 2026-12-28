@@ -649,11 +649,12 @@ export function ImageLightboxModal({
                       ]}
                     >
                       {isDeletedImageSrc(url) || isImageFileUrl(url, names?.[i]) ? (
-                        <View style={[styles.imageSlot, { paddingBottom: bottomPad }]}>
+                        <View style={[styles.imageSlot, { paddingTop: headerH, paddingBottom: bottomPad }]}>
                           <PostMediaImage
                             storedUrl={url}
                             style={styles.image}
                             resizeMode="contain"
+                            placeholderStyle={styles.imagePlaceholder}
                           />
                         </View>
                       ) : isDeletedFileHref(url) ? (
@@ -726,7 +727,7 @@ const styles = createThemedStyles(() => ({
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.93)',
+    backgroundColor: '#000',
   },
   header: {
     position: 'absolute',
@@ -740,6 +741,7 @@ const styles = createThemedStyles(() => ({
     paddingBottom: HEADER_PAD_BOTTOM,
     zIndex: 8,
     minHeight: HEADER_ROW + HEADER_PAD_BOTTOM,
+    backgroundColor: '#000',
   },
   headerLeft: {
     flexDirection: 'row',
@@ -796,17 +798,20 @@ const styles = createThemedStyles(() => ({
   image: {
     width: '100%',
     height: '100%',
+    backgroundColor: '#000',
   },
   imageSlot: {
     flex: 1,
     width: '100%',
+    backgroundColor: '#000',
   },
   filePage: {
     flex: 1,
     width: '100%',
+    backgroundColor: '#000',
   },
   imagePlaceholder: {
-    backgroundColor: 'transparent',
+    backgroundColor: '#000',
   },
   counterWrap: {
     position: 'absolute',

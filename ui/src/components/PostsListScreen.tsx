@@ -25,10 +25,9 @@ import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { queryKeys } from '../config/queryClient';
 import { AnchoredOverflowMenu } from './AnchoredOverflowMenu';
 import { COMMENT_THREAD_OPTIONS_MENU_WIDTH, ThreadedCommentsSection, type ThreadComment } from './ThreadedCommentsSection';
-import { COMMENT_REACTION_EMOJIS } from '../constants/commentReactionEmojis';
 import { computeMentionUserIdsForPost, type MentionMemberRow } from '../utils/mentionUtils';
 import { ReactionQuickPicker } from './ReactionQuickPicker';
-import { ReactionEmojiGlyph } from './ReactionEmojiGlyph';
+import { FullReactionPickerModal } from './FullReactionPickerModal';
 import {
   getGroupColor,
   getDefaultGroupThemeFromName,
@@ -2056,50 +2055,12 @@ export function PostsListScreen() {
         </View>
       </Modal>
 
-      {reactionPickerTarget && currentUserId ? (
-        <Modal
-          {...edgeToEdgeModalProps}
-          visible
-          transparent
-          animationType="fade"
-          presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
-          onRequestClose={() => setReactionPickerTarget(null)}
-          statusBarTranslucent
-        >
-          <View style={styles.commentReactionPickerRoot}>
-            <Pressable
-              style={[StyleSheet.absoluteFill, { backgroundColor: Colors.overlay }]}
-              onPress={() => setReactionPickerTarget(null)}
-              accessibilityRole="button"
-              accessibilityLabel="Close emoji picker"
-            />
-            <View style={styles.commentReactionPickerCenter} pointerEvents="box-none">
-              <View style={styles.commentReactionPickerCard} pointerEvents="auto">
-                <Text style={styles.commentReactionPickerTitle}>Choose a reaction</Text>
-                <ScrollView
-                  nestedScrollEnabled
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                  style={styles.commentReactionPickerScroll}
-                  contentContainerStyle={styles.commentReactionPickerGrid}
-                >
-                  {COMMENT_REACTION_EMOJIS.map((emoji, emojiIdx) => (
-                    <TouchableOpacity
-                      key={`${emoji}-${emojiIdx}`}
-                      onPress={() => applyReactionAndDismiss(emoji)}
-                      disabled={reactionBusy}
-                      style={styles.commentActionEmojiHit}
-                      accessibilityLabel={`React with ${emoji}`}
-                    >
-                      <ReactionEmojiGlyph emoji={emoji} size={22} />
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
+      <FullReactionPickerModal
+        visible={!!reactionPickerTarget && !!currentUserId}
+        onClose={() => setReactionPickerTarget(null)}
+        onPick={applyReactionAndDismiss}
+        disabled={reactionBusy}
+      />
 
       {reactionDetailModal ? (
         <Modal
@@ -2392,7 +2353,7 @@ const styles = createThemedStyles(() => ({
     opacity: 0.45,
   },
   postBtnText: {
-    color: '#fff',
+    color: Colors.accentFg,
     fontFamily: Fonts.semiBold,
     fontSize: 13,
   },

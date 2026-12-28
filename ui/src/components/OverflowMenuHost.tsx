@@ -6,12 +6,22 @@ import {
   memo,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+} from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
+import { usePathname } from 'expo-router';
 import { Colors, Shadows } from '../constants/theme';
 import { useTheme } from '../contexts/ThemeContext';
 import {
@@ -91,10 +101,15 @@ function defaultsFromArgs(args: OverflowMenuShowArgs) {
   };
 }
 
-/** Renders overflow menus at the app root without an RN Modal (iOS Modals snapshot and flicker images). */
+/** Renders overflow menus above native screens without an RN Modal. */
 export function OverflowMenuHostProvider({ children }: { children: ReactNode }) {
   const rootRef = useRef<View>(null);
   const [entry, setEntry] = useState<OverflowMenuEntry | null>(null);
+  const pathname = usePathname();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const pathnameRef = useRef(pathname);
+  const entryRef = useRef(entry);
+  entryRef.current = entry;
 
   const place = useCallback((args: OverflowMenuShowArgs, next: OverflowMenuEntry | null) => {
     if (!next) {
@@ -136,11 +151,11 @@ export function OverflowMenuHostProvider({ children }: { children: ReactNode }) 
       });
     };
     if (!node?.measureInWindow) {
-      apply(0, 0, args.anchor.x + args.anchor.width, args.anchor.y + args.anchor.height);
+      apply(0, 0, windowWidth, windowHeight);
       return;
     }
     node.measureInWindow((ox, oy, ow, oh) => apply(ox, oy, ow, oh));
-  }, []);
+  }, [windowHeight, windowWidth]);
 
   const entryIdRef = useRef<object | null>(null);
   entryIdRef.current = entry?.id ?? null;
@@ -215,42 +230,57 @@ export function OverflowMenuHostProvider({ children }: { children: ReactNode }) 
 
   const value = useMemo(() => ({ show, hide, toggle }), [hide, show, toggle]);
 
+  useEffect(() => {
+    if (pathnameRef.current === pathname) return;
+    pathnameRef.current = pathname;
+    const current = entryRef.current;
+    if (!current) return;
+    current.onClose();
+    setEntry(null);
+  }, [pathname]);
+
   if (Platform.OS === 'web') {
     return <OverflowMenuHostContext.Provider value={value}>{children}</OverflowMenuHostContext.Provider>;
   }
+
+  const menu =
+    entry == null ? null : (
+      <Pressable
+        collapsable={false}
+        style={[styles.layer, { width: windowWidth, height: windowHeight }]}
+        onPress={entry.onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss menu"
+      >
+        <Pressable
+          style={[
+            entry.wrapInCard ? styles.popover : styles.popoverBare,
+            {
+              maxWidth: entry.originW > 0 ? entry.originW : undefined,
+              ...(entry.ready
+                ? { left: entry.left, top: entry.top }
+                : { left: -10000, top: 0 }),
+              ...(entry.width != null && entry.wrapInCard ? { width: entry.width } : null),
+            },
+          ]}
+          pointerEvents={entry.ready ? 'auto' : 'none'}
+          onPress={() => {}}
+          onLayout={onPopoverLayout}
+        >
+          {entry.wrapInCard ? <View style={styles.card}>{entry.content}</View> : entry.content}
+        </Pressable>
+      </Pressable>
+    );
 
   return (
     <OverflowMenuHostContext.Provider value={value}>
       <View ref={rootRef} collapsable={false} style={styles.root}>
         <FrozenSubtree>{children}</FrozenSubtree>
-        <View style={styles.layer} pointerEvents={entry ? 'box-none' : 'none'}>
-          {entry ? (
-            <>
-              <Pressable
-                style={styles.dismiss}
-                onPress={entry.onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Dismiss menu"
-              />
-              <View
-                style={[
-                  entry.wrapInCard ? styles.popover : styles.popoverBare,
-                  {
-                    left: entry.left,
-                    top: entry.top,
-                    maxWidth: entry.originW,
-                    opacity: entry.ready ? 1 : 0,
-                    ...(entry.width != null && entry.wrapInCard ? { width: entry.width } : null),
-                  },
-                ]}
-                pointerEvents={entry.ready ? 'box-none' : 'none'}
-                onLayout={onPopoverLayout}
-              >
-                {entry.wrapInCard ? <View style={styles.card}>{entry.content}</View> : entry.content}
-              </View>
-            </>
-          ) : null}
-        </View>
+        {Platform.OS === 'ios' ? (
+          menu ? <FullWindowOverlay>{menu}</FullWindowOverlay> : null
+        ) : (
+          menu
+        )}
       </View>
     </OverflowMenuHostContext.Provider>
   );
@@ -262,10 +292,6 @@ const styles = createThemedStyles(() => ({
     ...StyleSheet.absoluteFillObject,
     zIndex: 100000,
     elevation: 100000,
-  },
-  dismiss: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'transparent',
   },
   popover: {
     position: 'absolute',

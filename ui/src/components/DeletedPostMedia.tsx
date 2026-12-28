@@ -41,10 +41,12 @@ export function PostMediaImage({
   storedUrl,
   style,
   resizeMode = 'cover',
+  placeholderStyle,
 }: {
   storedUrl: string;
   style: StyleProp<ImageStyle>;
   resizeMode?: ImageResizeMode;
+  placeholderStyle?: StyleProp<ViewStyle>;
 }) {
   const [missing, setMissing] = useState(() => isDeletedImageSrc(storedUrl));
 
@@ -61,6 +63,7 @@ export function PostMediaImage({
       storedUrl={storedUrl}
       style={style}
       resizeMode={resizeMode}
+      placeholderStyle={placeholderStyle}
       onError={() => setMissing(true)}
     />
   );

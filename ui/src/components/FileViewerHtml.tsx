@@ -110,6 +110,7 @@ const styles = createThemedStyles(() => ({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#000',
     paddingHorizontal: 16,
     paddingVertical: 8,
     gap: 14,

@@ -43,7 +43,6 @@ import { modalTopBarStyles } from './modalTopBarStyles';
 import { usePathname, useNavigation, useLocalSearchParams, type Href } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
-import { COMMENT_REACTION_EMOJIS } from '../constants/commentReactionEmojis';
 import {
   getGroupColor,
   getDefaultGroupThemeFromName,
@@ -94,7 +93,7 @@ import { ResolvableImage } from './ResolvableImage';
 import { FileExtensionPreview } from './FileExtensionPreview';
 import { PostAttachmentFileRow } from './DeletedPostMedia';
 import { isImageFileUrl, isVideoFileUrl } from '../utils/fileKind';
-import { ReactionEmojiGlyph } from './ReactionEmojiGlyph';
+import { FullReactionPickerModal } from './FullReactionPickerModal';
 import { ImageLightboxModal } from './ImageLightboxModal';
 import { dropLightboxItem } from './ForumPostMarkdownBody';
 import { AddImageButton } from './AddImageButton';
@@ -3014,14 +3013,8 @@ export function EventDetailScreen({
                     accessibilityRole="button"
                     accessibilityLabel="Attach file"
                   >
-                    {attachmentBusy ? (
-                      <ActivityIndicator size="small" color={Colors.textSub} />
-                    ) : (
-                      <Ionicons name="attach-outline" size={16} color={Colors.textSub} />
-                    )}
-                    <Text style={styles.eventAttachBtnText}>
-                      {attachmentBusy ? 'Uploading…' : 'Attach file'}
-                    </Text>
+                    <Ionicons name="attach-outline" size={16} color={Colors.textSub} />
+                    <Text style={styles.eventAttachBtnText}>Attach file</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -3358,50 +3351,12 @@ export function EventDetailScreen({
         <View style={{ height: 100 }} />
       </GestureScrollView>
 
-      {reactionPickerTarget && currentUserId ? (
-        <Modal
-          {...edgeToEdgeModalProps}
-          visible
-          transparent
-          animationType="fade"
-          presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
-          onRequestClose={() => setReactionPickerTarget(null)}
-          statusBarTranslucent
-        >
-          <View style={styles.commentReactionPickerRoot}>
-            <Pressable
-              style={[StyleSheet.absoluteFill, { backgroundColor: Colors.overlay }]}
-              onPress={() => setReactionPickerTarget(null)}
-              accessibilityRole="button"
-              accessibilityLabel="Close emoji picker"
-            />
-            <View style={styles.commentReactionPickerCenter} pointerEvents="box-none">
-              <View style={styles.commentReactionPickerCard} pointerEvents="auto">
-                <Text style={styles.commentReactionPickerTitle}>Choose a reaction</Text>
-                <ScrollView
-                  nestedScrollEnabled
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                  style={styles.commentReactionPickerScroll}
-                  contentContainerStyle={styles.commentReactionPickerGrid}
-                >
-                  {COMMENT_REACTION_EMOJIS.map((emoji, emojiIdx) => (
-                    <TouchableOpacity
-                      key={`${emoji}-${emojiIdx}`}
-                      onPress={() => applyReactionAndDismissForum(emoji)}
-                      disabled={commentReactionMutation.isPending}
-                      style={styles.commentActionEmojiHit}
-                      accessibilityLabel={`React with ${emoji}`}
-                    >
-                      <ReactionEmojiGlyph emoji={emoji} size={22} />
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
+      <FullReactionPickerModal
+        visible={!!reactionPickerTarget && !!currentUserId}
+        onClose={() => setReactionPickerTarget(null)}
+        onPick={applyReactionAndDismissForum}
+        disabled={commentReactionMutation.isPending}
+      />
 
       {reactionDetailModalForum ? (
         <Modal
