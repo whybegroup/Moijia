@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { groupFriendships } from './GroupFriendshipService';
+import { groupParents } from './GroupParentService';
 import { groupStorage } from './GroupStorageService';
 import { S3UploadService } from './S3UploadService';
 
@@ -14,7 +14,7 @@ export async function purgeGroupCompletely(groupId: string): Promise<boolean> {
   });
   if (!exists) return false;
 
-  await groupFriendships.removeAllForGroup(groupId);
+  await groupParents.removeAllForGroup(groupId);
   const keysToPurge = await groupStorage.collectAllManagedKeysForPurge(groupId);
   await prisma.group.delete({ where: { id: groupId } });
   await Promise.all(keysToPurge.map((key) => objectStore.deleteManagedObjectKeyBestEffort(key)));

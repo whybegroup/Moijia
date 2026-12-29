@@ -2,10 +2,8 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import type { FriendGroup } from '../models/FriendGroup';
-import type { FriendGroupDecisionInput } from '../models/FriendGroupDecisionInput';
-import type { FriendGroupInviteInput } from '../models/FriendGroupInviteInput';
 import type { Group } from '../models/Group';
+import type { GroupHierarchy } from '../models/GroupHierarchy';
 import type { GroupInput } from '../models/GroupInput';
 import type { GroupPost } from '../models/GroupPost';
 import type { GroupPostComment } from '../models/GroupPostComment';
@@ -21,6 +19,8 @@ import type { GroupStorageFileList } from '../models/GroupStorageFileList';
 import type { GroupUpdate } from '../models/GroupUpdate';
 import type { MembershipRequestAction } from '../models/MembershipRequestAction';
 import type { NotifPrefs } from '../models/NotifPrefs';
+import type { ParentGroupDecisionInput } from '../models/ParentGroupDecisionInput';
+import type { ParentGroupInviteInput } from '../models/ParentGroupInviteInput';
 import type { Partial_NotifPrefs_ } from '../models/Partial_NotifPrefs_';
 import type { Record_string_string_ } from '../models/Record_string_string_';
 import type { User } from '../models/User';
@@ -314,19 +314,19 @@ export class GroupsService {
         });
     }
     /**
-     * Friend groups linked to this group (accepted and pending).
+     * Parent, children, and pending parent requests for this group.
      * @param id
      * @param userId
-     * @returns FriendGroup Ok
+     * @returns GroupHierarchy Ok
      * @throws ApiError
      */
-    public static getFriendGroups(
+    public static getGroupHierarchy(
         id: string,
         userId: string,
-    ): CancelablePromise<Array<FriendGroup>> {
+    ): CancelablePromise<GroupHierarchy> {
         return __request(OpenAPI, {
             method: 'GET',
-            url: '/groups/{id}/friend-groups',
+            url: '/groups/{id}/hierarchy',
             path: {
                 'id': id,
             },
@@ -336,19 +336,19 @@ export class GroupsService {
         });
     }
     /**
-     * Request a friend-group link using the other group's invite code. Pending until they approve.
+     * Request a parent group using that group's invite code. Pending until the parent approves.
      * @param id
      * @param requestBody
-     * @returns FriendGroup OK
+     * @returns GroupHierarchy OK
      * @throws ApiError
      */
-    public static requestFriendGroup(
+    public static requestParentGroup(
         id: string,
-        requestBody: FriendGroupInviteInput,
-    ): CancelablePromise<FriendGroup> {
+        requestBody: ParentGroupInviteInput,
+    ): CancelablePromise<GroupHierarchy> {
         return __request(OpenAPI, {
             method: 'POST',
-            url: '/groups/{id}/friend-groups',
+            url: '/groups/{id}/parent',
             path: {
                 'id': id,
             },
@@ -357,50 +357,72 @@ export class GroupsService {
         });
     }
     /**
-     * Approve or reject an incoming friend-group request.
+     * Remove this group's parent, or cancel a pending parent request.
      * @param id
-     * @param friendGroupId
+     * @param userId
+     * @returns void
+     * @throws ApiError
+     */
+    public static clearParentGroup(
+        id: string,
+        userId: string,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/groups/{id}/parent',
+            path: {
+                'id': id,
+            },
+            query: {
+                'userId': userId,
+            },
+        });
+    }
+    /**
+     * Approve or reject an incoming child-group request.
+     * @param id
+     * @param childGroupId
      * @param requestBody
      * @returns any OK
      * @throws ApiError
      */
-    public static decideFriendGroup(
+    public static decideChildGroupRequest(
         id: string,
-        friendGroupId: string,
-        requestBody: FriendGroupDecisionInput,
+        childGroupId: string,
+        requestBody: ParentGroupDecisionInput,
     ): CancelablePromise<{
         success: boolean;
     }> {
         return __request(OpenAPI, {
             method: 'POST',
-            url: '/groups/{id}/friend-groups/{friendGroupId}',
+            url: '/groups/{id}/child-requests/{childGroupId}',
             path: {
                 'id': id,
-                'friendGroupId': friendGroupId,
+                'childGroupId': childGroupId,
             },
             body: requestBody,
             mediaType: 'application/json',
         });
     }
     /**
-     * Remove a friend-group link or cancel an outgoing request.
+     * Remove an approved child group from this parent.
      * @param id
-     * @param friendGroupId
+     * @param childGroupId
      * @param userId
      * @returns void
      * @throws ApiError
      */
-    public static removeFriendGroup(
+    public static removeChildGroup(
         id: string,
-        friendGroupId: string,
+        childGroupId: string,
         userId: string,
     ): CancelablePromise<void> {
         return __request(OpenAPI, {
             method: 'DELETE',
-            url: '/groups/{id}/friend-groups/{friendGroupId}',
+            url: '/groups/{id}/children/{childGroupId}',
             path: {
                 'id': id,
-                'friendGroupId': friendGroupId,
+                'childGroupId': childGroupId,
             },
             query: {
                 'userId': userId,

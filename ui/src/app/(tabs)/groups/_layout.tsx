@@ -9,6 +9,9 @@ import { groupIdFromPathname } from '../../../components/groupScope/groupIdFromP
 import { useGroupsTabParentNavigation } from '../../../components/groupScope/useGroupsTabParentNavigation';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
 import { useTutorial } from '../../../contexts/TutorialContext';
+import { useClearHomeStackOnRoot } from '../../../hooks/useClearHomeStackOnRoot';
+import { ALL_GROUPS_HREF } from '../../../utils/tabBreadcrumbNav';
+import { isHomeSubtabRoot } from '../../../utils/homeSubtabs';
 
 function GroupsTabLayoutInner() {
   const pathname = usePathname();
@@ -17,6 +20,7 @@ function GroupsTabLayoutInner() {
   const { visible: tutorialVisible } = useTutorial();
   const chromeGroupId = optimisticAllGroups ? null : pathnameGroupId;
 
+  useClearHomeStackOnRoot(isHomeSubtabRoot(pathname, 'groups'), ALL_GROUPS_HREF);
   useGroupsTabParentNavigation({ enabled: !pathnameGroupId });
 
   useEffect(() => {

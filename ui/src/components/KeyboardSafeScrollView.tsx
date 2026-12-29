@@ -85,7 +85,11 @@ export function KeyboardFormRoot({
   ...rest
 }: KeyboardFormRootProps) {
   if (Platform.OS === 'web') {
-    return <View style={[{ flex: 1 }, style]}>{children}</View>;
+    return (
+      <View style={[{ flex: 1 }, style]} pointerEvents={rest.pointerEvents}>
+        {children}
+      </View>
+    );
   }
   return (
     <KeyboardAvoidingView

@@ -14,6 +14,7 @@ import {
   type GroupScoped,
   type MembershipRequestAction,
   type Partial_NotifPrefs_,
+  ParentGroupDecisionInput,
 } from '@moijia/client';
 import { reorderGroupsInCache } from '../../utils/groupOrder';
 import { queryKeys } from '../../config/queryClient';
@@ -305,47 +306,64 @@ export function useJoinGroup() {
   });
 }
 
-export function useFriendGroups(groupId: string, userId: string, opts?: { enabled?: boolean }) {
+export function useGroupHierarchy(groupId: string, userId: string, opts?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: queryKeys.groups.friendGroups(groupId, userId),
-    queryFn: () => GroupsService.getFriendGroups(groupId, userId),
+    queryKey: queryKeys.groups.hierarchy(groupId, userId),
+    queryFn: () => GroupsService.getGroupHierarchy(groupId, userId),
     enabled: (opts?.enabled ?? true) && !!groupId && !!userId,
     retry: retryUnlessNotFound,
   });
 }
 
-export function useRequestFriendGroup(groupId: string, userId: string) {
+export function useRequestParentGroup(groupId: string, userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (inviteCode: string) =>
-      GroupsService.requestFriendGroup(groupId, { inviteCode, userId }),
+      GroupsService.requestParentGroup(groupId, { inviteCode, userId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
     },
   });
 }
 
-export function useDecideFriendGroup(groupId: string, userId: string) {
+export function useClearParentGroup(groupId: string, userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => GroupsService.clearParentGroup(groupId, userId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
+    },
+  });
+}
+
+export function useDecideChildGroupRequest(groupId: string, userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
-      friendGroupId,
+      childGroupId,
       action,
     }: {
-      friendGroupId: string;
+      childGroupId: string;
       action: 'approve' | 'reject';
-    }) => GroupsService.decideFriendGroup(groupId, friendGroupId, { userId, action }),
+    }) =>
+      GroupsService.decideChildGroupRequest(groupId, childGroupId, {
+        userId,
+        action:
+          action === 'approve'
+            ? ParentGroupDecisionInput.action.APPROVE
+            : ParentGroupDecisionInput.action.REJECT,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
     },
   });
 }
 
-export function useRemoveFriendGroup(groupId: string, userId: string) {
+export function useRemoveChildGroup(groupId: string, userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (friendGroupId: string) =>
-      GroupsService.removeFriendGroup(groupId, friendGroupId, userId),
+    mutationFn: (childGroupId: string) =>
+      GroupsService.removeChildGroup(groupId, childGroupId, userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
     },

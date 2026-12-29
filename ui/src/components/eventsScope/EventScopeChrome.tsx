@@ -8,6 +8,7 @@ import { EventsTopHeader } from './EventsTopHeader';
 import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { CreateOrJoinButton } from '../CreateOrJoinButton';
+import { HomeSubtabBar } from '../HomeSubtabBar';
 import { useEventScopeBreadcrumbs } from './useEventScopeBreadcrumbs';
 import { useEventScopeHeaderSlot, useEventScopeNav } from './EventScopeNavContext';
 import type { EventSubpage } from './useEventSubpage';
@@ -48,13 +49,11 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
     subpage.kind === 'group-poll-detail' ||
     subpage.kind === 'group-overview';
   const createAction =
-    subpage.kind === 'all-events'
-      ? { mode: 'event' as const, groupId: undefined as string | undefined }
-      : subpage.kind === 'group-events'
-        ? { mode: 'event' as const, groupId: subpage.groupId }
-        : subpage.kind === 'group-polls'
-          ? { mode: 'poll' as const, groupId: subpage.groupId }
-          : null;
+    subpage.kind === 'group-events'
+      ? { mode: 'event' as const, groupId: subpage.groupId }
+      : subpage.kind === 'group-polls'
+        ? { mode: 'poll' as const, groupId: subpage.groupId }
+        : null;
 
   return (
     <>
@@ -90,6 +89,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
           headerTheme={showDetailActions ? headerTheme : undefined}
           showViewToggle={!showDetailActions}
         />
+        <HomeSubtabBar />
         <GroupsBreadcrumbTrail segments={segments} />
       </View>
       <NotificationsPanelModal

@@ -9,6 +9,9 @@ import { pollIdFromPollsTabPathname } from '../../../components/pollsScope/pollI
 import { usePollsTabParentNavigation } from '../../../components/pollsScope/usePollsTabParentNavigation';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
 import { useTutorial } from '../../../contexts/TutorialContext';
+import { useClearHomeStackOnRoot } from '../../../hooks/useClearHomeStackOnRoot';
+import { ALL_POLLS_HREF } from '../../../utils/tabBreadcrumbNav';
+import { isHomeSubtabRoot } from '../../../utils/homeSubtabs';
 
 function PollsTabLayoutInner() {
   const pathname = usePathname();
@@ -17,6 +20,7 @@ function PollsTabLayoutInner() {
   const { visible: tutorialVisible } = useTutorial();
   const chromePollId = optimisticAllPolls ? null : pathnamePollId;
 
+  useClearHomeStackOnRoot(isHomeSubtabRoot(pathname, 'polls'), ALL_POLLS_HREF);
   usePollsTabParentNavigation();
 
   useEffect(() => {

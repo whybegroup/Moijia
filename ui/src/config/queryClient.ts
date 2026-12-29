@@ -35,8 +35,8 @@ export const queryKeys = {
     storageBreakdown: (groupId: string) => ['groups', groupId, 'storage-breakdown'] as const,
     storageFiles: (groupId: string, category: string) =>
       ['groups', groupId, 'storage-files', category] as const,
-    friendGroups: (groupId: string, userId: string) =>
-      ['groups', groupId, 'friend-groups', userId] as const,
+    hierarchy: (groupId: string, userId: string) =>
+      ['groups', groupId, 'hierarchy', userId] as const,
     memberColor: (groupId: string, userId: string) => ['groups', groupId, 'members', userId, 'color'] as const,
     memberNotifPrefs: (groupId: string, userId: string) =>
       ['groups', groupId, 'members', userId, 'notification-preferences'] as const,

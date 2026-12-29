@@ -2,11 +2,11 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-export type FriendGroupDecisionInput = {
+export type ParentGroupDecisionInput = {
     userId: string;
-    action: FriendGroupDecisionInput.action;
+    action: ParentGroupDecisionInput.action;
 };
-export namespace FriendGroupDecisionInput {
+export namespace ParentGroupDecisionInput {
     export enum action {
         APPROVE = 'approve',
         REJECT = 'reject',

@@ -7,7 +7,7 @@ import { useCurrentUserContext } from '../../contexts/CurrentUserContext';
 import { PollsTopHeader } from './PollsTopHeader';
 import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
-import { CreateOrJoinButton } from '../CreateOrJoinButton';
+import { HomeSubtabBar } from '../HomeSubtabBar';
 import { usePollScopeBreadcrumbs } from './usePollScopeBreadcrumbs';
 import { usePollScopeHeaderSlot } from './PollScopeNavContext';
 import { createThemedStyles } from '../../constants/createThemedStyles';
@@ -31,13 +31,6 @@ export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
   const [showNotifs, setShowNotifs] = useState(false);
 
   const unreadNotifCount = useMemo(() => notifs.filter((n) => !n.read).length, [notifs]);
-  const eventEligibleGroupCount = useMemo(
-    () =>
-      allGroupsForChrome.filter(
-        (g) => !g.deletedAt && (g.membershipStatus === 'member' || g.membershipStatus === 'admin')
-      ).length,
-    [allGroupsForChrome]
-  );
   const { headerTrailing, headerTheme } = usePollScopeHeaderSlot();
   const showDetailActions = !!pollId;
 
@@ -59,18 +52,9 @@ export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
           onToggleNotifs={() => setShowNotifs((p) => !p)}
           unreadCount={unreadNotifCount}
           trailingActions={showDetailActions ? headerTrailing : undefined}
-          createAction={
-            !showDetailActions ? (
-              <CreateOrJoinButton
-                userId={currentUserId}
-                eventEligibleGroupCount={eventEligibleGroupCount}
-                mode="poll"
-                variant="header"
-              />
-            ) : undefined
-          }
           headerTheme={showDetailActions ? headerTheme : undefined}
         />
+        <HomeSubtabBar />
         <GroupsBreadcrumbTrail segments={segments} />
       </View>
       <NotificationsPanelModal

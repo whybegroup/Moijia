@@ -9,12 +9,15 @@ import { useEventSubpage } from '../../../components/eventsScope/useEventSubpage
 import { useEventsTabParentNavigation } from '../../../components/eventsScope/useEventsTabParentNavigation';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
 import { useTutorial } from '../../../contexts/TutorialContext';
+import { useClearHomeStackOnRoot } from '../../../hooks/useClearHomeStackOnRoot';
+import { ALL_EVENTS_HREF } from '../../../utils/tabBreadcrumbNav';
 
 function EventsTabLayoutInner() {
   const subpage = useEventSubpage();
   const { optimisticAllEvents, setOptimisticAllEvents, fromEventId } = useEventScopeNav();
   const { visible: tutorialVisible } = useTutorial();
 
+  useClearHomeStackOnRoot(subpage.kind === 'all-events', ALL_EVENTS_HREF);
   useEventsTabParentNavigation();
 
   useEffect(() => {

@@ -27,6 +27,7 @@ import { NotificationService } from './NotificationService';
 import { S3UploadService } from './S3UploadService';
 import { groupStorage } from './GroupStorageService';
 import { groupBilling } from './GroupBillingService';
+import { groupParents, resolveParentByInviteCode } from './GroupParentService';
 import { UserService } from './UserService';
 import { sortByGroupOrder } from '../utils/groupOrder';
 import { purgeGroupCompletely } from './groupPurge';
@@ -373,11 +374,16 @@ export class GroupService {
       inviteCode,
       coverPhotos = [],
       sizeTier: requestedSize,
+      parentInviteCode,
       ...groupData
     } = input;
 
     if (!ownerId?.trim() || !createdBy?.trim()) {
       throw Object.assign(new Error('ownerId and createdBy are required'), { status: 400 });
+    }
+
+    if (parentInviteCode?.trim()) {
+      await resolveParentByInviteCode(parentInviteCode);
     }
 
     const quota = await groupBilling.assertCanCreateOwnedGroup(ownerId.trim());
@@ -463,6 +469,10 @@ export class GroupService {
       },
     });
 
+    if (parentInviteCode?.trim()) {
+      await groupParents.request(group.id, createdBy, parentInviteCode);
+    }
+
     const mapped = this.mapGroupWithMembers(group);
     mapped.usedStorageBytes = await groupStorage.getUsedStorageBytes(group.id);
     return mapped;
@@ -472,7 +482,7 @@ export class GroupService {
    * Update a group
    */
   public async update(id: string, input: GroupUpdate): Promise<Group> {
-    const { ownerId, adminIds, memberIds, updatedBy, coverPhotos, sizeTier, ...groupData } = input;
+    const { ownerId, adminIds, memberIds, updatedBy, coverPhotos, sizeTier, parentInviteCode, clearParent, ...groupData } = input;
 
     if (sizeTier) {
       await groupBilling.setOwnedGroupSize({ groupId: id, userId: updatedBy, sizeTier });
@@ -572,6 +582,12 @@ export class GroupService {
           announcement: next,
         });
       }
+    }
+
+    if (clearParent) {
+      await groupParents.clearParent(id, updatedBy);
+    } else if (parentInviteCode?.trim()) {
+      await groupParents.request(id, updatedBy, parentInviteCode);
     }
 
     // Fetch and return updated group

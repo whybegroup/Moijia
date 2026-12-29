@@ -22,11 +22,13 @@ import {
 } from '../utils/tutorialPrefs';
 
 export type TutorialTargetId =
-  | 'tab-groups'
-  | 'tab-events'
-  | 'tab-polls'
-  | 'tab-posts'
+  | 'tab-home'
+  | 'tab-create'
   | 'tab-profile'
+  | 'subtab-groups'
+  | 'subtab-events'
+  | 'subtab-polls'
+  | 'subtab-posts'
   | 'groups-add'
   | 'events-add'
   | 'events-calendar'
@@ -44,30 +46,37 @@ export type TutorialStep = {
 
 export const TUTORIAL_STEPS: TutorialStep[] = [
   {
-    id: 'groups-tab',
+    id: 'home-tab',
     href: '/(tabs)/groups',
-    target: 'tab-groups',
-    title: 'This is the Groups tab.',
-    body: 'Start here to create or join the people you plan with. The tabs along the bottom switch between the main parts of Moijia.',
+    target: 'tab-home',
+    title: 'This is Home.',
+    body: 'Home holds your groups, events, polls, and posts. The tabs along the bottom switch between Home, Create, and Profile.',
   },
   {
     id: 'groups',
     href: '/(tabs)/groups',
-    target: 'groups-add',
+    target: 'subtab-groups',
+    title: 'Groups',
+    body: 'Start here to open the people you plan with. Everything else in the app lives inside a group.',
+  },
+  {
+    id: 'create-group',
+    href: '/(tabs)/groups',
+    target: 'tab-create',
     title: 'Create or join a group',
-    body: 'Use + to start a new group or join with an invite code. Everything else in the app lives inside a group.',
+    body: 'Use + to start a new group or join with an invite code.',
   },
   {
     id: 'to-events',
     href: '/(tabs)/groups',
-    target: 'tab-events',
-    title: 'Switch to Events tab',
+    target: 'subtab-events',
+    title: 'Switch to Events',
     body: 'Events show plans from every group you belong to, as a list or a calendar.',
   },
   {
     id: 'events-create',
     href: '/(tabs)/events',
-    target: 'events-add',
+    target: 'tab-create',
     title: 'Create a new event',
     body: 'Once you are in a group, use + to add an event. Open an event later to RSVP Going, Maybe, or Not going.',
   },
@@ -81,22 +90,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'to-polls',
     href: '/(tabs)/events',
-    target: 'tab-polls',
-    title: 'Switch to Polls tab',
+    target: 'subtab-polls',
+    title: 'Switch to Polls',
     body: 'Polls is where the group votes on dates, ranks options, and answers questions.',
   },
   {
     id: 'polls',
     href: '/(tabs)/polls',
-    target: 'polls-add',
+    target: 'tab-create',
     title: 'Create a new poll',
     body: 'Once you are in a group, use + to create a poll to pick a date, rank options, or collect answers.',
   },
   {
     id: 'to-posts',
     href: '/(tabs)/polls',
-    target: 'tab-posts',
-    title: 'Switch to Posts tab',
+    target: 'subtab-posts',
+    title: 'Switch to Posts',
     body: 'Posts is the group feed for updates, photos, files, reactions, and comments.',
   },
   {
@@ -110,7 +119,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'to-profile',
     href: '/(tabs)/posts',
     target: 'tab-profile',
-    title: 'Switch to Profile tab',
+    title: 'Switch to Profile',
     body: 'Profile holds your account settings, appearance, time zone, and notifications.',
   },
   {
@@ -121,16 +130,16 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     body: 'Change your avatar, display name, confirm your time zone, and pick appearance.',
   },
   {
-    id: 'to-groups',
+    id: 'to-home',
     href: '/(tabs)/profile',
-    target: 'tab-groups',
-    title: 'Back to Groups',
-    body: 'Return to Groups when you want to create a group, join with a code, or open a group.',
+    target: 'tab-home',
+    title: 'Back to Home',
+    body: 'Return to Home when you want to open a group, or use + to create or join.',
   },
   {
     id: 'ready',
     href: '/(tabs)/groups',
-    target: 'groups-add',
+    target: 'tab-create',
     title: 'You are ready!',
     body: 'Tap + to create or join your first group. After you are in a group, Events, Polls, and Posts will fill in as people use them.',
   },

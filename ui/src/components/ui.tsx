@@ -11,6 +11,7 @@ import { KeyboardFormRoot, KeyboardSafeScrollView } from './KeyboardSafeScrollVi
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius, Shadows, Fonts } from '../constants/theme';
+import { useTheme } from '../contexts/ThemeContext';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { modalTopBarStyles } from './modalTopBarStyles';
 import { avatarColor } from '../utils/helpers';
@@ -150,10 +151,12 @@ export function Btn({ label, onPress, variant = 'primary', disabled, full, small
 
 // ── Toggle ────────────────────────────────────────────────────────────────────
 export function Toggle({ value, onChange, label, style, small }: { value: boolean; onChange: (v: boolean) => void; label: string; style?: StyleProp<ViewStyle>; small?: boolean }) {
+  const { scheme } = useTheme();
+  const onTrackColor = scheme === 'dark' ? Colors.going : Colors.accent;
   return (
     <TouchableOpacity onPress={() => onChange(!value)} style={[styles.toggleRow, small && styles.toggleSmall, !small && styles.toggleFullWidth, style]} activeOpacity={0.8}>
       <Text style={[styles.toggleLabel, small && styles.toggleLabelSmall]}>{label}</Text>
-      <View style={[styles.toggleTrack, small && styles.toggleTrackSmall, { backgroundColor: value ? Colors.accent : Colors.border }]}>
+      <View style={[styles.toggleTrack, small && styles.toggleTrackSmall, { backgroundColor: value ? onTrackColor : Colors.border }]}>
         <View style={[styles.toggleThumb, small && styles.toggleThumbSmall, { left: value ? (small ? 16 : 22) : 2 }]} />
       </View>
     </TouchableOpacity>

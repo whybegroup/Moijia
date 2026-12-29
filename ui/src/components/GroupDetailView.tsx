@@ -33,7 +33,7 @@ import {
   useDeleteGroup,
   useEvents,
   useGroupStorageBreakdown,
-  useFriendGroups,
+  useGroupHierarchy,
   useOwnedGroupQuota,
 } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
@@ -56,7 +56,7 @@ import { ImageLightboxModal } from './ImageLightboxModal';
 import { dropLightboxItem } from './ForumPostMarkdownBody';
 import { GroupStorageUsageBar } from './GroupStorageUsageBar';
 import { GroupDowngradeBanner } from './GroupDowngradeBanner';
-import { GroupFriendGroupsSection } from './GroupFriendGroupsSection';
+import { GroupParentSection } from './GroupParentSection';
 import { groupSubpageFromPathname } from './groupScope/useGroupSubpage';
 import { groupsTabParentHref, navigateGroupsTabTo } from '../utils/tabBreadcrumbNav';
 import { useGroupScopeNav } from './groupScope/GroupScopeNavContext';
@@ -242,7 +242,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     !!currentUserId &&
       (group?.membershipStatus === 'member' || group?.membershipStatus === 'admin')
   );
-  const { refetch: refetchFriendGroups } = useFriendGroups(groupId, currentUserId ?? '', {
+  const { refetch: refetchHierarchy } = useGroupHierarchy(groupId, currentUserId ?? '', {
     enabled:
       !!currentUserId &&
       (group?.membershipStatus === 'member' || group?.membershipStatus === 'admin'),
@@ -300,7 +300,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     refetchGroupEvents,
     refetchMemberColor,
     refetchStorageBreakdown,
-    refetchFriendGroups,
+    refetchHierarchy,
   ]);
     const groupEventsSummaryButtonLine = useMemo(() => {
     const { inProgressCount, upcomingCount } = groupEventsSummary;
@@ -966,7 +966,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
         {!isPending &&
         currentUserId &&
         (group.membershipStatus === 'member' || group.membershipStatus === 'admin') ? (
-          <GroupFriendGroupsSection groupId={groupId} userId={currentUserId} isAdmin={isAdmin} />
+          <GroupParentSection groupId={groupId} userId={currentUserId} isAdmin={isAdmin} />
         ) : null}
 
         {!isPending && (deletionScheduledAt || (group.pendingSizeTier && group.graceEndsAt)) ? (

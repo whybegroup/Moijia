@@ -2,14 +2,12 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import type { FriendGroupLinkStatus } from './FriendGroupLinkStatus';
 import type { MembershipStatus } from './MembershipStatus';
-export type FriendGroup = {
+export type GroupRelationSummary = {
     groupId: string;
     name: string;
     thumbnail?: string | null;
     avatarSeed?: string | null;
-    status: FriendGroupLinkStatus;
     membershipStatus: MembershipStatus;
     memberCount: number;
 };

@@ -10,6 +10,7 @@ import { GroupsTopHeader } from '../GroupsTopHeader';
 import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { CreateOrJoinButton } from '../CreateOrJoinButton';
+import { HomeSubtabBar } from '../HomeSubtabBar';
 import { useGroupScopeHeaderSlot, useGroupScopeNav } from './GroupScopeNavContext';
 import { useGroupSubpage } from './useGroupSubpage';
 import { useGroupScopeBreadcrumbs } from './useGroupScopeBreadcrumbs';
@@ -74,11 +75,10 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
   const { headerTrailing } = useGroupScopeHeaderSlot();
   const showDetailActions =
     subpage.kind === 'poll' || subpage.kind === 'event' || subpage.kind === 'overview';
-  const createAction = !groupId
-    ? { mode: 'group' as const, groupId: undefined as string | undefined }
-    : subpage.kind === 'events'
+  const createAction =
+    groupId && subpage.kind === 'events'
       ? { mode: 'event' as const, groupId }
-      : subpage.kind === 'polls'
+      : groupId && subpage.kind === 'polls'
         ? { mode: 'poll' as const, groupId }
         : null;
   const groupHeaderTheme = useMemo(() => {
@@ -119,6 +119,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
           }
           headerTheme={groupHeaderTheme}
         />
+        <HomeSubtabBar />
         <GroupsBreadcrumbTrail segments={segments} />
       </View>
       {groupSwitchModal}

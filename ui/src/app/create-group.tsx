@@ -22,7 +22,7 @@ import { NavBar, Field, formSectionTitleStyle, Toggle } from '../components/ui';
 import { UserAvatar } from '../components/UserAvatar';
 import { EventFormPopoverChrome } from '../components/EventFormPopoverChrome';
 import { KeyboardSafeScrollView } from '../components/KeyboardSafeScrollView';
-import { useCreateGroup, useGroup, useUpdateGroup } from '../hooks/api/useGroups';
+import { useClearParentGroup, useCreateGroup, useGroup, useGroupHierarchy, useUpdateGroup } from '../hooks/api/useGroups';
 import { useOwnedGroupQuota } from '../hooks/api/useUsers';
 import { useAuth } from '../contexts/AuthContext';
 import { GROUP_TIERS, type GroupSizeTier } from '../utils/groupTiers';
@@ -63,6 +63,7 @@ function serializeGroupForm(args: {
   coverPhotos: string[];
   requireApprovalToJoin: boolean;
   sizeTier: GroupSizeTier | null;
+  parentInviteCode: string;
 }): string {
   return JSON.stringify({
     name: args.name,
@@ -72,6 +73,7 @@ function serializeGroupForm(args: {
     coverPhotos: args.coverPhotos,
     requireApprovalToJoin: args.requireApprovalToJoin,
     sizeTier: args.sizeTier,
+    parentInviteCode: args.parentInviteCode,
   });
 }
 
@@ -85,6 +87,10 @@ export default function CreateGroupScreen() {
   const { userId: currentUserId, user: currentUser } = useCurrentUserContext();
   const createGroup = useCreateGroup();
   const updateGroup = useUpdateGroup(editId ?? '', currentUserId ?? '');
+  const clearParent = useClearParentGroup(editId ?? '', currentUserId ?? '');
+  const { data: hierarchy } = useGroupHierarchy(editId ?? '', currentUserId ?? '', {
+    enabled: isEditing && !!currentUserId,
+  });
   const actorIdForQuota = (currentUserId ?? user?.uid ?? '').trim();
   const { data: groupQuota, refetch: refetchQuota } = useOwnedGroupQuota(actorIdForQuota);
   const isEnterprise = groupQuota?.canChooseGroupSize === true;
@@ -104,6 +110,7 @@ export default function CreateGroupScreen() {
   );
   const [requireApprovalToJoin, setRequireApprovalToJoin] = useState(DEFAULT_REQUIRE_APPROVAL);
   const [draftSize, setDraftSize] = useState<GroupSizeTier>('medium');
+  const [draftParentInviteCode, setDraftParentInviteCode] = useState('');
   const [formBaselineSerialized, setFormBaselineSerialized] = useState<string | null>(null);
   const valid = !!draftName.trim();
   const savePending = createGroup.isPending || updateGroup.isPending;
@@ -137,8 +144,18 @@ export default function CreateGroupScreen() {
         coverPhotos: draftCoverPhotos,
         requireApprovalToJoin,
         sizeTier: draftSize,
+        parentInviteCode: draftParentInviteCode.trim(),
       }),
-    [draftName, draftDesc, draftSeed, draftThumbnail, draftCoverPhotos, requireApprovalToJoin, draftSize]
+    [
+      draftName,
+      draftDesc,
+      draftSeed,
+      draftThumbnail,
+      draftCoverPhotos,
+      requireApprovalToJoin,
+      draftSize,
+      draftParentInviteCode,
+    ]
   );
 
   useLayoutEffect(() => {
@@ -270,6 +287,9 @@ export default function CreateGroupScreen() {
           avatarSeed: draftSeed || draftName.trim() || undefined,
           requireApprovalToJoin,
           ...(isEnterprise ? { sizeTier: groupSizeInput(draftSize) as GroupUpdate.sizeTier } : {}),
+          ...(draftParentInviteCode.trim()
+            ? { parentInviteCode: draftParentInviteCode.trim() }
+            : {}),
           updatedBy: actorId,
         });
         Toast.show({ type: 'success', text1: 'Group updated' });
@@ -296,6 +316,9 @@ export default function CreateGroupScreen() {
         memberIds: [actorId],
         requireApprovalToJoin,
         ...(isEnterprise ? { sizeTier: groupSizeInput(draftSize) } : {}),
+        ...(draftParentInviteCode.trim()
+          ? { parentInviteCode: draftParentInviteCode.trim() }
+          : {}),
       });
 
       handleBack();
@@ -502,6 +525,51 @@ export default function CreateGroupScreen() {
               </Field>
             ) : null}
 
+            <Field label="Parent group">
+              {isEditing && (hierarchy?.parent || hierarchy?.pendingParent) ? (
+                <View style={styles.parentStatus}>
+                  <Text style={styles.parentStatusText}>
+                    {hierarchy.parent
+                      ? `Current parent: ${hierarchy.parent.name}`
+                      : `Pending parent: ${hierarchy.pendingParent?.name}`}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      clearParent.mutate(undefined, {
+                        onSuccess: () => {
+                          setDraftParentInviteCode('');
+                          Toast.show({
+                            type: 'success',
+                            text1: hierarchy.parent ? 'Parent group removed' : 'Parent request cancelled',
+                          });
+                        },
+                        onError: () => {
+                          Toast.show({ type: 'error', text1: 'Could not update parent group' });
+                        },
+                      });
+                    }}
+                    disabled={clearParent.isPending}
+                  >
+                    <Text style={styles.parentClearText}>
+                      {hierarchy.parent ? 'Remove' : 'Cancel'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+              <TextInput
+                value={draftParentInviteCode}
+                onChangeText={setDraftParentInviteCode}
+                placeholder="Parent group invite code"
+                placeholderTextColor={Colors.textMuted}
+                style={styles.input}
+                autoCapitalize="characters"
+                autoCorrect={false}
+              />
+              <Text style={styles.parentHint}>
+                The parent group’s owner or admins must approve this request.
+              </Text>
+            </Field>
+
             <Field label="Settings">
               <View style={styles.settingsCard}>
                 <Toggle
@@ -623,6 +691,16 @@ const styles = createThemedStyles(() => ({
     fontFamily: Fonts.regular,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as object) : null),
   },
+  parentStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 8,
+  },
+  parentStatusText: { flex: 1, fontSize: 13, fontFamily: Fonts.medium, color: Colors.text },
+  parentClearText: { fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.textSub },
+  parentHint: { marginTop: 6, fontSize: 12, fontFamily: Fonts.regular, color: Colors.textMuted },
   descBox: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,

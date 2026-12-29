@@ -77,7 +77,7 @@ export function navigateGroupsTabTo(
   if (targetStr === String(ALL_GROUPS_HREF) || targetStr.endsWith('/groups')) {
     callbacks?.setOptimisticAllGroups?.(true);
     callbacks?.setOptimisticSubpage?.(null);
-    router.replace(target);
+    router.dismissTo(target);
     return;
   }
   if (groupId) {

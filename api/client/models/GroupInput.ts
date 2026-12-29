@@ -22,6 +22,10 @@ export type GroupInput = {
     adminIds?: Array<string>;
     memberIds?: Array<string>;
     createdBy: string;
+    /**
+     * Invite code of the parent group. Sends a pending parent request after create.
+     */
+    parentInviteCode?: string | null;
 };
 export namespace GroupInput {
     /**

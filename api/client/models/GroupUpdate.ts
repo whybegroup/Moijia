@@ -21,6 +21,14 @@ export type GroupUpdate = {
     adminIds?: Array<string>;
     memberIds?: Array<string>;
     updatedBy: string;
+    /**
+     * Invite code of the parent group. Sends a pending parent request.
+     */
+    parentInviteCode?: string | null;
+    /**
+     * When true, removes the current parent and cancels a pending parent request.
+     */
+    clearParent?: boolean;
 };
 export namespace GroupUpdate {
     /**

@@ -31,12 +31,12 @@ import {
   GroupStorageBreakdown,
   GroupStorageFileList,
   GroupStorageFileDeleteInput,
-  FriendGroup,
-  FriendGroupInviteInput,
-  FriendGroupDecisionInput,
+  GroupHierarchy,
+  ParentGroupInviteInput,
+  ParentGroupDecisionInput,
 } from '../models';
 import { GroupService } from '../services/GroupService';
-import { groupFriendships } from '../services/GroupFriendshipService';
+import { groupParents } from '../services/GroupParentService';
 import { httpError } from '../utils/httpError';
 
 @Route('groups')
@@ -302,29 +302,29 @@ export class GroupController extends Controller {
   }
 
   /**
-   * Friend groups linked to this group (accepted and pending).
+   * Parent, children, and pending parent requests for this group.
    */
-  @Get('{id}/friend-groups')
-  public async getFriendGroups(
+  @Get('{id}/hierarchy')
+  public async getGroupHierarchy(
     @Path() id: string,
     @QueryParam() userId: string
-  ): Promise<FriendGroup[]> {
+  ): Promise<GroupHierarchy> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
     }
-    return groupFriendships.list(id, userId);
+    return groupParents.getHierarchy(id, userId);
   }
 
   /**
-   * Request a friend-group link using the other group's invite code. Pending until they approve.
+   * Request a parent group using that group's invite code. Pending until the parent approves.
    */
-  @Post('{id}/friend-groups')
+  @Post('{id}/parent')
   @SuccessResponse('200', 'OK')
-  public async requestFriendGroup(
+  public async requestParentGroup(
     @Path() id: string,
-    @Body() body: FriendGroupInviteInput
-  ): Promise<FriendGroup> {
+    @Body() body: ParentGroupInviteInput
+  ): Promise<GroupHierarchy> {
     if (!body?.userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -333,20 +333,35 @@ export class GroupController extends Controller {
       this.setStatus(400);
       throw new Error('inviteCode is required');
     }
-    const result = await groupFriendships.request(id, body.userId, body.inviteCode);
+    const result = await groupParents.request(id, body.userId, body.inviteCode);
     this.setStatus(200);
     return result;
   }
 
   /**
-   * Approve or reject an incoming friend-group request.
+   * Remove this group's parent, or cancel a pending parent request.
    */
-  @Post('{id}/friend-groups/{friendGroupId}')
-  @SuccessResponse('200', 'OK')
-  public async decideFriendGroup(
+  @Delete('{id}/parent')
+  public async clearParentGroup(
     @Path() id: string,
-    @Path() friendGroupId: string,
-    @Body() body: FriendGroupDecisionInput
+    @QueryParam() userId: string
+  ): Promise<void> {
+    if (!userId) {
+      this.setStatus(400);
+      throw new Error('userId is required');
+    }
+    await groupParents.clearParent(id, userId);
+  }
+
+  /**
+   * Approve or reject an incoming child-group request.
+   */
+  @Post('{id}/child-requests/{childGroupId}')
+  @SuccessResponse('200', 'OK')
+  public async decideChildGroupRequest(
+    @Path() id: string,
+    @Path() childGroupId: string,
+    @Body() body: ParentGroupDecisionInput
   ): Promise<{ success: boolean }> {
     if (!body?.userId) {
       this.setStatus(400);
@@ -356,25 +371,25 @@ export class GroupController extends Controller {
       this.setStatus(400);
       throw new Error('action must be approve or reject');
     }
-    await groupFriendships.decide(id, friendGroupId, body.userId, body.action);
+    await groupParents.decide(id, childGroupId, body.userId, body.action);
     this.setStatus(200);
     return { success: true };
   }
 
   /**
-   * Remove a friend-group link or cancel an outgoing request.
+   * Remove an approved child group from this parent.
    */
-  @Delete('{id}/friend-groups/{friendGroupId}')
-  public async removeFriendGroup(
+  @Delete('{id}/children/{childGroupId}')
+  public async removeChildGroup(
     @Path() id: string,
-    @Path() friendGroupId: string,
+    @Path() childGroupId: string,
     @QueryParam() userId: string
   ): Promise<void> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
     }
-    await groupFriendships.remove(id, friendGroupId, userId);
+    await groupParents.removeChild(id, childGroupId, userId);
   }
 
   /**

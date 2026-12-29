@@ -135,30 +135,35 @@ model Group {
   coverPhotos GroupPhoto[]
   polls       Poll[]
   posts       GroupPost[]
-  friendRequestsFrom GroupFriendship[] @relation("FriendRequestsFrom")
-  friendRequestsTo   GroupFriendship[] @relation("FriendRequestsTo")
+  parentId    String?
+  parent      Group?  @relation("GroupParent", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Group[] @relation("GroupParent")
+  parentRequestsFrom GroupParentRequest[] @relation("ParentRequestsFrom")
+  parentRequestsTo   GroupParentRequest[] @relation("ParentRequestsTo")
 
+  @@index([parentId])
   @@map("groups")
 }
 
-/// Bidirectional group-to-group link. Pending until the target group approves.
-model GroupFriendship {
-  id          String   @id @default(uuid())
-  fromGroupId String
-  toGroupId   String
+/// Child group asks to join a parent. Pending until the parent group's owner/admin approves.
+model GroupParentRequest {
+  id            String   @id @default(uuid())
+  childGroupId  String
+  parentGroupId String
   /// pending | accepted | rejected
-  status      String   @default("pending")
-  requestedBy String
-  decidedBy   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status        String   @default("pending")
+  requestedBy   String
+  decidedBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  fromGroup Group @relation("FriendRequestsFrom", fields: [fromGroupId], references: [id], onDelete: Cascade)
-  toGroup   Group @relation("FriendRequestsTo", fields: [toGroupId], references: [id], onDelete: Cascade)
+  childGroup  Group @relation("ParentRequestsFrom", fields: [childGroupId], references: [id], onDelete: Cascade)
+  parentGroup Group @relation("ParentRequestsTo", fields: [parentGroupId], references: [id], onDelete: Cascade)
 
-  @@unique([fromGroupId, toGroupId])
-  @@index([toGroupId, status])
-  @@map("group_friendships")
+  @@unique([childGroupId, parentGroupId])
+  @@index([parentGroupId, status])
+  @@index([childGroupId, status])
+  @@map("group_parent_requests")
 }
 
 /// Tracks managed S3 uploads billed against a group's storage quota.

@@ -116,6 +116,8 @@ export interface GroupInput {
   adminIds?: string[];
   memberIds?: string[];
   createdBy: string;
+  /** Invite code of the parent group. Sends a pending parent request after create. */
+  parentInviteCode?: string | null;
 }
 
 /**
@@ -135,6 +137,10 @@ export interface GroupUpdate {
   adminIds?: string[];
   memberIds?: string[];
   updatedBy: string;
+  /** Invite code of the parent group. Sends a pending parent request. */
+  parentInviteCode?: string | null;
+  /** When true, removes the current parent and cancels a pending parent request. */
+  clearParent?: boolean;
 }
 
 /**
@@ -322,24 +328,28 @@ export interface GroupStorageFileDeleteInput {
   url: string;
 }
 
-export type FriendGroupLinkStatus = 'pending_outgoing' | 'pending_incoming' | 'accepted';
-
-export interface FriendGroup {
+export interface GroupRelationSummary {
   groupId: string;
   name: string;
   thumbnail?: string | null;
   avatarSeed?: string | null;
-  status: FriendGroupLinkStatus;
   membershipStatus: MembershipStatus;
   memberCount: number;
 }
 
-export interface FriendGroupInviteInput {
+export interface GroupHierarchy {
+  parent: GroupRelationSummary | null;
+  pendingParent: GroupRelationSummary | null;
+  children: GroupRelationSummary[];
+  pendingChildren: GroupRelationSummary[];
+}
+
+export interface ParentGroupInviteInput {
   inviteCode: string;
   userId: string;
 }
 
-export interface FriendGroupDecisionInput {
+export interface ParentGroupDecisionInput {
   userId: string;
   action: 'approve' | 'reject';
 }
