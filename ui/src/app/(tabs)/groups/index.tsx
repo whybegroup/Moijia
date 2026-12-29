@@ -105,7 +105,7 @@ function GroupCard({
               </Text>
               {announcementTrim ? (
                 <View style={styles.groupAnnouncementRow}>
-                  <Ionicons name="megaphone-outline" size={14} color={Colors.maybe} style={{ flexShrink: 0 }} />
+                  <Ionicons name="megaphone-outline" size={14} color={Colors.announcement} style={{ flexShrink: 0 }} />
                   <Text style={styles.groupAnnouncementText} numberOfLines={1} ellipsizeMode="tail">
                     {announcementTrim}
                   </Text>
@@ -463,7 +463,7 @@ const styles = createThemedStyles(() => ({
     flexShrink: 0,
     fontSize: 13,
     fontFamily: Fonts.semiBold,
-    color: Colors.maybe,
+    color: Colors.announcement,
     lineHeight: 18,
   },
   groupAnnouncementText: {
@@ -471,7 +471,7 @@ const styles = createThemedStyles(() => ({
     minWidth: 0,
     fontSize: 13,
     fontFamily: Fonts.medium,
-    color: Colors.maybe,
+    color: Colors.announcement,
     lineHeight: 18,
   },
   adminBadge: {

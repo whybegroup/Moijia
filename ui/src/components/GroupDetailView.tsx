@@ -353,9 +353,10 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const visiblePendingMembers = (isAdmin || isOwner) ? pendingRequestUsers : [];
   const membersCount = group.memberCount ?? (group.memberIds ?? []).length;
   const membersPreviewLabel = `${membersCount} member${membersCount === 1 ? '' : 's'}`;
-  const pendingPreviewLabel =
-    visiblePendingMembers.length > 0 ? ` · ${visiblePendingMembers.length} pending` : '';
-  const membersPreviewSubLabel = `${membersPreviewLabel}${pendingPreviewLabel}`;
+  const pendingRequestsLabel =
+    visiblePendingMembers.length > 0
+      ? `${visiblePendingMembers.length} pending request${visiblePendingMembers.length === 1 ? '' : 's'}`
+      : '';
   const joinGroup = async () => {
     if (!currentUserId || joinGroupMutation.isPending) return;
     try {
@@ -742,10 +743,10 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                     style={styles.groupMetaItem}
                     activeOpacity={0.65}
                     accessibilityRole="button"
-                    accessibilityLabel={membersPreviewSubLabel}
+                    accessibilityLabel={membersPreviewLabel}
                   >
                     <Ionicons name="people-outline" size={16} color={Colors.textSub} />
-                    <Text style={styles.membersPreviewCount}>{membersPreviewSubLabel}</Text>
+                    <Text style={styles.membersPreviewCount}>{membersPreviewLabel}</Text>
                   </TouchableOpacity>
                 ) : (
                   <View style={styles.groupMetaItem}>
@@ -764,6 +765,22 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                   </Text>
                 </View>
               </View>
+              {pendingRequestsLabel ? (
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push(
+                      buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId, pendingOnly: true })
+                    )
+                  }
+                  style={styles.pendingRequestsBox}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel={pendingRequestsLabel}
+                >
+                  <Ionicons name="hourglass-outline" size={16} color={Colors.maybe} />
+                  <Text style={styles.pendingRequestsText}>{pendingRequestsLabel}</Text>
+                </TouchableOpacity>
+              ) : null}
             </>
           ) : null}
           {canEditMain && editingGroupProfile ? (
@@ -1536,6 +1553,21 @@ const styles = createThemedStyles(() => ({
   },
   groupMetaItem: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
   membersPreviewCount: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.textSub },
+  pendingRequestsBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'stretch',
+    marginTop: 8,
+    marginBottom: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.maybeBg,
+    borderWidth: 1,
+    borderColor: Colors.maybeBorder,
+  },
+  pendingRequestsText: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.maybe },
   membersModalWrap: { flex: 1, backgroundColor: Colors.bg },
   membersModalHeader: {
     flexDirection: 'row',

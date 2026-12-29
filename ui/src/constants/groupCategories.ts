@@ -27,5 +27,7 @@ export const GROUP_CATEGORIES = [
   'Technology',
 ] as const;
 
-export const GROUP_LOCATION_MAX = 120;
+export const GROUP_LOCATION_MAX = 500;
 export const GROUP_CATEGORY_MAX = 40;
+export const GROUP_KEYWORD_MAX = 10;
+export const GROUP_KEYWORD_LEN = 40;

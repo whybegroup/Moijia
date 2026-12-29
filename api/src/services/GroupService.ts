@@ -57,13 +57,52 @@ import { parseSubscriptionTier, subscriptionRank } from '../utils/subscriptionTi
 import { httpError } from '../utils/httpError';
 
 /** Trims optional profile text (empty clears it) and enforces length limits. */
+const GROUP_KEYWORD_MAX = 10;
+const GROUP_KEYWORD_LEN = 40;
+
+function parseGroupKeywords(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === 'string' && !!item.trim());
+  } catch {
+    return [];
+  }
+}
+
+function normalizeGroupKeywords(input: unknown): string[] {
+  if (input == null) return [];
+  if (!Array.isArray(input)) {
+    throw httpError(400, 'Keywords must be a list');
+  }
+  const keywords: string[] = [];
+  const seen = new Set<string>();
+  for (const item of input) {
+    if (typeof item !== 'string') throw httpError(400, 'Keywords must be text');
+    const value = item.replace(/\s+/g, ' ').trim();
+    if (!value) continue;
+    if (value.length > GROUP_KEYWORD_LEN) throw httpError(400, 'Keyword is too long');
+    const key = value.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    keywords.push(value);
+  }
+  if (keywords.length > GROUP_KEYWORD_MAX) {
+    throw httpError(400, 'A group can have at most 10 keywords');
+  }
+  return keywords;
+}
+
 function normalizeGroupProfileFields(data: {
   location?: string | null;
   category?: string | null;
+  keywords?: string[] | null;
+  keywordsJson?: string | null;
   isPublic?: boolean;
 }): void {
   for (const [key, max] of [
-    ['location', 120],
+    ['location', 500],
     ['category', 40],
   ] as const) {
     if (data[key] === undefined) continue;
@@ -72,6 +111,11 @@ function normalizeGroupProfileFields(data: {
       throw httpError(400, `${key === 'location' ? 'Location' : 'Category'} is too long`);
     }
     data[key] = value || null;
+  }
+  if (data.keywords !== undefined) {
+    const keywords = normalizeGroupKeywords(data.keywords);
+    data.keywordsJson = keywords.length ? JSON.stringify(keywords) : null;
+    delete data.keywords;
   }
   if (data.isPublic !== undefined) data.isPublic = !!data.isPublic;
 }
@@ -362,6 +406,7 @@ export class GroupService {
       requireApprovalToJoin: group.requireApprovalToJoin ?? true,
       location: group.location ?? null,
       category: group.category ?? null,
+      keywords: parseGroupKeywords(group.keywordsJson),
       isPublic: !!group.isPublic,
       ...this.groupSizeFields(group),
       memberCount,
@@ -559,6 +604,7 @@ export class GroupService {
         requireApprovalToJoin: true,
         location: true,
         category: true,
+        keywordsJson: true,
         isPublic: true,
         sizeTier: true,
         coverPhotos: { ...GROUP_COVER_PHOTOS_INCLUDE, take: 1, select: { photoUrl: true } },
@@ -666,6 +712,7 @@ export class GroupService {
           requireApprovalToJoin: true,
           location: true,
           category: true,
+          keywordsJson: true,
           isPublic: true,
           sizeTier: true,
         },
@@ -690,6 +737,7 @@ export class GroupService {
         if (before.requireApprovalToJoin !== after.requireApprovalToJoin) fields.push('join_approval');
         if (clean(before.location) !== clean(after.location)) fields.push('location');
         if (clean(before.category) !== clean(after.category)) fields.push('category');
+        if (clean(before.keywordsJson) !== clean(after.keywordsJson)) fields.push('keywords');
         if (!!before.isPublic !== !!after.isPublic) fields.push('visibility');
         if (before.sizeTier !== after.sizeTier) fields.push('size');
         await recordGroupInfoUpdate(id, updatedBy, fields, after.name);
@@ -2356,6 +2404,7 @@ export class GroupService {
       requireApprovalToJoin: group.requireApprovalToJoin ?? true,
       location: group.location ?? null,
       category: group.category ?? null,
+      keywords: parseGroupKeywords(group.keywordsJson),
       isPublic: !!group.isPublic,
       ...this.groupSizeFields(group),
       ownerId: owner ? owner.userId : '',

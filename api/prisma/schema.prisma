@@ -114,6 +114,8 @@ model Group {
   requireApprovalToJoin Boolean @default(true)
   location   String?
   category   String?
+  /// JSON string array of up to 10 search keywords.
+  keywordsJson String?
   /// Public groups can be found and joined without an invite.
   isPublic   Boolean @default(false)
   /// Max bytes this group may store in S3. Default Small = 1 GiB.

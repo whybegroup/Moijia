@@ -55,7 +55,7 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
         !!group && (group.membershipStatus === 'member' || group.membershipStatus === 'admin'),
     }
   );
-  const { data: pendingRequestUsers = [], refetch: refetchPendingRequests } = usePendingRequests(
+  const { data: pendingRequestUsers = [], refetch: refetchPendingRequests, isLoading: pendingLoading } = usePendingRequests(
     groupId,
     currentUserId ?? '',
     {
@@ -75,7 +75,9 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
   const setOwner = useSetOwner(groupId, currentUserId ?? '');
 
   const [memberMenu, setMemberMenu] = useState<{ userId: string } | null>(null);
-  const focusedMemberId = firstSearchParam(useLocalSearchParams<{ memberId?: string | string[] }>().memberId);
+  const searchParams = useLocalSearchParams<{ memberId?: string | string[]; pending?: string | string[] }>();
+  const focusedMemberId = firstSearchParam(searchParams.memberId);
+  const pendingOnly = firstSearchParam(searchParams.pending) === '1';
   const scrollRef = useRef<ScrollViewInstance>(null);
   const focusLayout = useRef({ sectionY: 0, cardY: 0, rowY: 0, done: false });
   const scrollToFocused = () => {
@@ -215,11 +217,14 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
     <View style={styles.page}>
       <KeyboardSafeScrollView ref={scrollRef as any} style={styles.scroll} refreshControl={refreshControl}>
         <View style={styles.content}>
-          {[
-            { title: 'OWNER', memberIds: ownerMemberIds },
-            { title: 'ADMINS', memberIds: adminMemberIds },
-            { title: 'MEMBERS', memberIds: regularMemberIds },
-          ].map((section) => {
+          {(pendingOnly && canManageMembers
+            ? []
+            : [
+                { title: 'OWNER', memberIds: ownerMemberIds },
+                { title: 'ADMINS', memberIds: adminMemberIds },
+                { title: 'MEMBERS', memberIds: regularMemberIds },
+              ]
+          ).map((section) => {
             if (section.memberIds.length === 0) return null;
             return (
               <View
@@ -318,23 +323,27 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
               </View>
             );
           })}
-          {canManageMembers && visiblePendingMembers.length > 0 ? (
+          {canManageMembers && (pendingOnly || visiblePendingMembers.length > 0) ? (
             <View style={{ marginBottom: 16 }}>
               <Text style={styles.sectionLabel}>
                 PENDING REQUESTS · {visiblePendingMembers.length}
               </Text>
-              <View style={[styles.card, { overflow: 'hidden' }]}>
-                {visiblePendingMembers.map((pendingUser, i) => (
-                  <PendingRequestRow
-                    key={`pending-${pendingUser.id}`}
-                    request={pendingUser}
-                    style={i < visiblePendingMembers.length - 1 && styles.rowBorder}
-                    onApprove={() => void approveReq(pendingUser.id)}
-                    onDecline={() => void declineReq(pendingUser.id)}
-                    onSaveNote={(note) => setRequestNote.mutateAsync({ userId: pendingUser.id, note })}
-                  />
-                ))}
-              </View>
+              {visiblePendingMembers.length > 0 ? (
+                <View style={[styles.card, { overflow: 'hidden' }]}>
+                  {visiblePendingMembers.map((pendingUser, i) => (
+                    <PendingRequestRow
+                      key={`pending-${pendingUser.id}`}
+                      request={pendingUser}
+                      style={i < visiblePendingMembers.length - 1 && styles.rowBorder}
+                      onApprove={() => void approveReq(pendingUser.id)}
+                      onDecline={() => void declineReq(pendingUser.id)}
+                      onSaveNote={(note) => setRequestNote.mutateAsync({ userId: pendingUser.id, note })}
+                    />
+                  ))}
+                </View>
+              ) : pendingLoading ? null : (
+                <Text style={styles.emptyPending}>No pending requests</Text>
+              )}
             </View>
           ) : null}
         </View>
@@ -413,6 +422,7 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.border,
   },
   adminBadgeText: { fontSize: 11, fontFamily: Fonts.semiBold, color: Colors.textSub },
+  emptyPending: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textSub },
   menuOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.2)',

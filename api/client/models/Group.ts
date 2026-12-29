@@ -57,6 +57,10 @@ export type Group = {
      */
     category?: string | null;
     /**
+     * Up to 10 keywords associated with the group for search.
+     */
+    keywords?: Array<string>;
+    /**
      * Public groups can be found and joined without an invite.
      */
     isPublic?: boolean;

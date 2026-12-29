@@ -24,7 +24,16 @@ import { useClearParentGroup, useCreateGroup, useGroup, useGroupHierarchy, useGr
 import { useOwnedGroupQuota } from '../hooks/api/useUsers';
 import { useAuth } from '../contexts/AuthContext';
 import { GROUP_TIERS, type GroupSizeTier } from '../utils/groupTiers';
-import { GROUP_CATEGORIES, GROUP_CATEGORY_MAX, GROUP_LOCATION_MAX } from '../constants/groupCategories';
+import {
+  GROUP_CATEGORIES,
+  GROUP_CATEGORY_MAX,
+  GROUP_KEYWORD_LEN,
+  GROUP_KEYWORD_MAX,
+  GROUP_LOCATION_MAX,
+} from '../constants/groupCategories';
+import { useLocationSuggestions } from '../hooks/useLocationSuggestions';
+import { LocationSuggestionCard } from '../components/LocationSuggestionCard';
+import { resolvePlaceSuggestionDetails } from '../utils/locationSuggestions';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { GroupCoverHeader } from '../components/GroupCoverHeader';
 import { AvatarPickerModal } from '../components/AvatarPickerModal';
@@ -68,6 +77,8 @@ function serializeGroupForm(args: {
   parentInviteCode: string;
   location: string;
   category: string;
+  keywords: string[];
+  keywordInput: string;
   isPublic: boolean;
 }): string {
   return JSON.stringify({
@@ -81,8 +92,28 @@ function serializeGroupForm(args: {
     parentInviteCode: args.parentInviteCode,
     location: args.location,
     category: args.category,
+    keywords: args.keywords,
+    keywordInput: args.keywordInput,
     isPublic: args.isPublic,
   });
+}
+
+function normalizeKeyword(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().slice(0, GROUP_KEYWORD_LEN);
+}
+
+function addKeywords(current: string[], raw: string): string[] {
+  const next = [...current];
+  const seen = new Set(current.map((keyword) => keyword.toLowerCase()));
+  for (const part of raw.split(',')) {
+    const value = normalizeKeyword(part);
+    if (!value) continue;
+    const key = value.toLowerCase();
+    if (seen.has(key) || next.length >= GROUP_KEYWORD_MAX) continue;
+    seen.add(key);
+    next.push(value);
+  }
+  return next;
 }
 
 export default function CreateGroupScreen() {
@@ -117,7 +148,10 @@ export default function CreateGroupScreen() {
   const { data: memberColorData } = useGroupMemberColor(editId ?? '', currentUserId ?? '');
   const [requireApprovalToJoin, setRequireApprovalToJoin] = useState(DEFAULT_REQUIRE_APPROVAL);
   const [draftLocation, setDraftLocation] = useState('');
+  const [draftLocationPicked, setDraftLocationPicked] = useState(false);
   const [draftCategory, setDraftCategory] = useState('');
+  const [draftKeywords, setDraftKeywords] = useState<string[]>([]);
+  const [draftKeywordInput, setDraftKeywordInput] = useState('');
   const [draftIsPublic, setDraftIsPublic] = useState(false);
   const [draftSize, setDraftSize] = useState<GroupSizeTier>('medium');
   const [draftParentInviteCode, setDraftParentInviteCode] = useState('');
@@ -139,7 +173,10 @@ export default function CreateGroupScreen() {
         : !!editingGroup.requireApprovalToJoin
     );
     setDraftLocation(editingGroup.location ?? '');
+    setDraftLocationPicked(false);
     setDraftCategory(editingGroup.category ?? '');
+    setDraftKeywords(editingGroup.keywords ?? []);
+    setDraftKeywordInput('');
     setDraftIsPublic(!!editingGroup.isPublic);
     if (editingGroup.sizeTier === 'small' || editingGroup.sizeTier === 'medium' || editingGroup.sizeTier === 'large') {
       setDraftSize(editingGroup.sizeTier);
@@ -161,6 +198,8 @@ export default function CreateGroupScreen() {
         parentInviteCode: draftParentInviteCode.trim(),
         location: draftLocation,
         category: draftCategory,
+        keywords: draftKeywords,
+        keywordInput: draftKeywordInput,
         isPublic: draftIsPublic,
       }),
     [
@@ -174,6 +213,8 @@ export default function CreateGroupScreen() {
       draftParentInviteCode,
       draftLocation,
       draftCategory,
+      draftKeywords,
+      draftKeywordInput,
       draftIsPublic,
     ]
   );
@@ -188,6 +229,14 @@ export default function CreateGroupScreen() {
     if (formBaselineSerialized == null) return false;
     return currentFormSerialized !== formBaselineSerialized;
   }, [formBaselineSerialized, currentFormSerialized]);
+
+  const {
+    suggestions: locationSuggestions,
+    suggesting: locationSuggesting,
+    suggestionError: locationSuggestionError,
+    panelOpen: locationSuggestionPanelOpen,
+    clearSuggestions: clearLocationSuggestions,
+  } = useLocationSuggestions(draftLocation);
 
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const pendingAvatarFileRef = useRef<PendingAvatarFile | null>(null);
@@ -292,6 +341,7 @@ export default function CreateGroupScreen() {
       Alert.alert('Error', 'Missing user id. Please sign in again and retry.');
       return;
     }
+    const keywords = addKeywords(draftKeywords, draftKeywordInput);
 
     try {
       let thumbnail = draftThumbnail;
@@ -313,6 +363,7 @@ export default function CreateGroupScreen() {
           requireApprovalToJoin,
           location: draftLocation.trim() || null,
           category: draftCategory.trim() || null,
+          keywords,
           isPublic: draftIsPublic,
           ...(isEnterprise ? { sizeTier: groupSizeInput(draftSize) as GroupUpdate.sizeTier } : {}),
           ...(draftParentInviteCode.trim()
@@ -346,6 +397,7 @@ export default function CreateGroupScreen() {
         requireApprovalToJoin,
         location: draftLocation.trim() || null,
         category: draftCategory.trim() || null,
+        keywords,
         isPublic: draftIsPublic,
         ...(isEnterprise ? { sizeTier: groupSizeInput(draftSize) } : {}),
         ...(draftParentInviteCode.trim()
@@ -450,48 +502,6 @@ export default function CreateGroupScreen() {
                 />
               </Field>
 
-              <Field label="Location">
-                <TextInput
-                  value={draftLocation}
-                  onChangeText={setDraftLocation}
-                  placeholder="Optional city or place"
-                  placeholderTextColor={Colors.textMuted}
-                  style={styles.input}
-                  maxLength={GROUP_LOCATION_MAX}
-                  autoCapitalize="words"
-                />
-              </Field>
-
-              <Field label="Category">
-                <View style={styles.sizeRow}>
-                  {GROUP_CATEGORIES.map((category) => {
-                    const selected = draftCategory.trim().toLowerCase() === category.toLowerCase();
-                    return (
-                      <TouchableOpacity
-                        key={category}
-                        onPress={() => setDraftCategory(selected ? '' : category)}
-                        style={[styles.sizeChip, selected && styles.sizeChipSelected]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                      >
-                        <Text style={[styles.sizeChipText, selected && styles.sizeChipTextSelected]}>
-                          {category}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-                <TextInput
-                  value={draftCategory}
-                  onChangeText={setDraftCategory}
-                  placeholder="Or enter your own category"
-                  placeholderTextColor={Colors.textMuted}
-                  style={[styles.input, { marginTop: 10 }]}
-                  maxLength={GROUP_CATEGORY_MAX}
-                  autoCapitalize="words"
-                />
-              </Field>
-
               <Field label="Description">
                 <View style={styles.descBox}>
                   <TextInput
@@ -510,6 +520,95 @@ export default function CreateGroupScreen() {
                     </Text>
                   </View>
                 </View>
+              </Field>
+
+              <Field label="Location">
+                <View style={styles.locationInputWrap}>
+                  <TextInput
+                    value={draftLocation}
+                    onChangeText={(text) => {
+                      setDraftLocation(text);
+                      setDraftLocationPicked(false);
+                    }}
+                    placeholder="Optional city or place"
+                    placeholderTextColor={Colors.textMuted}
+                    style={[styles.input, draftLocation.length > 0 && styles.locationInputWithClear]}
+                    maxLength={GROUP_LOCATION_MAX}
+                    autoCapitalize="words"
+                  />
+                  {draftLocation.length > 0 ? (
+                    <TouchableOpacity
+                      style={styles.locationClearBtn}
+                      onPress={() => {
+                        setDraftLocation('');
+                        setDraftLocationPicked(false);
+                        clearLocationSuggestions();
+                      }}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityLabel="Clear location"
+                    >
+                      <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                {locationSuggestionPanelOpen ? (
+                  <LocationSuggestionCard
+                    typed={draftLocation}
+                    suggestions={locationSuggestions}
+                    suggesting={locationSuggesting}
+                    suggestionError={locationSuggestionError}
+                    showAsEntered={!draftLocationPicked}
+                    onPickAsEntered={(typed) => {
+                      setDraftLocation(typed);
+                      setDraftLocationPicked(false);
+                      clearLocationSuggestions();
+                    }}
+                    onPickSuggestion={(s) => {
+                      void (async () => {
+                        const resolved = await resolvePlaceSuggestionDetails(s);
+                        setDraftLocation(resolved.label.slice(0, GROUP_LOCATION_MAX));
+                        setDraftLocationPicked(true);
+                        clearLocationSuggestions();
+                      })();
+                    }}
+                  />
+                ) : null}
+              </Field>
+
+              <Field label="Category">
+                <ScrollView
+                  horizontal
+                  nestedScrollEnabled
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.categoryRow}
+                >
+                  {GROUP_CATEGORIES.map((category) => {
+                    const selected = draftCategory.trim().toLowerCase() === category.toLowerCase();
+                    return (
+                      <TouchableOpacity
+                        key={category}
+                        onPress={() => setDraftCategory(selected ? '' : category)}
+                        style={[styles.sizeChip, selected && styles.sizeChipSelected]}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                      >
+                        <Text style={[styles.sizeChipText, selected && styles.sizeChipTextSelected]}>
+                          {category}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+                <TextInput
+                  value={draftCategory}
+                  onChangeText={setDraftCategory}
+                  placeholder="Or enter your own category"
+                  placeholderTextColor={Colors.textMuted}
+                  style={[styles.input, { marginTop: 10 }]}
+                  maxLength={GROUP_CATEGORY_MAX}
+                  autoCapitalize="words"
+                />
               </Field>
 
               {canEditCover && extraPhotos.length > 0 ? (
@@ -625,6 +724,56 @@ export default function CreateGroupScreen() {
                 </Text>
               </Field>
 
+              <Field label="Keywords">
+                {draftKeywords.length > 0 ? (
+                  <View style={styles.keywordChips}>
+                    {draftKeywords.map((keyword) => (
+                      <View key={keyword.toLowerCase()} style={styles.keywordChip}>
+                        <Text style={styles.keywordChipText}>{keyword}</Text>
+                        <TouchableOpacity
+                          onPress={() =>
+                            setDraftKeywords((prev) => prev.filter((item) => item.toLowerCase() !== keyword.toLowerCase()))
+                          }
+                          hitSlop={{ top: 8, bottom: 8, left: 6, right: 8 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove keyword ${keyword}`}
+                        >
+                          <Ionicons name="close" size={14} color={Colors.textSub} />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+                {draftKeywords.length < GROUP_KEYWORD_MAX ? (
+                  <TextInput
+                    value={draftKeywordInput}
+                    onChangeText={(text) => {
+                      if (text.includes(',')) {
+                        setDraftKeywords((prev) => addKeywords(prev, text));
+                        setDraftKeywordInput('');
+                        return;
+                      }
+                      setDraftKeywordInput(text.slice(0, GROUP_KEYWORD_LEN));
+                    }}
+                    onSubmitEditing={() => {
+                      setDraftKeywords((prev) => addKeywords(prev, draftKeywordInput));
+                      setDraftKeywordInput('');
+                    }}
+                    placeholder="Add a keyword"
+                    placeholderTextColor={Colors.textMuted}
+                    style={styles.input}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="done"
+                    blurOnSubmit={false}
+                  />
+                ) : null}
+                <Text style={styles.parentHint}>
+                  Up to {GROUP_KEYWORD_MAX} keywords to help people find this group. {draftKeywords.length}/
+                  {GROUP_KEYWORD_MAX}
+                </Text>
+              </Field>
+
               <Field label="Settings">
                 <View style={styles.settingsCard}>
                   <Toggle
@@ -704,6 +853,21 @@ const styles = createThemedStyles(() => ({
     fontFamily: Fonts.regular,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as object) : null),
   },
+  locationInputWrap: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  locationInputWithClear: {
+    paddingRight: 36,
+  },
+  locationClearBtn: {
+    position: 'absolute',
+    right: 10,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   parentStatus: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -765,6 +929,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
   },
   sizeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 4 },
   sizeChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -776,6 +941,19 @@ const styles = createThemedStyles(() => ({
   sizeChipSelected: { borderColor: Colors.accent, backgroundColor: Colors.accent },
   sizeChipText: { fontSize: 13, fontFamily: Fonts.medium, color: Colors.text },
   sizeChipTextSelected: { color: Colors.accentFg },
+  keywordChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  keywordChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  keywordChipText: { fontSize: 13, fontFamily: Fonts.medium, color: Colors.text },
   settingsCard: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.xl,

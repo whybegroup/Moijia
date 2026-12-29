@@ -19,6 +19,10 @@ export type ThemeColors = {
   maybe: string;
   maybeBg: string;
   maybeBorder: string;
+  announcement: string;
+  announcementBg: string;
+  announcementBorder: string;
+  announcementFg: string;
   notGoing: string;
   notGoingBg: string;
   todayRed: string;
@@ -47,6 +51,10 @@ export const lightColors: ThemeColors = {
   maybe:        '#D97706',
   maybeBg:      '#FFFBEB',
   maybeBorder:  '#FDE68A',
+  announcement: '#1D4ED8',
+  announcementBg: '#EFF6FF',
+  announcementBorder: '#93C5FD',
+  announcementFg: '#1D4ED8',
   notGoing:     '#DC2626',
   notGoingBg:   '#FEF2F2',
   todayRed:     '#EF4444',
@@ -75,6 +83,10 @@ export const darkColors: ThemeColors = {
   maybe:        '#FBBF24',
   maybeBg:      '#422006',
   maybeBorder:  '#854D0E',
+  announcement: '#93C5FD',
+  announcementBg: '#172554',
+  announcementBorder: '#1D4ED8',
+  announcementFg: '#93C5FD',
   notGoing:     '#F87171',
   notGoingBg:   '#450A0A',
   todayRed:     '#F87171',

@@ -105,10 +105,15 @@ export function buildGroupMembersUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pendingOnly?: boolean;
   }
 ): Href {
   const basePath = `/(tabs)/groups/${groupId}/members`;
-  return withFromEventId(basePath, options.fromEventId);
+  const params = new URLSearchParams();
+  if (options.fromEventId) params.set('fromEventId', options.fromEventId);
+  if (options.pendingOnly) params.set('pending', '1');
+  const query = params.toString();
+  return `${basePath}${query ? `?${query}` : ''}` as Href;
 }
 
 /**

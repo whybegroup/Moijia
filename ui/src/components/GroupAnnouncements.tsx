@@ -57,12 +57,14 @@ function AnnouncementEditor({
   groupName,
   thread,
   busy,
+  canEdit,
   run,
   onClose,
 }: {
   groupName: string;
   thread: GroupAnnouncement | null;
   busy: boolean;
+  canEdit: boolean;
   run: Run;
   onClose: () => void;
 }) {
@@ -79,7 +81,7 @@ function AnnouncementEditor({
     if (dirty) confirmDestructive('Discard changes?', 'Discard your changes?', action, 'Discard');
     else action();
   };
-  const close = () => guard(!!draft.trim() || editDirty, onClose);
+  const close = () => (canEdit ? guard(!!draft.trim() || editDirty, onClose) : onClose());
 
   const submit = async () => {
     const body = draft.trim();
@@ -182,27 +184,39 @@ function AnnouncementEditor({
                   );
                 }
                 const meta = [current ? 'Current' : '', metaLabel(entry)].filter(Boolean).join(' · ');
+                const body = (
+                  <View style={styles.content}>
+                    <Text style={current ? styles.body : styles.previousBody}>{entry.body}</Text>
+                    {meta ? <Text style={[styles.meta, current && styles.currentMeta]}>{meta}</Text> : null}
+                  </View>
+                );
                 return (
                   <View key={entry.id} style={[styles.card, current && styles.current, styles.threadCard]}>
-                    <TouchableOpacity
-                      style={styles.threadBody}
-                      onPress={() =>
-                        guard(editDirty, () => {
-                          followEnd.current = false;
-                          setEdit({ entryId: entry.id, original: entry.body.trim(), draft: entry.body });
-                        })
-                      }
-                      activeOpacity={0.65}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Edit text: ${entry.body}`}
-                    >
-                      <View style={styles.content}>
-                        <Text style={current ? styles.body : styles.previousBody}>{entry.body}</Text>
-                        {meta ? <Text style={styles.meta}>{meta}</Text> : null}
-                      </View>
-                      <Ionicons name="pencil-outline" size={15} color={Colors.textMuted} style={styles.trailing} />
-                    </TouchableOpacity>
-                    {thread ? (
+                    {canEdit ? (
+                      <TouchableOpacity
+                        style={styles.threadBody}
+                        onPress={() =>
+                          guard(editDirty, () => {
+                            followEnd.current = false;
+                            setEdit({ entryId: entry.id, original: entry.body.trim(), draft: entry.body });
+                          })
+                        }
+                        activeOpacity={0.65}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit text: ${entry.body}`}
+                      >
+                        {body}
+                        <Ionicons
+                          name="pencil-outline"
+                          size={15}
+                          color={current ? Colors.announcementFg : Colors.textMuted}
+                          style={styles.trailing}
+                        />
+                      </TouchableOpacity>
+                    ) : (
+                      <View style={[styles.threadBody, styles.threadBodyReadOnly]}>{body}</View>
+                    )}
+                    {canEdit && thread ? (
                       <TouchableOpacity
                         onPress={() => deleteEntry(thread, entry)}
                         disabled={busy}
@@ -211,14 +225,14 @@ function AnnouncementEditor({
                         accessibilityRole="button"
                         accessibilityLabel={`Delete text: ${entry.body}`}
                       >
-                        <Ionicons name="close" size={18} color={Colors.textSub} />
+                        <Ionicons name="close" size={18} color={current ? Colors.announcementFg : Colors.textSub} />
                       </TouchableOpacity>
                     ) : null}
                   </View>
                 );
               })}
             </ScrollView>
-            {edit ? null : (
+            {edit || !canEdit ? null : (
               <View style={styles.composer}>
                 <TextInput
                   value={draft}
@@ -307,67 +321,60 @@ export function GroupAnnouncements({
       ) : null}
       {announcements.map((thread) => {
         const current = thread.entries[0];
-        const meta = metaLabel(current);
+        const preview = current.body.replace(/\s+/g, ' ').trim();
         const onLayout = (e: LayoutChangeEvent) => {
           layoutRef.current.threads[thread.id] = e.nativeEvent.layout.y;
           reportLayout();
         };
         const content = (
           <>
-            <Ionicons name="megaphone-outline" size={18} color={Colors.maybe} style={styles.icon} />
-            <View style={styles.content}>
-              <Text style={styles.body} selectable={!canEdit}>
-                {current.body}
-              </Text>
-              {meta ? <Text style={styles.meta}>{meta}</Text> : null}
-            </View>
+            <Ionicons name="megaphone-outline" size={16} color={Colors.announcementFg} style={styles.icon} />
+            <Text style={styles.preview} numberOfLines={1}>
+              {preview}
+            </Text>
           </>
         );
-        if (!canEdit) {
-          return (
-            <View key={thread.id} onLayout={onLayout} style={[styles.card, styles.current]}>
-              {content}
-            </View>
-          );
-        }
         return (
-          <View key={thread.id} onLayout={onLayout} style={[styles.card, styles.current, styles.threadCard]}>
+          <View key={thread.id} onLayout={onLayout} style={[styles.card, styles.current, styles.previewCard, styles.threadCard]}>
             <TouchableOpacity
-              style={styles.threadBody}
+              style={[styles.threadBody, !canEdit && styles.threadBodyReadOnly]}
               onPress={() => setOpen({ id: thread.id })}
               activeOpacity={0.65}
               accessibilityRole="button"
-              accessibilityLabel={`Edit announcement: ${current.body}`}
+              accessibilityLabel={`${canEdit ? 'Edit' : 'View'} announcement: ${current.body}`}
             >
               {content}
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() =>
-                confirmDestructive(
-                  'Delete announcement?',
-                  thread.entries.length > 1
-                    ? 'This announcement and its previous text will be removed for all members.'
-                    : 'This announcement will be removed for all members.',
-                  () =>
-                    void run({ kind: 'delete', id: thread.id }, 'Announcement removed', 'Could not delete announcement')
-                )
-              }
-              disabled={busy}
-              style={styles.deleteBtn}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Delete announcement"
-            >
-              <Ionicons name="close" size={18} color={Colors.textSub} />
-            </TouchableOpacity>
+            {canEdit ? (
+              <TouchableOpacity
+                onPress={() =>
+                  confirmDestructive(
+                    'Delete announcement?',
+                    thread.entries.length > 1
+                      ? 'This announcement and its previous text will be removed for all members.'
+                      : 'This announcement will be removed for all members.',
+                    () =>
+                      void run({ kind: 'delete', id: thread.id }, 'Announcement removed', 'Could not delete announcement')
+                  )
+                }
+                disabled={busy}
+                style={styles.deleteBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Delete announcement"
+              >
+                <Ionicons name="close" size={18} color={Colors.announcementFg} />
+              </TouchableOpacity>
+            ) : null}
           </View>
         );
       })}
-      {canEdit && open && (open.id === null || openThread) ? (
+      {open && (open.id === null || openThread) ? (
         <AnnouncementEditor
           groupName={group.name}
           thread={openThread}
           busy={busy}
+          canEdit={canEdit}
           run={run}
           onClose={() => setOpen(null)}
         />
@@ -399,19 +406,23 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.borderStrong,
     backgroundColor: Colors.surface,
   },
-  current: { backgroundColor: Colors.maybeBg, borderColor: Colors.maybeBorder },
-  threadCard: { paddingHorizontal: 0, paddingVertical: 0 },
-  threadBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', paddingLeft: 14, paddingVertical: 12 },
+  current: { backgroundColor: Colors.announcementBg, borderWidth: 1, borderColor: Colors.announcementBorder },
+  previewCard: { alignItems: 'center', paddingVertical: 10 },
+  threadCard: { paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center' },
+  threadBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingVertical: 10 },
+  threadBodyReadOnly: { paddingRight: 14 },
   addBtn: { alignItems: 'center' },
   addIcon: { marginRight: 8 },
   addText: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.textSub, lineHeight: 20 },
-  icon: { marginRight: 10, marginTop: 1, flexShrink: 0 },
+  icon: { marginRight: 8, flexShrink: 0 },
   content: { flex: 1, minWidth: 0 },
-  body: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.maybe, lineHeight: 20 },
+  preview: { flex: 1, minWidth: 0, fontSize: 14, fontFamily: Fonts.bold, color: Colors.announcementFg, lineHeight: 20 },
+  body: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.announcementFg, lineHeight: 20 },
   previousBody: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textSub, lineHeight: 20 },
   meta: { marginTop: 4, fontSize: 12, fontFamily: Fonts.regular, color: Colors.textMuted },
-  trailing: { marginLeft: 10, marginTop: 2, flexShrink: 0 },
-  deleteBtn: { marginLeft: 10, marginRight: 14, marginTop: 13, flexShrink: 0 },
+  currentMeta: { color: Colors.announcementFg, opacity: 0.8 },
+  trailing: { marginLeft: 10, flexShrink: 0 },
+  deleteBtn: { marginLeft: 8, marginRight: 12, flexShrink: 0, alignSelf: 'center', justifyContent: 'center' },
   modalRoot: { flex: 1, backgroundColor: Colors.bg, overflow: 'hidden' },
   header: {
     flexDirection: 'row',

@@ -31,6 +31,8 @@ export interface Group {
   location?: string | null;
   /** Optional category, either from the suggested list or entered by the group. */
   category?: string | null;
+  /** Up to 10 keywords associated with the group for search. */
+  keywords?: string[];
   /** Public groups can be found and joined without an invite. */
   isPublic?: boolean;
   /** Max bytes this group may store in S3. Default Small = 1 GiB. */
@@ -80,6 +82,8 @@ export interface GroupScoped {
   location?: string | null;
   /** Optional category, either from the suggested list or entered by the group. */
   category?: string | null;
+  /** Up to 10 keywords associated with the group for search. */
+  keywords?: string[];
   /** Public groups can be found and joined without an invite. */
   isPublic?: boolean;
   /** Max bytes this group may store in S3. Default Small = 1 GiB. */
@@ -138,6 +142,8 @@ export interface GroupInput {
   location?: string | null;
   /** Optional category, either from the suggested list or entered by the group. */
   category?: string | null;
+  /** Up to 10 keywords associated with the group for search. */
+  keywords?: string[] | null;
   /** Public groups can be found and joined without an invite. */
   isPublic?: boolean;
   /** Enterprise owners may choose small, medium, or large. Other plans ignore this. */
@@ -166,6 +172,8 @@ export interface GroupUpdate {
   location?: string | null;
   /** Optional category, either from the suggested list or entered by the group. */
   category?: string | null;
+  /** Up to 10 keywords associated with the group for search. */
+  keywords?: string[] | null;
   /** Public groups can be found and joined without an invite. */
   isPublic?: boolean;
   /** Enterprise owners may set small, medium, or large. */
@@ -465,6 +473,7 @@ export type GroupInfoField =
   | 'parent_group'
   | 'location'
   | 'category'
+  | 'keywords'
   | 'visibility';
 
 export interface GroupActivityActor {

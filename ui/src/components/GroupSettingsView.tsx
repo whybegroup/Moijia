@@ -1,18 +1,10 @@
 import { useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Alert,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { View, ActivityIndicator } from 'react-native';
 import { type Href } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
-import { Colors, Fonts, Radius } from '../constants/theme';
-import { Toggle } from './ui';
+import { Colors } from '../constants/theme';
 import { KeyboardSafeScrollView } from './KeyboardSafeScrollView';
-import { useGroup, useUpdateGroup } from '../hooks/api';
+import { useGroup } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { GroupDisplayNameSetting } from './GroupDisplayNameSetting';
@@ -29,7 +21,6 @@ export function GroupSettingsView({ groupId }: GroupSettingsViewProps) {
   const { userId: currentUserId } = useCurrentUserContext();
 
   const { data: group, isError, error: groupError, refetch: refetchGroup } = useGroup(groupId, currentUserId ?? '');
-  const updateGroup = useUpdateGroup(groupId, currentUserId ?? '');
   const { refreshControl } = usePullToRefresh(refetchGroup);
 
   useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, '/(tabs)/groups');
@@ -48,8 +39,6 @@ export function GroupSettingsView({ groupId }: GroupSettingsViewProps) {
     );
   }
 
-  const isOwner = (group.ownerId ?? '') === currentUserId;
-  const isAdmin = group.membershipStatus === 'admin';
   const canOpen =
     !!currentUserId &&
     (group.membershipStatus === 'member' || group.membershipStatus === 'admin');
@@ -62,30 +51,6 @@ export function GroupSettingsView({ groupId }: GroupSettingsViewProps) {
     <View style={styles.page}>
       <KeyboardSafeScrollView style={styles.scroll} refreshControl={refreshControl}>
         <View style={styles.content}>
-          {isAdmin || isOwner ? (
-            <>
-              <Text style={styles.sectionLabel}>Group Privacy</Text>
-              <View style={[styles.card, { marginBottom: 16 }]}>
-                <Toggle
-                  value={group.requireApprovalToJoin}
-                  style={{ borderBottomWidth: 0, paddingHorizontal: 16 }}
-                  onChange={async (v) => {
-                    if (updateGroup.isPending) return;
-                    try {
-                      await updateGroup.mutateAsync({
-                        requireApprovalToJoin: v,
-                        updatedBy: currentUserId ?? '',
-                      });
-                    } catch {
-                      if (Platform.OS === 'web') window.alert('Failed to update join approval setting');
-                      else Alert.alert('Error', 'Failed to update join approval setting');
-                    }
-                  }}
-                  label="Require approval to join?"
-                />
-              </View>
-            </>
-          ) : null}
           {group.memberDisplayNames ? (
             <GroupDisplayNameSetting
               groupId={groupId}
@@ -109,13 +74,4 @@ const styles = createThemedStyles(() => ({
   loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
-  sectionLabel: {
-    fontSize: 11,
-    fontFamily: Fonts.semiBold,
-    color: Colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 10,
-  },
-  card: { backgroundColor: Colors.surface, borderRadius: Radius['2xl'], overflow: 'hidden' },
 }));

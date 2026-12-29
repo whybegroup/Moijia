@@ -29,6 +29,7 @@ const FIELD_LABELS: Record<string, string> = {
   join_approval: 'join approval setting',
   location: 'location',
   category: 'category',
+  keywords: 'keywords',
   visibility: 'visibility',
   size: 'size',
   parent_group: 'parent group',
@@ -58,6 +59,7 @@ const FIELD_ICONS: Record<string, IconName> = {
   join_approval: 'lock-closed-outline',
   location: 'location-outline',
   category: 'pricetag-outline',
+  keywords: 'search-outline',
   visibility: 'eye-outline',
   parent_group: 'git-network-outline',
 };
