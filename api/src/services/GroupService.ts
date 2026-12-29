@@ -691,13 +691,30 @@ export class GroupService {
 
     // Update group data
     if (Object.keys(groupData).length > 0 || updatedBy) {
-      await prisma.group.update({
-        where: { id },
-        data: {
-          ...groupData,
-          updatedBy,
-        },
-      });
+      const becomingPrivate = !!before?.isPublic && groupData.isPublic === false;
+      if (becomingPrivate) {
+        await prisma.$transaction([
+          prisma.group.update({
+            where: { id },
+            data: {
+              ...groupData,
+              updatedBy,
+            },
+          }),
+          prisma.event.updateMany({
+            where: { groupId: id },
+            data: { isPublic: false },
+          }),
+        ]);
+      } else {
+        await prisma.group.update({
+          where: { id },
+          data: {
+            ...groupData,
+            updatedBy,
+          },
+        });
+      }
     }
 
     if (before) {

@@ -288,6 +288,27 @@ export class EventService {
     }
   }
 
+  /**
+   * Private groups can only have private events.
+   * Public groups default to public events when `requested` is omitted.
+   */
+  private async resolveEventIsPublic(groupId: string, requested?: boolean): Promise<boolean> {
+    const group = await prisma.group.findUnique({
+      where: { id: groupId },
+      select: { isPublic: true },
+    });
+    if (!group) {
+      throw Object.assign(new Error('Group not found'), { status: 404 });
+    }
+    if (!group.isPublic) {
+      if (requested === true) {
+        throw Object.assign(new Error('Private groups can only have private events'), { status: 400 });
+      }
+      return false;
+    }
+    return requested === undefined ? true : !!requested;
+  }
+
   /** Active group member may collaborate on time suggestions. */
   private async assertActiveMemberForEventEventRow(
     event: { groupId: string },
@@ -580,6 +601,7 @@ export class EventService {
     const anchorRsvpDeadline = normalizeRsvpDeadlineFromClient(rsvpDeadlineIn);
 
     await this.assertCanCreateEvent(eventData.groupId, createdBy);
+    const isPublic = await this.resolveEventIsPublic(eventData.groupId, eventData.isPublic);
     const recurrenceRule = normalizeRecurrenceRule(rrIn ?? null);
 
     const start = utcInstantFromClient(String(eventData.start));
@@ -617,6 +639,7 @@ export class EventService {
       maxAttendees: eventData.maxAttendees ?? null,
       enableWaitlist: eventData.enableWaitlist ?? false,
       allowMaybe: eventData.allowMaybe ?? true,
+      isPublic,
       isAllDay: eventData.isAllDay ?? false,
     };
 
@@ -760,6 +783,22 @@ export class EventService {
       !scalarFieldUpdates &&
       rsvpDeadline === undefined;
     await this.assertCanUpdateEvent(existing, updatedBy, { mediaOnly });
+
+    const group = await prisma.group.findUnique({
+      where: { id: existing.groupId },
+      select: { isPublic: true },
+    });
+    if (!group) {
+      throw Object.assign(new Error('Group not found'), { status: 404 });
+    }
+    if (!group.isPublic) {
+      if (eventData.isPublic === true) {
+        throw Object.assign(new Error('Private groups can only have private events'), { status: 400 });
+      }
+      eventData.isPublic = false;
+    } else if (eventData.isPublic !== undefined) {
+      eventData.isPublic = !!eventData.isPublic;
+    }
 
     const seriesId = existing.recurrenceSeriesId;
     const scope = resolveSeriesUpdateScope(seriesId, seriesUpdateScope);
@@ -993,6 +1032,7 @@ export class EventService {
       if (eventData.maxAttendees !== undefined) seriesPatch.maxAttendees = eventData.maxAttendees;
       if (eventData.enableWaitlist !== undefined) seriesPatch.enableWaitlist = eventData.enableWaitlist;
       if (eventData.allowMaybe !== undefined) seriesPatch.allowMaybe = eventData.allowMaybe;
+      if (eventData.isPublic !== undefined) seriesPatch.isPublic = eventData.isPublic;
       if (eventData.isAllDay !== undefined) seriesPatch.isAllDay = eventData.isAllDay;
       if (Object.keys(seriesPatch).length > 1) {
         const canPatchThisAndFollowing = scope !== 'this_and_following' || !!subsetIdsThisAndFollowing?.length;
@@ -1018,6 +1058,7 @@ export class EventService {
         'maxAttendees',
         'enableWaitlist',
         'allowMaybe',
+        'isPublic',
         'isAllDay',
         'rsvpDeadline',
       ] as const) {
@@ -2307,6 +2348,7 @@ export class EventService {
       maxAttendees: event.maxAttendees,
       enableWaitlist: event.enableWaitlist,
       allowMaybe: event.allowMaybe,
+      isPublic: !!event.isPublic,
       rsvpDeadline: event.rsvpDeadline ?? null,
       recurrenceRule: event.recurrenceRule ?? null,
       recurrenceSeriesId: event.recurrenceSeriesId ?? null,

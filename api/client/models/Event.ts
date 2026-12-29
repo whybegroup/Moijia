@@ -85,6 +85,11 @@ export type Event = {
      */
     allowMaybe: boolean;
     /**
+     * Public events can be listed outside the group.
+     * Private groups may only have private events.
+     */
+    isPublic: boolean;
+    /**
      * When set, RSVPs cannot be created or updated after this instant (server time).
      * Null means no RSVP deadline.
      */

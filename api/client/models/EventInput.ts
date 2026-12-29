@@ -32,6 +32,11 @@ export type EventInput = {
     enableWaitlist?: boolean;
     allowMaybe?: boolean;
     /**
+     * Defaults to the group's visibility: public groups create public events,
+     * private groups create private events. Private groups reject `true`.
+     */
+    isPublic?: boolean;
+    /**
      * ISO instant; omit for no deadline on create.
      */
     rsvpDeadline?: string | null;

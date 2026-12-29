@@ -104,6 +104,7 @@ function serializeCreateFormBaseline(
     maxAttendees: string;
     allowMaybe: boolean;
     enableWaitlist: boolean;
+    isPublic: boolean;
     coverPhotoDrafts: CoverPhotoDraft[];
     recurrence: RecurrenceFormState;
   }
@@ -128,6 +129,7 @@ function serializeCreateFormBaseline(
     maxAttendees: f.maxAttendees,
     allowMaybe: f.allowMaybe,
     enableWaitlist: f.enableWaitlist,
+    isPublic: f.isPublic,
     coverKey,
     recurrence: f.recurrence,
   });
@@ -261,6 +263,7 @@ export default function CreateEventScreen() {
       maxAttendees: '',
       allowMaybe: false,
       enableWaitlist: false,
+      isPublic: false,
       coverPhotoDrafts: [] as CoverPhotoDraft[],
       pendingFiles: [] as PendingEventFile[],
       recurrence: defaultRecurrenceFormState() as RecurrenceFormState,
@@ -359,6 +362,7 @@ export default function CreateEventScreen() {
           : '',
       allowMaybe: !!editingEvent.allowMaybe,
       enableWaitlist: !!editingEvent.enableWaitlist,
+      isPublic: !!editingEvent.isPublic,
       coverPhotoDrafts: (editingEvent.coverPhotos ?? []).map((url) => ({
         kind: 'remote' as const,
         url,
@@ -372,6 +376,25 @@ export default function CreateEventScreen() {
   }, [editingEvent, isEditing]);
 
   const set = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+  const groupAllowsPublicEvents = !!selectedGroup?.isPublic;
+  const createVisibilityGroupIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (isEditing || !selectedGroup) return;
+    if (createVisibilityGroupIdRef.current === selectedGroup.id) {
+      if (!selectedGroup.isPublic && form.isPublic) {
+        setForm((p) => ({ ...p, isPublic: false }));
+      }
+      return;
+    }
+    createVisibilityGroupIdRef.current = selectedGroup.id;
+    setForm((p) => ({ ...p, isPublic: !!selectedGroup.isPublic }));
+  }, [isEditing, selectedGroup, form.isPublic]);
+
+  useEffect(() => {
+    if (!isEditing || !selectedGroup || selectedGroup.isPublic) return;
+    if (form.isPublic) setForm((p) => ({ ...p, isPublic: false }));
+  }, [isEditing, selectedGroup, form.isPublic]);
 
   const {
     suggestions: locationSuggestions,
@@ -697,6 +720,7 @@ export default function CreateEventScreen() {
           maxAttendees,
           enableWaitlist: hasMaxCap ? form.enableWaitlist : false,
           allowMaybe: form.allowMaybe,
+          isPublic: groupAllowsPublicEvents ? form.isPublic : false,
           updatedBy: currentUserId,
           viewerTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           ...(inSeries && seriesScope ? { seriesUpdateScope: seriesScope } : {}),
@@ -738,6 +762,7 @@ export default function CreateEventScreen() {
         maxAttendees: form.maxAttendees.trim() ? parseInt(form.maxAttendees, 10) : undefined,
         enableWaitlist: form.maxAttendees.trim() ? form.enableWaitlist : undefined,
         allowMaybe: form.allowMaybe,
+        isPublic: groupAllowsPublicEvents ? form.isPublic : false,
         ...(recurrenceRule
           ? { recurrenceRule, viewerTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }
           : {}),
@@ -1146,14 +1171,19 @@ export default function CreateEventScreen() {
         ? !!form.groupId || eventEligibleGroups.length === 0
         : false;
   const editHydrated = !isEditing || hydratedEditRef.current;
+  const visibilityHydrated = !selectedGroup
+    ? eventEligibleGroups.length === 0
+    : isEditing
+      ? hydratedEditRef.current && (!!selectedGroup.isPublic || !form.isPublic)
+      : createVisibilityGroupIdRef.current === selectedGroup.id;
 
   useLayoutEffect(() => {
     if (createFormBaselineSerialized != null) return;
-    if (!calendarPresetHydrated || !groupSelectHydrated || !editHydrated) return;
+    if (!calendarPresetHydrated || !groupSelectHydrated || !editHydrated || !visibilityHydrated) return;
     setCreateFormBaselineSerialized(
       serializeCreateFormBaseline(form)
     );
-  }, [createFormBaselineSerialized, calendarPresetHydrated, groupSelectHydrated, editHydrated, form]);
+  }, [createFormBaselineSerialized, calendarPresetHydrated, groupSelectHydrated, editHydrated, visibilityHydrated, form]);
 
   const dismiss = useCallback(() => {
     if (router.canGoBack()) {
@@ -1757,11 +1787,20 @@ export default function CreateEventScreen() {
 
         <Field label="Settings">
           <View style={styles.settingsCard}>
+            <Toggle
+              value={groupAllowsPublicEvents ? form.isPublic : false}
+              onChange={(v) => set('isPublic', v)}
+              label="Public event"
+              disabled={!groupAllowsPublicEvents}
+            />
             <Toggle value={form.allowMaybe} onChange={v => set('allowMaybe', v)} label="Allow 'Maybe' responses" />
             {form.maxAttendees.trim() ? (
               <Toggle value={form.enableWaitlist} onChange={v => set('enableWaitlist', v)} label="Enable waitlist" />
             ) : null}
           </View>
+          {!groupAllowsPublicEvents ? (
+            <Text style={styles.visibilityHint}>Private groups can only have private events.</Text>
+          ) : null}
         </Field>
 
         <TouchableOpacity
@@ -2124,6 +2163,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
   },
   settingsCard:  { backgroundColor: Colors.surface, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 16 },
+  visibilityHint: { marginTop: 6, fontSize: 12, fontFamily: Fonts.regular, color: Colors.textMuted },
   descBox:       { backgroundColor: Colors.surface, borderRadius: Radius.xl, borderWidth: 1.5, borderColor: Colors.border, overflow: 'hidden' },
   descInput:     {
     padding: 12,

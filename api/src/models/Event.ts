@@ -44,6 +44,11 @@ export interface Event {
   /** Whether 'maybe' RSVPs are allowed */
   allowMaybe: boolean;
   /**
+   * Public events can be listed outside the group.
+   * Private groups may only have private events.
+   */
+  isPublic: boolean;
+  /**
    * When set, RSVPs cannot be created or updated after this instant (server time).
    * Null means no RSVP deadline.
    */
@@ -190,6 +195,11 @@ export interface EventInput {
   maxAttendees?: number;
   enableWaitlist?: boolean;
   allowMaybe?: boolean;
+  /**
+   * Defaults to the group's visibility: public groups create public events,
+   * private groups create private events. Private groups reject `true`.
+   */
+  isPublic?: boolean;
   /** ISO instant; omit for no deadline on create. */
   rsvpDeadline?: string | null;
   recurrenceRule?: string | null;
@@ -222,6 +232,10 @@ export interface EventUpdate {
   maxAttendees?: number | null;
   enableWaitlist?: boolean;
   allowMaybe?: boolean;
+  /**
+   * Omit to leave unchanged. Private groups reject `true` and keep events private.
+   */
+  isPublic?: boolean;
   /** ISO instant, or null to clear the deadline. Omit to leave unchanged. */
   rsvpDeadline?: string | null;
   updatedBy: string;

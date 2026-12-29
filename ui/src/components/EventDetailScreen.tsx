@@ -2815,6 +2815,13 @@ export function EventDetailScreen({
                   {(displayEv.maxAttendees || 0) > 0 && displayEv.enableWaitlist && ' · Waitlist enabled'}
                 </InfoRow>
               ) : null}
+              <InfoRow
+                ionicon={
+                  (displayEv.isPublic ?? !!group.isPublic) ? 'globe-outline' : 'lock-closed-outline'
+                }
+              >
+                {(displayEv.isPublic ?? !!group.isPublic) ? 'Public event' : 'Private event'}
+              </InfoRow>
               <InfoRow ionicon="person-outline">Created by {getUserSafe(ev.createdBy).displayName}</InfoRow>
               <InfoRow ionicon="time-outline">
                 Created at {formatCreatedAtLabel(ev.createdAt)}

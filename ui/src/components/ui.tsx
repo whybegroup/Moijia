@@ -150,12 +150,19 @@ export function Btn({ label, onPress, variant = 'primary', disabled, full, small
 }
 
 // ── Toggle ────────────────────────────────────────────────────────────────────
-export function Toggle({ value, onChange, label, style, small }: { value: boolean; onChange: (v: boolean) => void; label: string; style?: StyleProp<ViewStyle>; small?: boolean }) {
+export function Toggle({ value, onChange, label, style, small, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; style?: StyleProp<ViewStyle>; small?: boolean; disabled?: boolean }) {
   const { scheme } = useTheme();
   const onTrackColor = scheme === 'dark' ? Colors.going : Colors.accent;
   return (
-    <TouchableOpacity onPress={() => onChange(!value)} style={[styles.toggleRow, small && styles.toggleSmall, !small && styles.toggleFullWidth, style]} activeOpacity={0.8}>
-      <Text style={[styles.toggleLabel, small && styles.toggleLabelSmall]}>{label}</Text>
+    <TouchableOpacity
+      onPress={() => {
+        if (!disabled) onChange(!value);
+      }}
+      disabled={disabled}
+      style={[styles.toggleRow, small && styles.toggleSmall, !small && styles.toggleFullWidth, disabled && styles.toggleDisabled, style]}
+      activeOpacity={disabled ? 1 : 0.8}
+    >
+      <Text style={[styles.toggleLabel, small && styles.toggleLabelSmall, disabled && styles.toggleLabelDisabled]}>{label}</Text>
       <View style={[styles.toggleTrack, small && styles.toggleTrackSmall, { backgroundColor: value ? onTrackColor : Colors.border }]}>
         <View style={[styles.toggleThumb, small && styles.toggleThumbSmall, { left: value ? (small ? 16 : 22) : 2 }]} />
       </View>
@@ -415,6 +422,8 @@ const styles = createThemedStyles(() => ({
   toggleFullWidth: { width: '100%', alignSelf: 'stretch' },
   toggleLabel: { fontSize: 14, color: Colors.text, fontFamily: Fonts.regular, flex: 1 },
   toggleLabelSmall: { fontSize: 12, flex: 0 },
+  toggleDisabled: { opacity: 0.55 },
+  toggleLabelDisabled: { color: Colors.textMuted },
   toggleTrack: { width: 44, height: 24, borderRadius: 12, position: 'relative', flexShrink: 0 },
   toggleTrackSmall: { width: 34, height: 20, borderRadius: 10 },
   toggleThumb: {

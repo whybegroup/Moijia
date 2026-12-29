@@ -371,6 +371,8 @@ model Event {
   maxAttendees   Int?
   enableWaitlist Boolean?  @default(false)
   allowMaybe     Boolean   @default(true)
+  /// Public events can be listed outside the group. Private groups may only have private events.
+  isPublic       Boolean   @default(false)
   /// When set, new/changed RSVPs are rejected after this instant (UTC). Null = no deadline.
   rsvpDeadline   DateTime?
   /// iCalendar RRULE line (same on every row in a series). Null on one-off events.

@@ -35,6 +35,10 @@ export type EventUpdate = {
     enableWaitlist?: boolean;
     allowMaybe?: boolean;
     /**
+     * Omit to leave unchanged. Private groups reject `true` and keep events private.
+     */
+    isPublic?: boolean;
+    /**
      * ISO instant, or null to clear the deadline. Omit to leave unchanged.
      */
     rsvpDeadline?: string | null;
