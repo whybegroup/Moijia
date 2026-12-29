@@ -62,6 +62,10 @@ export type GroupScoped = {
      * Present when admin only
      */
     pendingMemberIds?: Array<string>;
+    /**
+     * Note from an admin on the viewer's own pending request.
+     */
+    requestNote?: string;
     createdBy?: string;
     updatedBy?: string;
     createdAt?: string;

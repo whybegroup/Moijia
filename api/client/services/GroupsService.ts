@@ -23,10 +23,12 @@ import type { GroupStorageFileDeleteInput } from '../models/GroupStorageFileDele
 import type { GroupStorageFileList } from '../models/GroupStorageFileList';
 import type { GroupUpdate } from '../models/GroupUpdate';
 import type { MembershipRequestAction } from '../models/MembershipRequestAction';
+import type { MembershipRequestNoteInput } from '../models/MembershipRequestNoteInput';
 import type { NotifPrefs } from '../models/NotifPrefs';
 import type { ParentGroupDecisionInput } from '../models/ParentGroupDecisionInput';
 import type { ParentGroupInviteInput } from '../models/ParentGroupInviteInput';
 import type { Partial_NotifPrefs_ } from '../models/Partial_NotifPrefs_';
+import type { PendingMembershipRequest } from '../models/PendingMembershipRequest';
 import type { Record_string_string_ } from '../models/Record_string_string_';
 import type { User } from '../models/User';
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -712,6 +714,7 @@ export class GroupsService {
     public static leaveGroup(
         id: string,
         requestBody: {
+            silent?: boolean;
             userId: string;
         },
     ): CancelablePromise<{
@@ -732,13 +735,13 @@ export class GroupsService {
      * Get pending membership requests
      * @param id
      * @param userId
-     * @returns User Ok
+     * @returns PendingMembershipRequest Ok
      * @throws ApiError
      */
     public static getPendingRequests(
         id: string,
         userId: string,
-    ): CancelablePromise<Array<User>> {
+    ): CancelablePromise<Array<PendingMembershipRequest>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/groups/{id}/requests/pending',
@@ -748,6 +751,32 @@ export class GroupsService {
             query: {
                 'userId': userId,
             },
+        });
+    }
+    /**
+     * Leave a note for a user with a pending join request. Requires admin.
+     * @param id
+     * @param userId
+     * @param requestBody
+     * @returns void
+     * @throws ApiError
+     */
+    public static setMembershipRequestNote(
+        id: string,
+        userId: string,
+        requestBody: MembershipRequestNoteInput,
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/groups/{id}/requests/note',
+            path: {
+                'id': id,
+            },
+            query: {
+                'userId': userId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
         });
     }
     /**

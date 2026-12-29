@@ -269,6 +269,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     '/(tabs)/groups'
   );
   const [showLeave,   setShowLeave]   = useState(false);
+  const [leaveSilently, setLeaveSilently] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const [inviteSheetOpen, setInviteSheetOpen] = useState(false);
@@ -372,7 +373,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const leaveGroup = async () => {
     if (!currentUserId) return;
     try {
-      await leaveGroupMutation.mutateAsync({ groupId, userId: currentUserId });
+      await leaveGroupMutation.mutateAsync({ groupId, userId: currentUserId, silent: leaveSilently && !isPending });
       dismiss();
     } catch (e: any) {
       const msg = e?.body?.error ?? e?.response?.data?.error ?? e?.message ?? 'Failed to leave group';
@@ -494,7 +495,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
             icon: 'log-out-outline',
             accessibilityLabel: 'Leave group',
             danger: true,
-            onPress: () => setShowLeave(true),
+            onPress: () => { setLeaveSilently(false); setShowLeave(true); },
           }
     );
   }
@@ -902,14 +903,20 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
               <Text style={{ fontSize: 14, color: Colors.textSub, textAlign: 'center', marginBottom: 16 }}>
                 Your request to join {group.name} is pending approval. You'll see events and members once an admin approves.
               </Text>
-              <TouchableOpacity onPress={() => setShowLeave(true)}>
+              {group.requestNote ? (
+                <View style={styles.requestNote}>
+                  <Text style={styles.requestNoteLabel}>Note from an admin</Text>
+                  <Text style={styles.requestNoteText} selectable>{group.requestNote}</Text>
+                </View>
+              ) : null}
+              <TouchableOpacity onPress={() => { setLeaveSilently(false); setShowLeave(true); }}>
                 <Text style={{ fontSize: 14, color: Colors.textSub, textDecorationLine: 'underline' }}>Cancel request</Text>
               </TouchableOpacity>
             </View>
             <View style={{ height: 16 }} />
             <Text style={styles.sectionLabel}>LEAVE</Text>
             <View style={[styles.card, styles.cardDanger]}>
-              <TouchableOpacity onPress={() => setShowLeave(true)} style={styles.memberRow} activeOpacity={0.8}>
+              <TouchableOpacity onPress={() => { setLeaveSilently(false); setShowLeave(true); }} style={styles.memberRow} activeOpacity={0.8}>
                 <Ionicons name="log-out-outline" size={22} color={Colors.textSub} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.leaveTitle}>Cancel Request</Text>
@@ -1068,6 +1075,26 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                   : "You'll need an invite to rejoin."
                 }
               </Text>
+              {!isPending ? (
+                <TouchableOpacity
+                  style={styles.leaveSilentRow}
+                  onPress={() => setLeaveSilently((v) => !v)}
+                  activeOpacity={0.7}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: leaveSilently }}
+                  aria-checked={leaveSilently}
+                >
+                  <Ionicons
+                    name={leaveSilently ? 'checkbox' : 'square-outline'}
+                    size={22}
+                    color={leaveSilently ? Colors.text : Colors.textSub}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.leaveSilentLabel}>Leave silently</Text>
+                    <Text style={styles.leaveSilentHint}>This won't show up in Group Activity.</Text>
+                  </View>
+                </TouchableOpacity>
+              ) : null}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <TouchableOpacity onPress={() => setShowLeave(false)} style={[styles.confirmBtn, { borderColor: Colors.border, backgroundColor: Colors.surface }]}>
                   <Text style={{ fontFamily: Fonts.semiBold, color: Colors.text }}>Cancel</Text>
@@ -1291,6 +1318,12 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.borderStrong,
     overflow: 'hidden',
   },
+  requestNote:      { alignSelf: 'stretch', backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: 12, marginBottom: 16, gap: 4 },
+  requestNoteLabel: { fontSize: 12, fontFamily: Fonts.semiBold, color: Colors.textSub },
+  requestNoteText:  { fontSize: 14, lineHeight: 20, fontFamily: Fonts.regular, color: Colors.text },
+  leaveSilentRow:   { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 18 },
+  leaveSilentLabel: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.text },
+  leaveSilentHint:  { fontSize: 12, fontFamily: Fonts.regular, color: Colors.textSub, marginTop: 2 },
   cardPendingNotice:{ backgroundColor: Colors.maybeBg, borderWidth: StyleSheet.hairlineWidth, borderColor: Colors.maybeBorder },
   cardDanger:       { borderWidth: StyleSheet.hairlineWidth, borderColor: '#FECACA' },
   planSection:      { marginHorizontal: 20, marginTop: 12 },

@@ -52,6 +52,7 @@ export function notifTypeToPrefKey(type: string | undefined): NotifPrefsKey | nu
       return 'onTime';
     case 'group_approval':
     case 'group_join_request':
+    case 'group_request_note':
       return 'groupMembership';
     case 'location_changed':
       return 'onLocation';

@@ -18,6 +18,7 @@ const TYPE_TO_ICON: Record<string, IonName> = {
   mention: 'at-outline',
   group_approval: 'person-add-outline',
   group_join_request: 'person-add-outline',
+  group_request_note: 'chatbubble-ellipses-outline',
   parent_group_request: 'git-network-outline',
   parent_group_accepted: 'git-network-outline',
   group_membership: 'people-outline',

@@ -279,12 +279,21 @@ export function usePendingRequests(id: string, userId: string, opts?: { enabled?
   });
 }
 
+export function useSetMembershipRequestNote(groupId: string, userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { userId: string; note: string }) =>
+      GroupsService.setMembershipRequestNote(groupId, userId, input),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.groups.pendingRequests(groupId) }),
+  });
+}
+
 export function useLeaveGroup(options?: { onError?: (err: unknown) => void }) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ groupId, userId }: { groupId: string; userId: string }) =>
-      GroupsService.leaveGroup(groupId, { userId }),
+    mutationFn: ({ groupId, userId, silent }: { groupId: string; userId: string; silent?: boolean }) =>
+      GroupsService.leaveGroup(groupId, { userId, ...(silent ? { silent } : {}) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
     },

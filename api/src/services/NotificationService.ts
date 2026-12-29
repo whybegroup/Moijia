@@ -238,7 +238,8 @@ export class NotificationService {
           },
           select: { status: true, notifPrefsJson: true },
         });
-        if (!member || member.status !== 'active') return false;
+        const pendingAllowed = notificationType === 'group_request_note' && member?.status === 'pending';
+        if (!member || (member.status !== 'active' && !pendingAllowed)) return false;
 
         const groupPrefs = parseNotifPrefsJson(member.notifPrefsJson);
         if (!groupPrefs[key]) return false;

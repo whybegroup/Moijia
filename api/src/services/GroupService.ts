@@ -19,6 +19,8 @@ import {
   GroupPostReactionInput,
   GroupPostReactionEntry,
   User,
+  PendingMembershipRequest,
+  MembershipRequestNoteInput,
   NotifPrefs,
   NotifPrefsPartial,
   GroupStorageBreakdown,
@@ -370,6 +372,7 @@ export class GroupService {
       }
     } else if (membershipStatus === 'pending') {
       base.createdBy = group.createdBy;
+      if (myMembership.requestNote) base.requestNote = myMembership.requestNote;
     }
 
     return base;
@@ -1691,7 +1694,7 @@ export class GroupService {
   /**
    * Get pending membership requests for a group
    */
-  public async getPendingRequests(groupId: string): Promise<User[]> {
+  public async getPendingRequests(groupId: string): Promise<PendingMembershipRequest[]> {
     const pendingMembers = await prisma.groupMember.findMany({
       where: {
         groupId,
@@ -1702,7 +1705,41 @@ export class GroupService {
       },
     });
 
-    return pendingMembers.map((m) => this.mapPublicUser(m.user));
+    return pendingMembers.map((m) => ({
+      ...this.mapPublicUser(m.user),
+      ...(m.requestNote ? { requestNote: m.requestNote } : {}),
+    }));
+  }
+
+  /** Set or clear the note shown to a user with a pending join request. */
+  public async setMembershipRequestNote(
+    groupId: string,
+    performedBy: string,
+    input: MembershipRequestNoteInput
+  ): Promise<void> {
+    const member = await prisma.groupMember.findUnique({
+      where: { groupId_userId: { groupId, userId: input.userId } },
+      select: { id: true, status: true, requestNote: true, group: { select: { name: true } } },
+    });
+    if (!member || member.status !== 'pending') throw httpError(404, 'Pending request not found');
+    const note = input.note.trim() || null;
+    if (note && note.length > 500) throw httpError(400, 'Note is too long');
+    if (note === member.requestNote) return;
+    const { count } = await prisma.groupMember.updateMany({
+      where: { id: member.id, status: 'pending' },
+      data: { requestNote: note },
+    });
+    if (count === 0) throw httpError(404, 'Pending request not found');
+    if (!note) return;
+    const who = await this.actorDisplayName(performedBy);
+    await notificationService
+      .createForUser(
+        input.userId,
+        `Note about your request to join ${member.group.name}`,
+        `${who}: ${note}`,
+        { type: 'group_request_note', icon: '💬', groupId, dest: 'group' }
+      )
+      .catch((err) => console.error('Failed to create request note notification:', err));
   }
 
   private mapPublicUser(row: {
@@ -1952,7 +1989,7 @@ export class GroupService {
    * Leave a group (remove current user from members).
    * Owner cannot leave; they must soft-delete or hard-delete instead.
    */
-  public async leaveGroup(groupId: string, userId: string): Promise<void> {
+  public async leaveGroup(groupId: string, userId: string, silent = false): Promise<void> {
     const member = await prisma.groupMember.findUnique({
       where: { groupId_userId: { groupId, userId } },
       select: { role: true, status: true },
@@ -1995,7 +2032,7 @@ export class GroupService {
         },
       }),
     ]);
-    if (member?.status === 'active') await recordMembershipChange(groupId, userId, 'member_left');
+    if (member?.status === 'active' && !silent) await recordMembershipChange(groupId, userId, 'member_left');
     
     // Promote waitlisted users for events where this user was "going"
     const { EventService } = await import('./EventService');
@@ -2029,6 +2066,7 @@ export class GroupService {
         },
         data: {
           status: 'active',
+          requestNote: null,
         },
       });
 

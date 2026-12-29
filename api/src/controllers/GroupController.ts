@@ -20,6 +20,8 @@ import {
   GroupAnnouncement,
   GroupAnnouncementInput,
   User,
+  PendingMembershipRequest,
+  MembershipRequestNoteInput,
   MembershipRequestAction,
   GroupPost,
   GroupPostCreateInput,
@@ -574,14 +576,14 @@ export class GroupController extends Controller {
   @SuccessResponse('200', 'OK')
   public async leaveGroup(
     @Path() id: string,
-    @Body() body: { userId: string }
+    @Body() body: { userId: string; /** Skip recording this in group activity. */ silent?: boolean }
   ): Promise<{ success: boolean }> {
     if (!body?.userId) {
       this.setStatus(400);
       throw new Error('userId is required');
     }
     try {
-      await this.groupService.leaveGroup(id, body.userId);
+      await this.groupService.leaveGroup(id, body.userId, body.silent === true);
       this.setStatus(200);
       return { success: true };
     } catch (e: any) {
@@ -601,7 +603,7 @@ export class GroupController extends Controller {
   public async getPendingRequests(
     @Path() id: string,
     @QueryParam() userId: string
-  ): Promise<User[]> {
+  ): Promise<PendingMembershipRequest[]> {
     if (!userId) {
       this.setStatus(400);
       throw new Error('userId is required');
@@ -615,6 +617,22 @@ export class GroupController extends Controller {
       throw new Error('Must be admin to view pending requests');
     }
     return this.groupService.getPendingRequests(id);
+  }
+
+  /**
+   * Leave a note for a user with a pending join request. Requires admin.
+   */
+  @Post('{id}/requests/note')
+  public async setMembershipRequestNote(
+    @Path() id: string,
+    @QueryParam() userId: string,
+    @Body() body: MembershipRequestNoteInput
+  ): Promise<void> {
+    if (!userId) throw httpError(400, 'userId is required');
+    const group = await this.groupService.getByIdForUser(id, userId);
+    if (!group) throw httpError(404, 'Group not found');
+    if (group.membershipStatus !== 'admin') throw httpError(403, 'Must be admin to handle membership requests');
+    await this.groupService.setMembershipRequestNote(id, userId, body);
   }
 
   /**

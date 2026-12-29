@@ -25,6 +25,7 @@ import {
   useGroupMembers,
   usePendingRequests,
   useHandleMembershipRequest,
+  useSetMembershipRequestNote,
   useRemoveMember,
   useSetMemberRole,
   useSetOwner,
@@ -32,6 +33,7 @@ import {
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { UserAvatar } from './UserAvatar';
+import { PendingRequestRow } from './PendingRequestRow';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
@@ -67,6 +69,7 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
     refetchPendingRequests,
   ]);
   const handleMembershipRequest = useHandleMembershipRequest(groupId, currentUserId ?? '');
+  const setRequestNote = useSetMembershipRequestNote(groupId, currentUserId ?? '');
   const removeMemberMutation = useRemoveMember(groupId, currentUserId ?? '');
   const setMemberRole = useSetMemberRole(groupId, currentUserId ?? '');
   const setOwner = useSetOwner(groupId, currentUserId ?? '');
@@ -322,29 +325,14 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
               </Text>
               <View style={[styles.card, { overflow: 'hidden' }]}>
                 {visiblePendingMembers.map((pendingUser, i) => (
-                  <View
+                  <PendingRequestRow
                     key={`pending-${pendingUser.id}`}
-                    style={[styles.memberRow, i < visiblePendingMembers.length - 1 && styles.rowBorder]}
-                  >
-                    <UserAvatar
-                      seed={pendingUser.displayName || pendingUser.name}
-                      backgroundColor={[pendingUser.avatarSeed]}
-                      thumbnail={pendingUser.thumbnail}
-                      size={38}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.memberName}>{pendingUser.displayName}</Text>
-                      <Text style={styles.memberHandle}>{pendingUser.name} · pending</Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      <TouchableOpacity onPress={() => approveReq(pendingUser.id)} style={styles.approveBtn}>
-                        <Text style={styles.approveBtnText}>Approve</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity onPress={() => declineReq(pendingUser.id)} style={styles.declineBtn}>
-                        <Text style={styles.declineBtnText}>Decline</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
+                    request={pendingUser}
+                    style={i < visiblePendingMembers.length - 1 && styles.rowBorder}
+                    onApprove={() => void approveReq(pendingUser.id)}
+                    onDecline={() => void declineReq(pendingUser.id)}
+                    onSaveNote={(note) => setRequestNote.mutateAsync({ userId: pendingUser.id, note })}
+                  />
                 ))}
               </View>
             </View>
@@ -414,7 +402,6 @@ const styles = createThemedStyles(() => ({
   rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   memberName: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.text },
   memberNameMe: { color: Colors.going },
-  memberHandle: { fontSize: 12, color: Colors.textMuted, fontFamily: Fonts.regular },
   youLabel: { fontSize: 12, color: Colors.textMuted, fontFamily: Fonts.regular },
   memberRole: { fontSize: 11, color: Colors.textMuted, fontFamily: Fonts.regular, marginTop: 1 },
   adminBadge: {
@@ -426,16 +413,6 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.border,
   },
   adminBadgeText: { fontSize: 11, fontFamily: Fonts.semiBold, color: Colors.textSub },
-  approveBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: Radius.lg, backgroundColor: Colors.going },
-  approveBtnText: { fontSize: 12, fontFamily: Fonts.semiBold, color: '#fff' },
-  declineBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  declineBtnText: { fontSize: 12, fontFamily: Fonts.semiBold, color: Colors.textSub },
   menuOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.2)',

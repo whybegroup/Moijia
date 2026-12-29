@@ -325,6 +325,8 @@ model GroupMember {
   colorHex  String?  // User's custom color for this group
   /// JSON: per-group notification toggles (AND with user global prefs)
   notifPrefsJson String?
+  /// Note from an admin to the user whose join request is pending.
+  requestNote String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

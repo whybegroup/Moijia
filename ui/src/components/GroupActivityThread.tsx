@@ -112,7 +112,12 @@ export function GroupActivityThread({
 
   const scrollHere = useCallback(() => {
     measureViewport();
-    setTimeout(() => scrollNodeToTopOfViewport({ ...scroll, targetRef: rootRef }), 250);
+    // Leave room above the controls so the activity text stays visible.
+    const scrollViewportYRef = { current: 0 };
+    setTimeout(() => {
+      scrollViewportYRef.current = scroll.scrollViewportYRef.current + 48;
+      scrollNodeToTopOfViewport({ ...scroll, scrollViewportYRef, targetRef: rootRef });
+    }, 250);
   }, [measureViewport, scroll]);
 
   useEffect(() => {
@@ -225,25 +230,29 @@ export function GroupActivityThread({
 
   return (
     <View ref={rootRef} collapsable={false}>
+      {reactions.length > 0 ? (
+        <View style={styles.actions}>
+          {reactions.map((r) => {
+            const mine = r.userIds.includes(userId);
+            return (
+              <TouchableOpacity
+                key={r.emoji}
+                style={[styles.chip, mine && styles.chipMine]}
+                onPress={() => toggleReaction(r.emoji)}
+                onLongPress={() => setDetail({ emoji: r.emoji, userIds: r.userIds })}
+                accessibilityRole="button"
+                accessibilityLabel={`${r.emoji} ${r.count}`}
+                accessibilityState={{ selected: mine }}
+              >
+                <Text style={styles.chipLabel}>
+                  {r.emoji} {r.count}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : null}
       <View style={styles.actions}>
-        {reactions.map((r) => {
-          const mine = r.userIds.includes(userId);
-          return (
-            <TouchableOpacity
-              key={r.emoji}
-              style={[styles.chip, mine && styles.chipMine]}
-              onPress={() => toggleReaction(r.emoji)}
-              onLongPress={() => setDetail({ emoji: r.emoji, userIds: r.userIds })}
-              accessibilityRole="button"
-              accessibilityLabel={`${r.emoji} ${r.count}`}
-              accessibilityState={{ selected: mine }}
-            >
-              <Text style={styles.chipLabel}>
-                {r.emoji} {r.count}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
         <ReactionQuickPicker
           onReact={(emoji) => toggleReaction(emoji)}
           onViewAll={() => setPicker({})}
@@ -474,7 +483,7 @@ function WithMembers({
 }
 
 const styles = createThemedStyles(() => ({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,3 +1,5 @@
+import type { User } from './User';
+
 /** User's relationship to a group - determines what info is returned */
 export type MembershipStatus = 'none' | 'pending' | 'member' | 'admin';
 
@@ -95,6 +97,8 @@ export interface GroupScoped {
   memberIds?: string[];
   /** Present when admin only */
   pendingMemberIds?: string[];
+  /** Note from an admin on the viewer's own pending request. */
+  requestNote?: string;
   createdBy?: string;
   updatedBy?: string;
   createdAt?: Date;
@@ -189,6 +193,21 @@ export interface MembershipRequestAction {
   userId: string;
   /** Action to take: approve or reject */
   action: 'approve' | 'reject';
+}
+
+export interface PendingMembershipRequest extends User {
+  /** Note from an admin, visible to the requesting user. */
+  requestNote?: string;
+}
+
+export interface MembershipRequestNoteInput {
+  /** User ID of the member request */
+  userId: string;
+  /**
+   * Empty clears the note.
+   * @maxLength 500
+   */
+  note: string;
 }
 
 export interface GroupPostReactionEntry {

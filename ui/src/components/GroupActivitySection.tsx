@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, type Href } from 'expo-router';
 import type { GroupActivity } from '@moijia/client';
-import { Colors, Fonts } from '../constants/theme';
+import { Colors, Fonts, Radius } from '../constants/theme';
 import { createThemedStyles } from '../constants/createThemedStyles';
 import { useGroupActivity } from '../hooks/api';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
@@ -90,9 +90,9 @@ function ActivityRow({
   const [showFullTime, setShowFullTime] = useState(false);
   const name = item.actor?.name || 'Someone';
   return (
-    <View style={styles.row}>
-      <Ionicons name={iconFor(item)} size={16} color={Colors.textMuted} style={styles.icon} />
-      <View style={styles.body}>
+    <View style={styles.card}>
+      <View style={styles.row}>
+        <Ionicons name={iconFor(item)} size={16} color={Colors.textMuted} style={styles.icon} />
         <View style={styles.line}>
           <Pressable
             onPress={onPressUser}
@@ -138,8 +138,8 @@ function ActivityRow({
             </Text>
           </Text>
         </View>
-      {children}
       </View>
+      {children}
     </View>
   );
 }
@@ -316,15 +316,21 @@ const styles = createThemedStyles(() => ({
     marginBottom: 12,
   },
   loading: { alignSelf: 'flex-start' },
-  list: { gap: 16 },
-  body: { flex: 1, minWidth: 0 },
+  list: { gap: 12 },
+  card: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius['2xl'],
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.borderStrong,
+    padding: 14,
+  },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   icon: { width: 18, lineHeight: LINE_HEIGHT, textAlign: 'center' },
-  line: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
+  line: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
   avatar: { marginTop: (LINE_HEIGHT - AVATAR_SIZE) / 2 },
-  text: { flexShrink: 1, fontSize: 13, lineHeight: LINE_HEIGHT, fontFamily: Fonts.regular, color: Colors.textMuted },
-  link: { fontFamily: Fonts.medium, color: Colors.textSub },
+  text: { flexShrink: 1, fontSize: 13, lineHeight: LINE_HEIGHT, fontFamily: Fonts.regular, color: Colors.textSub },
+  link: { fontFamily: Fonts.semiBold, color: Colors.text },
   time: { color: Colors.textMuted },
-  moreBtn: { alignSelf: 'flex-start', marginTop: 12, marginLeft: 28, paddingVertical: 4 },
+  moreBtn: { alignSelf: 'center', marginTop: 12, paddingVertical: 4 },
   more: { fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.textSub },
 }));
