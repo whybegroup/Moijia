@@ -1403,65 +1403,6 @@ export default function CreateEventScreen() {
           </View>
         </Field>
 
-        <Field label="Keywords">
-          {form.keywords.length > 0 ? (
-            <View style={styles.keywordChips}>
-              {form.keywords.map((keyword) => (
-                <View key={keyword.toLowerCase()} style={styles.keywordChip}>
-                  <Text style={styles.keywordChipText}>{keyword}</Text>
-                  <TouchableOpacity
-                    onPress={() =>
-                      setForm((p) => ({
-                        ...p,
-                        keywords: p.keywords.filter((item) => item.toLowerCase() !== keyword.toLowerCase()),
-                      }))
-                    }
-                    hitSlop={{ top: 8, bottom: 8, left: 6, right: 8 }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove keyword ${keyword}`}
-                  >
-                    <Ionicons name="close" size={14} color={Colors.textSub} />
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {form.keywords.length < KEYWORD_MAX ? (
-            <TextInput
-              value={form.keywordInput}
-              onChangeText={(text) => {
-                if (text.includes(',')) {
-                  setForm((p) => ({
-                    ...p,
-                    keywords: addKeywords(p.keywords, text),
-                    keywordInput: '',
-                  }));
-                  return;
-                }
-                set('keywordInput', text.slice(0, KEYWORD_LEN));
-              }}
-              onSubmitEditing={() => {
-                setForm((p) => ({
-                  ...p,
-                  keywords: addKeywords(p.keywords, p.keywordInput),
-                  keywordInput: '',
-                }));
-              }}
-              placeholder="Add a keyword"
-              placeholderTextColor={Colors.textMuted}
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="done"
-              blurOnSubmit={false}
-            />
-          ) : null}
-          <Text style={styles.visibilityHint}>
-            Up to {KEYWORD_MAX} keywords to help people find this event. {form.keywords.length}/
-            {KEYWORD_MAX}
-          </Text>
-        </Field>
-
         <View
           style={styles.dateTimeSection}
           collapsable={false}
@@ -1856,6 +1797,65 @@ export default function CreateEventScreen() {
             </View>
           </View>
         ) : null}
+
+        <Field label="Keywords">
+          {form.keywords.length > 0 ? (
+            <View style={styles.keywordChips}>
+              {form.keywords.map((keyword) => (
+                <View key={keyword.toLowerCase()} style={styles.keywordChip}>
+                  <Text style={styles.keywordChipText}>{keyword}</Text>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setForm((p) => ({
+                        ...p,
+                        keywords: p.keywords.filter((item) => item.toLowerCase() !== keyword.toLowerCase()),
+                      }))
+                    }
+                    hitSlop={{ top: 8, bottom: 8, left: 6, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove keyword ${keyword}`}
+                  >
+                    <Ionicons name="close" size={14} color={Colors.textSub} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {form.keywords.length < KEYWORD_MAX ? (
+            <TextInput
+              value={form.keywordInput}
+              onChangeText={(text) => {
+                if (text.includes(',')) {
+                  setForm((p) => ({
+                    ...p,
+                    keywords: addKeywords(p.keywords, text),
+                    keywordInput: '',
+                  }));
+                  return;
+                }
+                set('keywordInput', text.slice(0, KEYWORD_LEN));
+              }}
+              onSubmitEditing={() => {
+                setForm((p) => ({
+                  ...p,
+                  keywords: addKeywords(p.keywords, p.keywordInput),
+                  keywordInput: '',
+                }));
+              }}
+              placeholder="Add a keyword"
+              placeholderTextColor={Colors.textMuted}
+              style={styles.input}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              blurOnSubmit={false}
+            />
+          ) : null}
+          <Text style={styles.visibilityHint}>
+            Up to {KEYWORD_MAX} keywords to help people find this event. {form.keywords.length}/
+            {KEYWORD_MAX}
+          </Text>
+        </Field>
 
         <Field label="Settings">
           <View style={styles.settingsCard}>
