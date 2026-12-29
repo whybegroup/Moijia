@@ -13,7 +13,8 @@ import {
   Dimensions,
   Alert,
 } from 'react-native';
-import { type Href } from 'expo-router';
+import { type Href, useLocalSearchParams } from 'expo-router';
+import { searchReturnHref } from '../utils/searchReturn';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { shareFromModal, sharePost } from '../utils/shareContent';
 import { forumPostCopyText } from '../utils/sharePreviewCopy';
@@ -294,6 +295,8 @@ function postEditDiffersFromPublished(
 
 export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupForumViewProps) {
   const router = useRouter();
+  const searchParams = useLocalSearchParams<{ returnTo?: string | string[] }>();
+  const searchBackHref = searchReturnHref(searchParams.returnTo);
   const { userId: currentUserId } = useCurrentUserContext();
   const scrollRef = useRef<ScrollView | null>(null);
   const scrollViewportYRef = useRef(0);
@@ -466,6 +469,10 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
     userId: currentUserId,
     joinInfo: postJoinInfo,
     onDismiss: () => {
+      if (searchBackHref) {
+        router.replace(searchBackHref as Href);
+        return;
+      }
       if (router.canGoBack()) router.back();
       else router.replace('/(tabs)/groups' as Href);
     },
@@ -484,6 +491,10 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
     !postsLoading &&
     !posts.some((p) => p.id === focusPostId);
   useMissingResourceAlert('post', postGone, () => {
+    if (searchBackHref) {
+      router.replace(searchBackHref as Href);
+      return;
+    }
     if (router.canGoBack()) router.back();
   });
 

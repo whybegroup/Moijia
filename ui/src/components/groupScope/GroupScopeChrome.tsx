@@ -26,13 +26,14 @@ import { createThemedStyles } from '../../constants/createThemedStyles';
 type GroupScopeChromeProps = {
   /** When null, breadcrumbs show the All Groups list (no group scope). */
   groupId: string | null;
+  onBack?: () => void;
 };
 
 /**
  * Single top bar + breadcrumb strip for the entire Groups tab.
  * Stack screens below must not render their own headers.
  */
-export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
+export function GroupScopeChrome({ groupId, onBack }: GroupScopeChromeProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { userId: currentUserId } = useCurrentUserContext();
@@ -140,6 +141,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             headerTheme={chromeTheme}
             showViewToggle={false}
             title="Event"
+            onBack={onBack}
           />
         ) : pageKind === 'poll' ? (
           <PollsTopHeader
@@ -149,6 +151,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             trailingActions={showDetailActions ? headerTrailing : undefined}
             headerTheme={chromeTheme}
             title="Poll"
+            onBack={onBack}
           />
         ) : pageKind === 'group-events' ? (
           <EventsTopHeader
@@ -161,6 +164,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             headerTheme={chromeTheme}
             showViewToggle={false}
             title="Group Events"
+            onBack={onBack}
           />
         ) : pageKind === 'group-polls' ? (
           <PollsTopHeader
@@ -170,6 +174,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             createAction={headerCreateAction}
             headerTheme={chromeTheme}
             title="Group Polls"
+            onBack={onBack}
           />
         ) : pageKind === 'group-posts' ? (
           <PostsTopHeader
@@ -178,6 +183,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             unreadCount={unreadNotifCount}
             headerTheme={chromeTheme}
             title="Group Posts"
+            onBack={onBack}
           />
         ) : pageKind === 'groups' ? (
           <HomeTopHeaderBar
@@ -203,6 +209,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             createAction={headerCreateAction}
             headerTheme={chromeTheme}
             title="Group"
+            onBack={onBack}
           />
         )}
         <HomeSubtabBar />

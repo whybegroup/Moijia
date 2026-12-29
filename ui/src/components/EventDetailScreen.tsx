@@ -121,6 +121,7 @@ import { LocationSuggestionCard } from './LocationSuggestionCard';
 import { LocationActionsSheet } from './LocationActionsSheet';
 import { resolvePlaceSuggestionDetails } from '../utils/locationSuggestions';
 import { parseReturnToParam, withReturnTo } from '../utils/navigationReturn';
+import { searchReturnHref } from '../utils/searchReturn';
 import {
   ALL_EVENTS_HREF,
   navigateEventsTabTo,
@@ -414,7 +415,12 @@ export function EventDetailScreen({
     () => parseReturnToParam(returnToParam ?? undefined),
     [returnToParam]
   );
+  const searchBackHref = searchReturnHref(returnToParam ?? undefined);
   const dismiss = useCallback(() => {
+    if (searchBackHref) {
+      router.replace(searchBackHref as Href);
+      return;
+    }
     if (variant === 'groups' && routeGroupId && eventId) {
       const parent = groupsTabParentHref(routeGroupId, { kind: 'event', eventId });
       if (parent) {
@@ -435,7 +441,7 @@ export function EventDetailScreen({
       return;
     }
     router.replace('/(tabs)/events');
-  }, [router, returnToHref, variant, routeGroupId, eventId, eventsTabNav, groupsTabNav]);
+  }, [router, returnToHref, searchBackHref, variant, routeGroupId, eventId, eventsTabNav, groupsTabNav]);
   const { userId: currentUserId } = useCurrentUserContext();
   const isPageVariant = variant === 'events' || variant === 'groups';
 

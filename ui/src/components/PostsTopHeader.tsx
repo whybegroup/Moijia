@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View, Text } from 'react-native';
+import { TouchableOpacity, View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Layout } from '../constants/theme';
 import { NotificationBellButton } from './NotificationBellButton';
@@ -14,6 +14,7 @@ export type PostsTopHeaderProps = {
   createAction?: ReactNode;
   headerTheme?: ChromeHeaderTheme | null;
   title?: string;
+  onBack?: () => void;
 };
 
 export function PostsTopHeader({
@@ -24,6 +25,7 @@ export function PostsTopHeader({
   createAction,
   headerTheme,
   title = 'Posts',
+  onBack,
 }: PostsTopHeaderProps) {
   return (
     <View
@@ -37,6 +39,16 @@ export function PostsTopHeader({
       ]}
     >
       <View style={styles.headerTitleRow}>
+        {onBack ? (
+          <TouchableOpacity
+            onPress={onBack}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+          >
+            <Ionicons name="chevron-back" size={18} color={Colors.text} />
+          </TouchableOpacity>
+        ) : null}
         <Ionicons name="newspaper-outline" size={22} color={Colors.text} />
         <Text style={styles.title} numberOfLines={1}>
           {title}
@@ -68,6 +80,7 @@ const styles = createThemedStyles(() => ({
     paddingVertical: 12,
   },
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 },
+  backBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontFamily: Fonts.extraBold, color: Colors.text, flexShrink: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
 }));

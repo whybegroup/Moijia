@@ -25,13 +25,14 @@ import { createThemedStyles } from '../../constants/createThemedStyles';
 type EventScopeChromeProps = {
   subpage: EventSubpage;
   fromEventId?: string;
+  onBack?: () => void;
 };
 
 /**
  * Single top bar + breadcrumb strip for the entire Events tab.
  * Stack screens below must not render their own headers.
  */
-export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps) {
+export function EventScopeChrome({ subpage, fromEventId, onBack }: EventScopeChromeProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { userId: currentUserId } = useCurrentUserContext();
@@ -117,6 +118,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             createAction={headerCreateAction}
             headerTheme={chromeTheme}
             title="Group"
+            onBack={onBack}
           />
         ) : pageKind === 'poll' ? (
           <PollsTopHeader
@@ -126,6 +128,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             trailingActions={showDetailActions ? headerTrailing : undefined}
             headerTheme={chromeTheme}
             title="Poll"
+            onBack={onBack}
           />
         ) : pageKind === 'group-events' ? (
           <EventsTopHeader
@@ -138,6 +141,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             headerTheme={chromeTheme}
             showViewToggle={false}
             title="Group Events"
+            onBack={onBack}
           />
         ) : pageKind === 'group-polls' ? (
           <PollsTopHeader
@@ -147,6 +151,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             createAction={headerCreateAction}
             headerTheme={chromeTheme}
             title="Group Polls"
+            onBack={onBack}
           />
         ) : pageKind === 'group-posts' ? (
           <PostsTopHeader
@@ -155,6 +160,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             unreadCount={unreadNotifCount}
             headerTheme={chromeTheme}
             title="Group Posts"
+            onBack={onBack}
           />
         ) : pageKind === 'events' ? (
           <HomeTopHeaderBar
@@ -183,6 +189,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             headerTheme={chromeTheme}
             showViewToggle={false}
             title="Event"
+            onBack={onBack}
           />
         )}
         <HomeSubtabBar />

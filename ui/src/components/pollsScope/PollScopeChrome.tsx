@@ -19,13 +19,14 @@ import { createThemedStyles } from '../../constants/createThemedStyles';
 
 type PollScopeChromeProps = {
   pollId: string | null;
+  onBack?: () => void;
 };
 
 /**
  * Single top bar + breadcrumb strip for the entire Polls tab.
  * Stack screens below must not render their own headers.
  */
-export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
+export function PollScopeChrome({ pollId, onBack }: PollScopeChromeProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { userId: currentUserId } = useCurrentUserContext();
@@ -67,6 +68,7 @@ export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
             trailingActions={showDetailActions ? headerTrailing : undefined}
             headerTheme={showDetailActions ? headerTheme : undefined}
             title="Poll"
+            onBack={onBack}
           />
         ) : (
           <HomeTopHeaderBar

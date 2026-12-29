@@ -56,6 +56,7 @@ import { apiErrorMessage, parseNotGroupMemberError } from '../utils/apiErrors';
 import { useShareLinkJoinPrompt } from '../hooks/useShareLinkJoinPrompt';
 import Toast from 'react-native-toast-message';
 import { parseReturnToParam, withReturnTo } from '../utils/navigationReturn';
+import { searchReturnHref } from '../utils/searchReturn';
 import {
   ALL_POLLS_HREF,
   groupsTabParentHref,
@@ -992,6 +993,7 @@ export function PollDetailScreen({
   const pathname = usePathname();
   const id = pollId;
   const returnToParsed = useMemo(() => parseReturnToParam(returnToParam ?? undefined), [returnToParam]);
+  const searchBackHref = searchReturnHref(returnToParam ?? undefined);
   const { userId } = useCurrentUserContext();
   const { data: poll, isLoading, isError, error: pollError, refetch: refetchPoll } = usePoll(id ?? '', userId ?? '');
   const { data: results, refetch: refetchResults } = usePollResults(id ?? '', userId ?? '', {
@@ -1239,6 +1241,10 @@ export function PollDetailScreen({
   }, [poll?.groupId, router, variant, groupsTabNav]);
 
   const dismiss = () => {
+    if (searchBackHref) {
+      router.replace(searchBackHref as Href);
+      return;
+    }
     if (variant === 'groups' && routeGroupId && id) {
       const parent = groupsTabParentHref(routeGroupId, { kind: 'poll', pollId: id });
       if (parent) {

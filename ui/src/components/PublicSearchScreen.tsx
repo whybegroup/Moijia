@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { Href } from 'expo-router';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import * as Location from 'expo-location';
 import type {
   GroupScoped,
@@ -29,6 +29,15 @@ import { getDefaultGroupThemeFromName, getGroupColor, groupAvatarBorderRadius } 
 import { locationDisplayLines } from '../utils/locationSuggestions';
 import { requestPermissionPrompt } from '../utils/permissions';
 import { resolveDeviceCoords } from '../hooks/useLocationSuggestions';
+import { firstSearchParam } from '../utils/navigationReturn';
+import {
+  consumeSearchReturning,
+  markSearchReturning,
+  parseSearchTabParam,
+  readSearchSession,
+  saveSearchSession,
+  withSearchReturn,
+} from '../utils/searchReturn';
 import { EventRow } from './EventRow';
 import { GroupAvatar } from './GroupAvatar';
 import { PollRow, getDeadlineUrgency } from './PollRow';
@@ -130,6 +139,13 @@ function GroupSearchCard({
 
 export function PublicSearchScreen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
+  const params = useLocalSearchParams<{ q?: string | string[]; tab?: string | string[] }>();
+  const urlQuery = firstSearchParam(params.q) ?? '';
+  const urlTab = parseSearchTabParam(firstSearchParam(params.tab));
+  const session = readSearchSession();
+  const initialQuery = urlQuery || (session.returning ? session.query : '');
+  const initialTab = urlQuery || firstSearchParam(params.tab) ? urlTab : session.returning ? session.tab : 'all';
   const { userId } = useCurrentUserContext();
   const { data: groupsList = [] } = useGroups(userId ?? '');
   const { data: groupColors = {} } = useAllGroupMemberColors(userId || '');
@@ -141,17 +157,44 @@ export function PublicSearchScreen() {
     for (const g of groupsList) map[g.id] = g;
     return map;
   }, [groupsList]);
-  const [tab, setTab] = useState<SearchTab>('all');
-  const [query, setQuery] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [tab, setTab] = useState<SearchTab>(initialTab);
+  const [query, setQuery] = useState(initialQuery);
+  const [debounced, setDebounced] = useState(initialQuery.trim());
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [offset, setOffset] = useState(0);
   const [paged, setPaged] = useState<SearchResponse | null>(null);
+  const wasFocusedRef = useRef(isFocused);
+
+  useEffect(() => {
+    consumeSearchReturning();
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), 250);
     return () => clearTimeout(t);
   }, [query]);
+
+  useEffect(() => {
+    const regainedFocus = isFocused && !wasFocusedRef.current;
+    wasFocusedRef.current = isFocused;
+    if (!regainedFocus) return;
+    if (consumeSearchReturning()) {
+      const next = readSearchSession();
+      setQuery(next.query);
+      setTab(next.tab);
+      setDebounced(next.query.trim());
+      return;
+    }
+    if (urlQuery || firstSearchParam(params.tab)) {
+      setQuery(urlQuery);
+      setTab(urlTab);
+      setDebounced(urlQuery.trim());
+    }
+  }, [isFocused, urlQuery, urlTab, params.tab]);
+
+  useEffect(() => {
+    saveSearchSession(query, tab);
+  }, [query, tab]);
 
   useEffect(() => {
     let cancelled = false;
@@ -259,11 +302,25 @@ export function PublicSearchScreen() {
     return null;
   }, [browsing, showTypeHint, tab]);
 
-  const openGroup = (g: SearchGroupHit) => router.push(`/(tabs)/groups/${g.id}` as Href);
-  const openEvent = (ev: SearchEventHit) => router.push(`/(tabs)/events/${ev.id}` as Href);
-  const openPoll = (poll: SearchPollHit) => router.push(`/(tabs)/polls/${poll.id}` as Href);
+  const openResult = (href: ReturnType<typeof withSearchReturn>) => {
+    saveSearchSession(query, tab);
+    markSearchReturning();
+    router.push(href);
+  };
+  const openGroup = (g: SearchGroupHit) =>
+    openResult(withSearchReturn(`/(tabs)/search/groups/${g.id}`, query, tab));
+  const openEvent = (ev: SearchEventHit) =>
+    openResult(withSearchReturn(`/(tabs)/search/events/${ev.id}`, query, tab));
+  const openPoll = (poll: SearchPollHit) =>
+    openResult(withSearchReturn(`/(tabs)/search/polls/${poll.id}`, query, tab));
   const openPost = (post: SearchPostHit) =>
-    router.push(`/(tabs)/groups/${post.groupId}/forum?postId=${encodeURIComponent(post.id)}` as Href);
+    openResult(
+      withSearchReturn(
+        `/(tabs)/search/post?groupId=${encodeURIComponent(post.groupId)}&postId=${encodeURIComponent(post.id)}`,
+        query,
+        tab
+      )
+    );
 
   const groupColor = (groupId: string, name: string) =>
     groupColors[groupId] || getDefaultGroupThemeFromName(name);
@@ -299,6 +356,7 @@ export function PublicSearchScreen() {
           onPress={() => openEvent(ev)}
           isLast
           showGroup
+          showDate
           meId={userId ?? undefined}
           users={allUsers}
         />
@@ -373,7 +431,7 @@ export function PublicSearchScreen() {
           placeholder="Search Moijia"
           placeholderTextColor={Colors.textMuted}
           style={styles.input}
-          autoFocus
+          autoFocus={!initialQuery}
           autoCorrect={false}
           returnKeyType="search"
         />
@@ -409,7 +467,12 @@ export function PublicSearchScreen() {
       </ScrollView>
 
       {emptyHint ? <Text style={styles.hint}>{emptyHint}</Text> : null}
-      {loading ? <ActivityIndicator style={{ marginTop: 20 }} color={Colors.accent} /> : null}
+      {loading &&
+      (tab === 'all'
+        ? groups.length === 0 && events.length === 0 && polls.length === 0 && posts.length === 0
+        : typedRows.length === 0) ? (
+        <ActivityIndicator style={{ marginTop: 20 }} color={Colors.accent} />
+      ) : null}
       {!loading && ((tab !== 'all' && !emptyHint && typedRows.length === 0) || allEmpty) ? (
         <Text style={styles.hint}>No results</Text>
       ) : null}

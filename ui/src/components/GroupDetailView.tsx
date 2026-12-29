@@ -66,6 +66,7 @@ import { GroupActivitySection } from './GroupActivitySection';
 import { groupAnnouncements } from '../utils/groupAnnouncements';
 import { groupSubpageFromPathname } from './groupScope/useGroupSubpage';
 import { groupsTabParentHref, navigateGroupsTabTo } from '../utils/tabBreadcrumbNav';
+import { searchReturnHref } from '../utils/searchReturn';
 import { useGroupScopeNav } from './groupScope/GroupScopeNavContext';
 import {
   parseFromEventId,
@@ -104,7 +105,9 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     fromEventId?: string | string[];
     postId?: string;
     commentId?: string;
+    returnTo?: string | string[];
   }>();
+  const searchBackHref = searchReturnHref(searchParams.returnTo);
 
   // Detect if we're in Events tab context
   const isInEventsTab = pathname.includes('/(tabs)/events/group') || pathname.includes('/events/group');
@@ -114,11 +117,15 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
 
   const navigateToParent = useCallback(() => {
     const subpage = groupSubpageFromPathname(pathname, groupId);
+    if (searchBackHref && subpage.kind === 'overview') {
+      router.replace(searchBackHref as Href);
+      return;
+    }
     const parent = groupsTabParentHref(groupId, subpage);
     if (parent) {
       navigateGroupsTabTo(router, parent, groupId, groupsTabNav);
     }
-  }, [pathname, groupId, router, groupsTabNav]);
+  }, [pathname, groupId, router, groupsTabNav, searchBackHref]);
 
   const dismiss = navigateToParent;
 

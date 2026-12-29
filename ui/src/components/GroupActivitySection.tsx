@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, type Href } from 'expo-router';
 import type { GroupActivity, GroupAnnouncement } from '@moijia/client';
@@ -513,13 +513,27 @@ const styles = createThemedStyles(() => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.borderStrong,
     padding: 14,
+    overflow: 'hidden',
   },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   icon: { width: 18, lineHeight: LINE_HEIGHT, textAlign: 'center' },
   line: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
   avatar: { marginTop: (LINE_HEIGHT - AVATAR_SIZE) / 2 },
-  text: { flexShrink: 1, fontSize: 13, lineHeight: LINE_HEIGHT, fontFamily: Fonts.regular, color: Colors.textSub },
-  link: { fontFamily: Fonts.semiBold, color: Colors.text },
+  text: {
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: LINE_HEIGHT,
+    fontFamily: Fonts.regular,
+    color: Colors.textSub,
+    ...(Platform.OS === 'web' ? ({ overflowWrap: 'anywhere', wordBreak: 'break-word' } as const) : null),
+  },
+  link: {
+    fontFamily: Fonts.semiBold,
+    color: Colors.text,
+    ...(Platform.OS === 'web' ? ({ overflowWrap: 'anywhere', wordBreak: 'break-word' } as const) : null),
+  },
   time: { color: Colors.textMuted },
   expandedBody: {
     marginTop: 8,
@@ -528,6 +542,7 @@ const styles = createThemedStyles(() => ({
     lineHeight: LINE_HEIGHT,
     fontFamily: Fonts.regular,
     color: Colors.textSub,
+    ...(Platform.OS === 'web' ? ({ overflowWrap: 'anywhere', wordBreak: 'break-word' } as const) : null),
   },
   moreBtn: { alignSelf: 'center', marginTop: 12, paddingVertical: 4 },
   more: { fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.textSub },

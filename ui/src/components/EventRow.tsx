@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Radius } from '../constants/theme';
-import { getGroupColor, getDefaultGroupThemeFromName, fmtTime, getMyWaitlistPosition } from '../utils/helpers';
+import { getGroupColor, getDefaultGroupThemeFromName, fmtDateShort, fmtTime, getMyWaitlistPosition } from '../utils/helpers';
 import { locationDisplayLines } from '../utils/locationSuggestions';
 import type { EventDetailed, GroupScoped, User } from '@moijia/client';
 import { UserAvatarStack } from './UserAvatarStack';
@@ -15,11 +15,12 @@ interface EventRowProps {
   onGroupPress?: (groupId: string) => void;
   isLast?: boolean;
   showGroup?: boolean;
+  showDate?: boolean;
   meId?: string;
   users?: User[];
 }
 
-export function EventRow({ ev, group, groupColorHex, onPress, onGroupPress, isLast, showGroup = true, meId, users = [] }: EventRowProps) {
+export function EventRow({ ev, group, groupColorHex, onPress, onGroupPress, isLast, showGroup = true, showDate = false, meId, users = [] }: EventRowProps) {
   const p      = getGroupColor(groupColorHex || (group ? getDefaultGroupThemeFromName(group.name) : '#EC4899'));
   const evStart = typeof ev.start === 'string' ? new Date(ev.start) : ev.start;
   const evEnd = typeof ev.end === 'string' ? new Date(ev.end) : ev.end;
@@ -72,6 +73,9 @@ export function EventRow({ ev, group, groupColorHex, onPress, onGroupPress, isLa
     } else {
       timeDisplay = `${startDateStr} ${fmtTime(evStart)} – ${endDateStr} ${fmtTime(evEnd)}`;
     }
+  } else if (showDate) {
+    const dateStr = `${fmtDateShort(evStart)}, ${evStart.getFullYear()}`;
+    timeDisplay = ev.isAllDay ? `${dateStr} · All day` : `${dateStr} · ${fmtTime(evStart)} – ${fmtTime(evEnd)}`;
   } else {
     timeDisplay = ev.isAllDay ? 'All day' : `${fmtTime(evStart)} – ${fmtTime(evEnd)}`;
   }

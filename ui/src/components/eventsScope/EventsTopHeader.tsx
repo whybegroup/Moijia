@@ -19,6 +19,7 @@ export type EventsTopHeaderProps = {
   headerTheme?: ChromeHeaderTheme | null;
   showViewToggle?: boolean;
   title?: string;
+  onBack?: () => void;
 };
 
 export function EventsViewToggle({
@@ -87,6 +88,7 @@ export function EventsTopHeader({
   headerTheme,
   showViewToggle = true,
   title = 'Events',
+  onBack,
 }: EventsTopHeaderProps) {
   return (
     <View
@@ -100,6 +102,18 @@ export function EventsTopHeader({
       ]}
     >
       <View style={styles.headerTitleRow}>
+        {onBack ? (
+          <TouchableOpacity
+            onPress={onBack}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+          >
+            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+              <Path d="M15 6l-6 6 6 6" stroke={Colors.text} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+          </TouchableOpacity>
+        ) : null}
         <EventsCalendarGlyph size={22} color={Colors.text} />
         <Text style={styles.title} numberOfLines={1}>
           {title}
@@ -132,6 +146,7 @@ const styles = createThemedStyles(() => ({
     paddingVertical: 12,
   },
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 },
+  backBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontFamily: Fonts.extraBold, color: Colors.text, flexShrink: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   viewToggle: {
