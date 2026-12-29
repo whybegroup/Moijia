@@ -13,6 +13,7 @@ export type PollsTopHeaderProps = {
   trailingActions?: ReactNode;
   createAction?: ReactNode;
   headerTheme?: ChromeHeaderTheme | null;
+  title?: string;
 };
 
 export function PollsTopHeader({
@@ -22,6 +23,7 @@ export function PollsTopHeader({
   trailingActions,
   createAction,
   headerTheme,
+  title = 'Polls',
 }: PollsTopHeaderProps) {
   return (
     <View
@@ -37,7 +39,7 @@ export function PollsTopHeader({
       <View style={styles.headerTitleRow}>
         <Ionicons name="bar-chart-outline" size={22} color={Colors.text} />
         <Text style={styles.title} numberOfLines={1}>
-          Polls
+          {title}
         </Text>
       </View>
       <View style={styles.headerActions}>

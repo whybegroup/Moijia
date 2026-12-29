@@ -31,7 +31,7 @@ export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
     },
     [router]
   );
-  const { segments, groupSwitchModal } = usePollScopeBreadcrumbs(pollId, onSelectGroup);
+  const { segments } = usePollScopeBreadcrumbs(pollId, onSelectGroup);
 
   const { data: allGroupsForChrome = [] } = useGroups(currentUserId ?? '', true);
   const { data: notifs = [], isLoading: notifsLoading } = useNotifications(currentUserId || '');
@@ -61,11 +61,11 @@ export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
           unreadCount={unreadNotifCount}
           trailingActions={showDetailActions ? headerTrailing : undefined}
           headerTheme={showDetailActions ? headerTheme : undefined}
+          title={pollId ? 'Poll' : 'Polls'}
         />
         <HomeSubtabBar />
-        <GroupsBreadcrumbTrail segments={segments} />
+        {pollId ? <GroupsBreadcrumbTrail segments={segments} /> : null}
       </View>
-      {groupSwitchModal}
       <NotificationsPanelModal
         visible={showNotifs}
         onClose={() => setShowNotifs(false)}

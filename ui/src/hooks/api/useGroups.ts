@@ -18,7 +18,8 @@ import {
 } from '@moijia/client';
 import { reorderGroupsInCache } from '../../utils/groupOrder';
 import { queryKeys } from '../../config/queryClient';
-import { retryUnlessNotFound } from '../../utils/apiErrors';
+import { isNotFoundError, retryUnlessNotFound } from '../../utils/apiErrors';
+import { buildGroupBreadcrumbFromHierarchy } from '../../utils/groupBreadcrumbTrail';
 
 /** Reuse list data so group detail can render without waiting on a duplicate GET /groups/:id. */
 function readGroupScopedFromCaches(
@@ -318,7 +319,14 @@ export function useGroupHierarchy(groupId: string, userId: string, opts?: { enab
 export function useGroupBreadcrumb(groupId: string, userId: string, opts?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.groups.breadcrumb(groupId, userId),
-    queryFn: () => GroupsService.getGroupBreadcrumb(groupId, userId),
+    queryFn: async () => {
+      try {
+        return await GroupsService.getGroupBreadcrumb(groupId, userId);
+      } catch (error) {
+        if (!isNotFoundError(error)) throw error;
+        return buildGroupBreadcrumbFromHierarchy(groupId, userId);
+      }
+    },
     enabled: (opts?.enabled ?? true) && !!groupId && !!userId,
     retry: retryUnlessNotFound,
   });

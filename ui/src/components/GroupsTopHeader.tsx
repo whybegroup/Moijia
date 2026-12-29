@@ -14,6 +14,7 @@ export type GroupsTopHeaderProps = {
   trailingActions?: ReactNode;
   createAction?: ReactNode;
   headerTheme?: ChromeHeaderTheme | null;
+  title?: string;
 };
 
 export function GroupsTopHeader({
@@ -23,6 +24,7 @@ export function GroupsTopHeader({
   trailingActions,
   createAction,
   headerTheme,
+  title = 'Groups',
 }: GroupsTopHeaderProps) {
   return (
     <View
@@ -38,7 +40,7 @@ export function GroupsTopHeader({
       <View style={styles.headerTitleRow}>
         <GroupsPeopleGlyph size={22} color={Colors.text} />
         <Text style={styles.title} numberOfLines={1}>
-          Groups
+          {title}
         </Text>
       </View>
       <View style={styles.headerActions}>

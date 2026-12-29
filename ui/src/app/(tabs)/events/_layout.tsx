@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { Colors } from '../../../constants/theme';
 import { EventScopeChrome } from '../../../components/eventsScope/EventScopeChrome';
 import { EventsTabNavBridge } from '../../../components/eventsScope/EventsTabNavBridge';
@@ -11,13 +11,15 @@ import { createThemedStyles } from '../../../constants/createThemedStyles';
 import { useTutorial } from '../../../contexts/TutorialContext';
 import { useClearHomeStackOnRoot } from '../../../hooks/useClearHomeStackOnRoot';
 import { ALL_EVENTS_HREF } from '../../../utils/tabBreadcrumbNav';
+import { isHomeSubtabRoot } from '../../../utils/homeSubtabs';
 
 function EventsTabLayoutInner() {
+  const pathname = usePathname();
   const subpage = useEventSubpage();
   const { optimisticAllEvents, setOptimisticAllEvents, fromEventId } = useEventScopeNav();
   const { visible: tutorialVisible } = useTutorial();
 
-  useClearHomeStackOnRoot(subpage.kind === 'all-events', ALL_EVENTS_HREF);
+  useClearHomeStackOnRoot(isHomeSubtabRoot(pathname, 'events'), ALL_EVENTS_HREF);
   useEventsTabParentNavigation();
 
   useEffect(() => {

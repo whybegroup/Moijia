@@ -6,6 +6,9 @@ import { Colors } from '../../constants/theme';
 import { useGroups, useNotifications, useAllGroupMemberColors } from '../../hooks/api';
 import { useCurrentUserContext } from '../../contexts/CurrentUserContext';
 import { EventsTopHeader } from './EventsTopHeader';
+import { GroupsTopHeader } from '../GroupsTopHeader';
+import { PollsTopHeader } from '../pollsScope/PollsTopHeader';
+import { PostsTopHeader } from '../PostsTopHeader';
 import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { CreateOrJoinButton } from '../CreateOrJoinButton';
@@ -32,11 +35,11 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
   const { headerTrailing, headerTheme } = useEventScopeHeaderSlot();
   const onSelectGroup = useCallback(
     (groupId: string) => {
-      router.replace(`/(tabs)/events/group/${groupId}` as never);
+      router.replace(`/(tabs)/groups/${groupId}` as never);
     },
     [router]
   );
-  const { segments, groupSwitchModal } = useEventScopeBreadcrumbs(
+  const { segments } = useEventScopeBreadcrumbs(
     subpage,
     fromEventId,
     undefined,
@@ -56,17 +59,38 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
       ).length,
     [allGroupsForChrome]
   );
+  const pageKind =
+    subpage.kind === 'all-events'
+      ? 'events'
+      : subpage.kind === 'event-detail' || subpage.kind === 'group-event-detail'
+        ? 'event'
+        : subpage.kind === 'group-poll-detail'
+          ? 'poll'
+          : subpage.kind === 'group-events'
+            ? 'group-events'
+            : subpage.kind === 'group-polls'
+              ? 'group-polls'
+              : subpage.kind === 'group-forum'
+                ? 'group-posts'
+                : 'group';
   const showDetailActions =
-    subpage.kind === 'event-detail' ||
-    subpage.kind === 'group-event-detail' ||
-    subpage.kind === 'group-poll-detail' ||
-    subpage.kind === 'group-overview';
+    pageKind === 'event' || pageKind === 'poll' || subpage.kind === 'group-overview';
   const createAction =
     subpage.kind === 'group-events'
       ? { mode: 'event' as const, groupId: subpage.groupId }
       : subpage.kind === 'group-polls'
         ? { mode: 'poll' as const, groupId: subpage.groupId }
         : null;
+  const chromeTheme = showDetailActions ? headerTheme : null;
+  const headerCreateAction = createAction ? (
+    <CreateOrJoinButton
+      userId={currentUserId ?? undefined}
+      eventEligibleGroupCount={eventEligibleGroupCount}
+      mode={createAction.mode}
+      groupId={createAction.groupId}
+      variant="header"
+    />
+  ) : undefined;
 
   return (
     <>
@@ -76,36 +100,74 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
           styles.chrome,
           { paddingTop: insets.top },
           {
-            backgroundColor:
-              showDetailActions && headerTheme ? headerTheme.backgroundColor : Colors.bg,
+            backgroundColor: chromeTheme?.backgroundColor ?? Colors.bg,
           },
         ]}
       >
-        <EventsTopHeader
-          showNotifs={showNotifs}
-          onToggleNotifs={() => setShowNotifs((p) => !p)}
-          unreadCount={unreadNotifCount}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          trailingActions={showDetailActions ? headerTrailing : undefined}
-          createAction={
-            createAction ? (
-              <CreateOrJoinButton
-                userId={currentUserId}
-                eventEligibleGroupCount={eventEligibleGroupCount}
-                mode={createAction.mode}
-                groupId={createAction.groupId}
-                variant="header"
-              />
-            ) : undefined
-          }
-          headerTheme={showDetailActions ? headerTheme : undefined}
-          showViewToggle={!showDetailActions}
-        />
+        {pageKind === 'group' ? (
+          <GroupsTopHeader
+            showNotifs={showNotifs}
+            onToggleNotifs={() => setShowNotifs((p) => !p)}
+            unreadCount={unreadNotifCount}
+            trailingActions={showDetailActions ? headerTrailing : undefined}
+            createAction={headerCreateAction}
+            headerTheme={chromeTheme}
+            title="Group"
+          />
+        ) : pageKind === 'poll' ? (
+          <PollsTopHeader
+            showNotifs={showNotifs}
+            onToggleNotifs={() => setShowNotifs((p) => !p)}
+            unreadCount={unreadNotifCount}
+            trailingActions={showDetailActions ? headerTrailing : undefined}
+            headerTheme={chromeTheme}
+            title="Poll"
+          />
+        ) : pageKind === 'group-events' ? (
+          <EventsTopHeader
+            showNotifs={showNotifs}
+            onToggleNotifs={() => setShowNotifs((p) => !p)}
+            unreadCount={unreadNotifCount}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            createAction={headerCreateAction}
+            headerTheme={chromeTheme}
+            showViewToggle={false}
+            title="Group Events"
+          />
+        ) : pageKind === 'group-polls' ? (
+          <PollsTopHeader
+            showNotifs={showNotifs}
+            onToggleNotifs={() => setShowNotifs((p) => !p)}
+            unreadCount={unreadNotifCount}
+            createAction={headerCreateAction}
+            headerTheme={chromeTheme}
+            title="Group Polls"
+          />
+        ) : pageKind === 'group-posts' ? (
+          <PostsTopHeader
+            showNotifs={showNotifs}
+            onToggleNotifs={() => setShowNotifs((p) => !p)}
+            unreadCount={unreadNotifCount}
+            headerTheme={chromeTheme}
+            title="Group Posts"
+          />
+        ) : (
+          <EventsTopHeader
+            showNotifs={showNotifs}
+            onToggleNotifs={() => setShowNotifs((p) => !p)}
+            unreadCount={unreadNotifCount}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            trailingActions={showDetailActions ? headerTrailing : undefined}
+            headerTheme={chromeTheme}
+            showViewToggle={pageKind === 'events'}
+            title={pageKind === 'event' ? 'Event' : 'Events'}
+          />
+        )}
         <HomeSubtabBar />
-        <GroupsBreadcrumbTrail segments={segments} />
+        {subpage.kind !== 'all-events' ? <GroupsBreadcrumbTrail segments={segments} /> : null}
       </View>
-      {groupSwitchModal}
       <NotificationsPanelModal
         visible={showNotifs}
         onClose={() => setShowNotifs(false)}

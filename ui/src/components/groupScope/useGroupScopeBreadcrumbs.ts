@@ -3,6 +3,7 @@ import { useGroupHierarchyBreadcrumbs } from '../useGroupHierarchyBreadcrumbs';
 
 type UseGroupScopeBreadcrumbsOptions = {
   enabled?: boolean;
+  pressCurrentGroup?: boolean;
 };
 
 export function useGroupScopeBreadcrumbs(
@@ -11,10 +12,9 @@ export function useGroupScopeBreadcrumbs(
   options?: UseGroupScopeBreadcrumbsOptions
 ) {
   const enabled = options?.enabled !== false && !!groupId;
-  const hierarchy = useGroupHierarchyBreadcrumbs(enabled ? groupId : null, onSwitchGroup);
-  const segments: BreadcrumbSegment[] = enabled ? hierarchy.segments : [{ label: 'Groups' }];
-  return {
-    segments,
-    groupSwitchModal: enabled ? hierarchy.modal : null,
-  };
+  const hierarchy = useGroupHierarchyBreadcrumbs(enabled ? groupId : null, onSwitchGroup, {
+    pressCurrentGroup: options?.pressCurrentGroup,
+  });
+  const segments: BreadcrumbSegment[] = enabled ? hierarchy.segments : [];
+  return { segments };
 }

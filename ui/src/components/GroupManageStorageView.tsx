@@ -6,7 +6,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-import { usePathname, useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Radius } from '../constants/theme';
@@ -28,13 +28,9 @@ import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function GroupManageStorageView({ groupId }: { groupId: string }) {
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useLocalSearchParams<{ fromEventId?: string | string[] }>();
-  const isInEventsTab = pathname.includes('/(tabs)/events/group') || pathname.includes('/events/group');
   const fromEventId = parseFromEventId(searchParams);
-  const fallbackHref = (
-    isInEventsTab ? `/(tabs)/events/group/${groupId}` : `/(tabs)/groups/${groupId}`
-  ) as Href;
+  const fallbackHref = `/(tabs)/groups/${groupId}` as Href;
 
   const { userId: currentUserId } = useCurrentUserContext();
   const { data: group, isError, error: groupError, refetch: refetchGroup } = useGroup(
@@ -106,7 +102,7 @@ export function GroupManageStorageView({ groupId }: { groupId: string }) {
                 key={cat.id}
                 onPress={() =>
                   router.push(
-                    buildGroupStorageCategoryUrl(groupId, cat.id, { isInEventsTab, fromEventId })
+                    buildGroupStorageCategoryUrl(groupId, cat.id, { isInEventsTab: false, fromEventId })
                   )
                 }
                 style={[styles.row, i < categories.length - 1 && styles.rowBorder]}

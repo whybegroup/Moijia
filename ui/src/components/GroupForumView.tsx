@@ -47,6 +47,8 @@ import {
   useDeleteGroupPostComment,
 } from '../hooks/api';
 import { UserAvatar } from './UserAvatar';
+import { Pill } from './ui';
+import { CollapsibleFiltersButton } from './CollapsibleFiltersButton';
 import {
   COMMENT_THREAD_OPTIONS_MENU_WIDTH,
   ThreadedCommentsSection,
@@ -335,6 +337,8 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   /** Top “new post” composer — independent of inline edit state. */
   const [newPostBody, setNewPostBody] = useState('');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [sortMode, setSortMode] = useState<'newest' | 'reactions' | 'comments'>('newest');
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const [composerPhotoUrls, setComposerPhotoUrls] = useState<string[]>([]);
   const [newPostPhotoUrls, setNewPostPhotoUrls] = useState<string[]>([]);
@@ -399,6 +403,26 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
     groupId,
     currentUserId ?? ''
   );
+  const displayedPosts = useMemo(() => {
+    const next = [...posts];
+    if (sortMode === 'reactions') {
+      next.sort((a, b) => {
+        const aCount = (a.reactions ?? []).reduce((sum, entry) => sum + (entry.count ?? 0), 0);
+        const bCount = (b.reactions ?? []).reduce((sum, entry) => sum + (entry.count ?? 0), 0);
+        return bCount - aCount || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+    } else if (sortMode === 'comments') {
+      next.sort(
+        (a, b) =>
+          (b.comments?.length ?? 0) - (a.comments?.length ?? 0) ||
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    } else {
+      next.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+    return next;
+  }, [posts, sortMode]);
+  const hasFilters = sortMode !== 'newest';
   const { refreshControl } = usePullToRefresh([refetchGroup, refetchUsers, refetchPosts]);
   const createPostMutation = useCreateGroupPost(groupId, currentUserId ?? '');
   const updatePostMutation = useUpdateGroupPost(groupId, currentUserId ?? '');
@@ -1820,23 +1844,48 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
           <View style={styles.cardPad}>{forumComposerFields('new')}</View>
         </View>
 
-        <Text style={[styles.sectionLabel, { marginTop: 18 }]}>POSTS</Text>
+        <View style={styles.filtersContainer}>
+          <View style={styles.filterToggleRow}>
+            <CollapsibleFiltersButton
+              expanded={showAdvancedFilters}
+              onToggle={() => setShowAdvancedFilters((p) => !p)}
+              filtersActive={hasFilters}
+              onReset={() => setSortMode('newest')}
+            />
+          </View>
+          {showAdvancedFilters ? (
+            <View style={styles.filterExpandedRow}>
+              <Text style={styles.filterExpandedHeader}>SORT BY</Text>
+              <Pill label="Newest" selected={sortMode === 'newest'} onPress={() => setSortMode('newest')} />
+              <Pill
+                label="Most Reactions"
+                selected={sortMode === 'reactions'}
+                onPress={() => setSortMode('reactions')}
+              />
+              <Pill
+                label="Most Comments"
+                selected={sortMode === 'comments'}
+                onPress={() => setSortMode('comments')}
+              />
+            </View>
+          ) : null}
+        </View>
         {postsLoading ? (
           <View style={styles.card}>
             <View style={styles.cardPad}>
               <ActivityIndicator color={Colors.textSub} />
             </View>
           </View>
-        ) : posts.length === 0 ? (
-          <View style={styles.card}>
-            <View style={styles.cardPad}>
-              <Text style={styles.emptyText}>
-                No posts yet.
-              </Text>
-            </View>
+        ) : displayedPosts.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Ionicons name="newspaper-outline" size={44} color={Colors.textMuted} style={styles.emptyGlyph} />
+            <Text style={styles.emptyTitle}>No posts</Text>
+            <Text style={styles.emptyDesc}>
+              Create a post to get started or try adjusting your filters
+            </Text>
           </View>
         ) : (
-          posts.map((post) => (
+          displayedPosts.map((post) => (
             <View
               key={post.id}
               style={[styles.card, { marginBottom: 14 }]}
@@ -2480,6 +2529,37 @@ const styles = createThemedStyles(() => ({
   page: { flex: 1, backgroundColor: Colors.bg },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110 },
+  filtersContainer: {
+    backgroundColor: Colors.bg,
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  filterToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingVertical: 6,
+  },
+  filterExpandedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    paddingVertical: 10,
+    backgroundColor: Colors.bg,
+  },
+  filterExpandedHeader: {
+    width: '100%',
+    fontSize: 11,
+    fontFamily: Fonts.semiBold,
+    color: Colors.textMuted,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  emptyState: { alignItems: 'center', paddingTop: 8, paddingHorizontal: 40 },
+  emptyGlyph: { marginBottom: 10 },
+  emptyTitle: { fontSize: 20, fontFamily: Fonts.bold, color: Colors.text, marginBottom: 6 },
+  emptyDesc: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textMuted, textAlign: 'center', lineHeight: 20 },
   sectionLabel: {
     fontSize: 11,
     fontFamily: Fonts.semiBold,

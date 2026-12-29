@@ -493,9 +493,11 @@ export function PollsListScreen({ lockedGroupId, embedded }: PollsListScreenProp
         {sortedPolls.length === 0 ? (
           <>
             <View style={styles.emptyState}>
-              <Ionicons name="pie-chart-outline" size={50} color={Colors.textMuted} />
-              <Text style={styles.emptyTitle}>No polls yet</Text>
-              <Text style={styles.emptyDesc}>Create a poll to see it here.</Text>
+              <Ionicons name="pie-chart-outline" size={56} color={Colors.textMuted} style={styles.emptyGlyph} />
+              <Text style={styles.emptyTitle}>No polls</Text>
+              <Text style={styles.emptyDesc}>
+                Create a poll to get started or try adjusting your filters
+              </Text>
             </View>
           </>
         ) : (
@@ -960,17 +962,8 @@ const styles = createThemedStyles(() => ({
   filterIosSubPickerDone: {
     marginTop: 4,
   },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingVertical: 36,
-    paddingHorizontal: 20,
-    gap: 8,
-  },
-  emptyTitle: { fontSize: 18, fontFamily: Fonts.bold, color: Colors.text },
-  emptyDesc: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.textMuted },
+  emptyState: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 40 },
+  emptyGlyph: { marginBottom: 16 },
+  emptyTitle: { fontSize: 20, fontFamily: Fonts.bold, color: Colors.text, marginBottom: 8 },
+  emptyDesc: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textMuted, textAlign: 'center', marginBottom: 24, lineHeight: 20 },
 }));

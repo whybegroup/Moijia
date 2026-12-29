@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import { usePathname, useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Radius } from '../constants/theme';
@@ -55,14 +55,10 @@ export function GroupStorageCategoryView({
   category: string;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useLocalSearchParams<{ fromEventId?: string | string[] }>();
-  const isInEventsTab = pathname.includes('/(tabs)/events/group') || pathname.includes('/events/group');
   const fromEventId = parseFromEventId(searchParams);
-  const storageHref = buildGroupStorageUrl(groupId, { isInEventsTab, fromEventId });
-  const fallbackHref = (
-    isInEventsTab ? `/(tabs)/events/group/${groupId}` : `/(tabs)/groups/${groupId}`
-  ) as Href;
+  const storageHref = buildGroupStorageUrl(groupId, { isInEventsTab: false, fromEventId });
+  const fallbackHref = `/(tabs)/groups/${groupId}` as Href;
 
   const validCategory = isGroupStorageCategory(category) ? (category as GroupStorageCategory) : null;
 

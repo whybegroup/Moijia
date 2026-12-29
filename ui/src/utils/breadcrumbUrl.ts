@@ -36,9 +36,7 @@ export function buildGroupDetailUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}`
-    : `/(tabs)/groups/${groupId}`;
+  const basePath = `/(tabs)/groups/${groupId}`;
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -52,9 +50,7 @@ export function buildGroupEventsUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}/events`
-    : `/(tabs)/groups/${groupId}/events`;
+  const basePath = `/(tabs)/groups/${groupId}/events`;
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -69,9 +65,7 @@ export function buildGroupEventDetailUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}/events/${eventId}`
-    : `/(tabs)/groups/${groupId}/events/${eventId}`;
+  const basePath = `/(tabs)/groups/${groupId}/events/${eventId}`;
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -85,9 +79,7 @@ export function buildGroupPollsUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}/polls`
-    : `/(tabs)/groups/${groupId}/polls`;
+  const basePath = `/(tabs)/groups/${groupId}/polls`;
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -101,9 +93,7 @@ export function buildGroupForumUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}/forum`
-    : `/(tabs)/groups/${groupId}/forum`;
+  const basePath = `/(tabs)/groups/${groupId}/forum`;
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -117,9 +107,7 @@ export function buildGroupMembersUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}/members`
-    : `/(tabs)/groups/${groupId}/members`;
+  const basePath = `/(tabs)/groups/${groupId}/members`;
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -133,9 +121,7 @@ export function buildGroupSettingsUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}/settings`
-    : `/(tabs)/groups/${groupId}/settings`;
+  const basePath = `/(tabs)/groups/${groupId}/settings`;
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -149,9 +135,7 @@ export function buildGroupStorageUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}/storage`
-    : `/(tabs)/groups/${groupId}/storage`;
+  const basePath = `/(tabs)/groups/${groupId}/storage`;
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -166,8 +150,6 @@ export function buildGroupStorageCategoryUrl(
     fromEventId?: string;
   }
 ): Href {
-  const basePath = options.isInEventsTab
-    ? `/(tabs)/events/group/${groupId}/storage/${category}`
-    : `/(tabs)/groups/${groupId}/storage/${category}`;
+  const basePath = `/(tabs)/groups/${groupId}/storage/${category}`;
   return withFromEventId(basePath, options.fromEventId);
 }

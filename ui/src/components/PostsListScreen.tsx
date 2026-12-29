@@ -52,7 +52,6 @@ import { ListAdCard } from './ListAdCard';
 import { useAdsEnabled } from '../hooks/useAdsEnabled';
 import { UserAvatar } from './UserAvatar';
 import { GroupAvatar } from './GroupAvatar';
-import { formSectionTitleStyle } from './ui';
 import { AddImageButton } from './AddImageButton';
 import { ResolvableImage } from './ResolvableImage';
 import { ImageLightboxModal } from './ImageLightboxModal';
@@ -1031,68 +1030,6 @@ export function PostsListScreen() {
 
   return (
     <View style={styles.safe}>
-      {/* Filters container */}
-      <View style={styles.filtersContainer}>
-        <View style={styles.filterToggleRow}>
-          <CollapsibleFiltersButton
-            expanded={showAdvancedFilters}
-            onToggle={() => setShowAdvancedFilters((p) => !p)}
-            filtersActive={hasFilters}
-            onReset={() => setSelectedGroupIds([])}
-          />
-        </View>
-
-        {showAdvancedFilters ? (
-          <>
-            <View style={styles.filterExpandedRow}>
-              <Text style={styles.filterExpandedHeader}>Groups</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.pillsRow}
-                contentContainerStyle={{ gap: 6, paddingRight: 20 }}
-              >
-                <Pill
-                  label="All"
-                  selected={selectedGroupIds.length === 0}
-                  onPress={() => setSelectedGroupIds([])}
-                />
-                {groups.map((g) => {
-                  const userColorHex = groupColors[g.id] || getDefaultGroupThemeFromName(g.name);
-                  const p = getGroupColor(userColorHex);
-                  const isSelected = selectedGroupIds.includes(g.id);
-                  return (
-                    <Pill
-                      key={g.id}
-                      label={g.name}
-                      selected={isSelected}
-                      activeColor={p.dot}
-                      activeBg={p.label}
-                      activeText={p.text}
-                      inactiveBorderColor={p.dot}
-                      onPress={() => {
-                        const next = isSelected
-                          ? selectedGroupIds.filter((id) => id !== g.id)
-                          : [...selectedGroupIds, g.id];
-                        setSelectedGroupIds(next);
-                      }}
-                      onLongPress={() => setSelectedGroupIds([g.id])}
-                    />
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            <View style={styles.filterExpandedRow}>
-              <Text style={styles.filterExpandedHeader}>SORT BY</Text>
-              <Pill label="Newest" selected onPress={() => {}} />
-              <Pill label="Most Reactions" selected={false} onPress={() => {}} />
-              <Pill label="Most Comments" selected={false} onPress={() => {}} />
-            </View>
-          </>
-        ) : null}
-      </View>
-
       {/* Posts content */}
       <View style={styles.postsContent}>
         <KeyboardSafeScrollView
@@ -1130,9 +1067,6 @@ export function PostsListScreen() {
                   </TouchableOpacity>
                 </View>
               ) : null}
-              <Text style={[formSectionTitleStyle, { marginBottom: 8 }]}>
-                GROUP <Text style={{ color: Colors.notGoing }}>*</Text>
-              </Text>
               {selectedGroup && selectedGroupTheme ? (
                 <View
                   style={[
@@ -1313,7 +1247,67 @@ export function PostsListScreen() {
           </View>
           </TutorialAnchor>
 
-          <Text style={[styles.sectionLabel, { marginTop: 18 }]}>POSTS</Text>
+          <View style={styles.filtersContainer}>
+            <View style={styles.filterToggleRow}>
+              <CollapsibleFiltersButton
+                expanded={showAdvancedFilters}
+                onToggle={() => setShowAdvancedFilters((p) => !p)}
+                filtersActive={hasFilters}
+                onReset={() => setSelectedGroupIds([])}
+              />
+            </View>
+
+            {showAdvancedFilters ? (
+              <>
+                <View style={styles.filterExpandedRow}>
+                  <Text style={styles.filterExpandedHeader}>Groups</Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.pillsRow}
+                    contentContainerStyle={{ gap: 6, paddingRight: 20 }}
+                  >
+                    <Pill
+                      label="All"
+                      selected={selectedGroupIds.length === 0}
+                      onPress={() => setSelectedGroupIds([])}
+                    />
+                    {groups.map((g) => {
+                      const userColorHex = groupColors[g.id] || getDefaultGroupThemeFromName(g.name);
+                      const p = getGroupColor(userColorHex);
+                      const isSelected = selectedGroupIds.includes(g.id);
+                      return (
+                        <Pill
+                          key={g.id}
+                          label={g.name}
+                          selected={isSelected}
+                          activeColor={p.dot}
+                          activeBg={p.label}
+                          activeText={p.text}
+                          inactiveBorderColor={p.dot}
+                          onPress={() => {
+                            const next = isSelected
+                              ? selectedGroupIds.filter((id) => id !== g.id)
+                              : [...selectedGroupIds, g.id];
+                            setSelectedGroupIds(next);
+                          }}
+                          onLongPress={() => setSelectedGroupIds([g.id])}
+                        />
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+
+                <View style={styles.filterExpandedRow}>
+                  <Text style={styles.filterExpandedHeader}>SORT BY</Text>
+                  <Pill label="Newest" selected onPress={() => {}} />
+                  <Pill label="Most Reactions" selected={false} onPress={() => {}} />
+                  <Pill label="Most Comments" selected={false} onPress={() => {}} />
+                </View>
+              </>
+            ) : null}
+          </View>
+
           {adsEnabled ? <ListAdCard /> : null}
           
           {postsLoading ? (
@@ -1323,15 +1317,13 @@ export function PostsListScreen() {
               </View>
             </View>
           ) : filtered.length === 0 ? (
-            <>
-              <View style={styles.card}>
-                <View style={styles.cardPad}>
-                  <Text style={styles.emptyText}>
-                    {hasFilters ? 'No posts match your filters' : 'No posts yet'}
-                  </Text>
-                </View>
-              </View>
-            </>
+            <View style={styles.emptyState}>
+              <Ionicons name="newspaper-outline" size={44} color={Colors.textMuted} style={styles.emptyGlyph} />
+              <Text style={styles.emptyTitle}>No posts</Text>
+              <Text style={styles.emptyDesc}>
+                Create a post to get started or try adjusting your filters
+              </Text>
+            </View>
           ) : (
             filtered.map((post) => {
               const group = groups.find(g => g.id === post.groupId);
@@ -2153,12 +2145,13 @@ const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: Colors.bg },
   filtersContainer: {
     backgroundColor: Colors.bg,
+    marginTop: 8,
+    marginBottom: 8,
   },
   filterToggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingHorizontal: 16,
     paddingVertical: 6,
   },
   pillsRow: { 
@@ -2169,7 +2162,6 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    paddingHorizontal: 20,
     paddingVertical: 10,
     backgroundColor: Colors.bg,
   },
@@ -2187,7 +2179,7 @@ const styles = createThemedStyles(() => ({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 4,
+    paddingTop: 12,
     paddingBottom: 110,
   },
   card: {
@@ -2357,20 +2349,10 @@ const styles = createThemedStyles(() => ({
     fontFamily: Fonts.semiBold,
     fontSize: 13,
   },
-  sectionLabel: {
-    fontSize: 11,
-    fontFamily: Fonts.semiBold,
-    color: Colors.textMuted,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    marginBottom: 10,
-  },
-  emptyText: {
-    color: Colors.textMuted,
-    fontFamily: Fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
-  },
+  emptyState: { alignItems: 'center', paddingTop: 8, paddingHorizontal: 40 },
+  emptyGlyph: { marginBottom: 10 },
+  emptyTitle: { fontSize: 20, fontFamily: Fonts.bold, color: Colors.text, marginBottom: 6 },
+  emptyDesc: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textMuted, textAlign: 'center', lineHeight: 20 },
   postMetaHeaderRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

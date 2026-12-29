@@ -18,6 +18,7 @@ export type EventsTopHeaderProps = {
   createAction?: ReactNode;
   headerTheme?: ChromeHeaderTheme | null;
   showViewToggle?: boolean;
+  title?: string;
 };
 
 export function EventsTopHeader({
@@ -30,6 +31,7 @@ export function EventsTopHeader({
   createAction,
   headerTheme,
   showViewToggle = true,
+  title = 'Events',
 }: EventsTopHeaderProps) {
   return (
     <View
@@ -45,7 +47,7 @@ export function EventsTopHeader({
       <View style={styles.headerTitleRow}>
         <EventsCalendarGlyph size={22} color={Colors.text} />
         <Text style={styles.title} numberOfLines={1}>
-          Events
+          {title}
         </Text>
       </View>
       <View style={styles.headerActions}>

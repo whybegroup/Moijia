@@ -2824,18 +2824,7 @@ export function EventDetailScreen({
                 <Ionicons name="people-outline" size={20} color={Colors.textSub} style={{ width: 22 }} />
                 <TouchableOpacity
                   onPress={() => {
-                    if (variant === 'events') {
-                      eventsTabNav?.setFromEventId?.(eventId || undefined);
-                      console.log(buildGroupDetailUrl(ev.groupId, { isInEventsTab: true, fromEventId: eventId }));
-                      router.push(buildGroupDetailUrl(ev.groupId, { isInEventsTab: true, fromEventId: eventId }));
-                    } else if (variant === 'groups') {
-                      // When in group context within Events tab, check if we should use Events tab navigation
-                      const isInEventsTab = pathname.includes('/(tabs)/events/group') || pathname.includes('/events/group');
-                      if (isInEventsTab) {
-                        eventsTabNav?.setFromEventId?.(eventId || undefined);
-                      }
-                      router.push(buildGroupDetailUrl(ev.groupId, { isInEventsTab, fromEventId: isInEventsTab ? eventId : undefined }));
-                    }
+                    router.push(buildGroupDetailUrl(ev.groupId, { isInEventsTab: false }));
                   }}
                   activeOpacity={0.7}
                   style={{ flex: 1 }}

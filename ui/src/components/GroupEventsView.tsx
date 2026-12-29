@@ -125,7 +125,7 @@ export function GroupEventsView({ groupId }: GroupEventsViewProps) {
                   <Ionicons name="calendar-outline" size={56} color={Colors.textMuted} style={styles.emptyGlyph} />
                   <Text style={styles.emptyTitle}>No events</Text>
                   <Text style={styles.emptyDesc}>
-                    {hasFilters ? 'Try adjusting your filters' : 'Create an event to get started'}
+                    Create an event to get started or try adjusting your filters
                   </Text>
                 </ScrollView>
               </>

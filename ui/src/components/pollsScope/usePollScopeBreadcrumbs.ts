@@ -13,16 +13,16 @@ export function usePollScopeBreadcrumbs(
   const groupId = poll?.groupId ?? null;
   const hierarchy = useGroupHierarchyBreadcrumbs(
     pollId ? groupId : null,
-    onSelectGroup ?? (() => undefined)
+    onSelectGroup ?? (() => undefined),
+    { pressCurrentGroup: !!pollId }
   );
 
   const segments: BreadcrumbSegment[] = useMemo(() => {
     if (!pollId) {
-      return [{ label: 'All Polls' }];
+      return [];
     }
-    if (hierarchy.segments.length > 0) return hierarchy.segments;
-    return [{ label: 'All Polls' }];
+    return hierarchy.segments;
   }, [pollId, hierarchy.segments]);
 
-  return { segments, groupSwitchModal: pollId ? hierarchy.modal : null };
+  return { segments };
 }

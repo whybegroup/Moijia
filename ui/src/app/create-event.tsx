@@ -745,9 +745,8 @@ export default function CreateEventScreen() {
 
       await createEventMutation.mutateAsync(newEvent);
       if (paramGroupId) {
-        const isInEventsTab = (createReturnTo ?? '').includes('/events/group/');
         router.replace(
-          buildGroupEventDetailUrl(form.groupId || paramGroupId, newEvent.id, { isInEventsTab })
+          buildGroupEventDetailUrl(form.groupId || paramGroupId, newEvent.id, { isInEventsTab: false })
         );
       } else {
         router.replace(`/(tabs)/events/${newEvent.id}` as Href);

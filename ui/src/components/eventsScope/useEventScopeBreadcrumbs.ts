@@ -42,18 +42,20 @@ export function useEventScopeBreadcrumbs(
   const { data: event } = useEvent(eventId ?? '', currentUserId ?? '');
   const groupId = groupIdFromEventSubpage(subpage) ?? event?.groupId ?? null;
   const showHierarchy = enabled && subpage.kind !== 'all-events' && !!groupId;
+  const pressCurrentGroup =
+    subpage.kind === 'event-detail' || subpage.kind === 'group-event-detail';
   const hierarchy = useGroupHierarchyBreadcrumbs(
     showHierarchy ? groupId : null,
-    onSelectGroup ?? (() => undefined)
+    onSelectGroup ?? (() => undefined),
+    { pressCurrentGroup }
   );
 
   const segments: BreadcrumbSegment[] = useMemo(() => {
     if (!enabled || subpage.kind === 'all-events') {
-      return [{ label: 'All Events' }];
+      return [];
     }
-    if (hierarchy.segments.length > 0) return hierarchy.segments;
-    return [{ label: 'All Events' }];
+    return hierarchy.segments;
   }, [enabled, subpage.kind, hierarchy.segments]);
 
-  return { segments, groupSwitchModal: showHierarchy ? hierarchy.modal : null };
+  return { segments };
 }

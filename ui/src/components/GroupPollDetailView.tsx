@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { type Href, usePathname } from 'expo-router';
+import { type Href } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Colors } from '../constants/theme';
 import { useGroup } from '../hooks/api';
@@ -17,12 +17,8 @@ export type GroupPollDetailViewProps = {
 
 export function GroupPollDetailView({ groupId, pollId }: GroupPollDetailViewProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const groupsTabNav = useGroupScopeNav();
   const { userId: currentUserId } = useCurrentUserContext();
-  
-  // Detect if we're in Events tab context
-  const isInEventsTab = pathname.includes('/(tabs)/events/group') || pathname.includes('/events/group');
 
   const { data: group, isError, error: groupError } = useGroup(groupId, currentUserId ?? '');
 
@@ -36,16 +32,14 @@ export function GroupPollDetailView({ groupId, pollId }: GroupPollDetailViewProp
     isError,
     groupError,
     group?.membershipStatus,
-    isInEventsTab ? '/(tabs)/events' : '/(tabs)/groups'
+    '/(tabs)/groups'
   );
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {
-      router.replace((isInEventsTab 
-        ? `/(tabs)/events/group/${groupId}`
-        : `/(tabs)/groups/${groupId}`) as Href);
+      router.replace(`/(tabs)/groups/${groupId}` as Href);
     }
-  }, [group?.membershipStatus, groupId, router, isInEventsTab]);
+  }, [group?.membershipStatus, groupId, router]);
 
   if (!group) {
     return null;
