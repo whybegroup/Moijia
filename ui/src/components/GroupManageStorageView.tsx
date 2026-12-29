@@ -37,7 +37,6 @@ export function GroupManageStorageView({ groupId }: { groupId: string }) {
     groupId,
     currentUserId ?? ''
   );
-  const deletionScheduledAt = group?.deletionScheduledAt;
   const { data: quota } = useOwnedGroupQuota(currentUserId ?? '');
   const isMember =
     group?.membershipStatus === 'member' || group?.membershipStatus === 'admin';
@@ -84,10 +83,9 @@ export function GroupManageStorageView({ groupId }: { groupId: string }) {
       >
         <View style={styles.content}>
           <GroupDowngradeBanner
-            pendingSizeTier={group.pendingSizeTier}
-            graceEndsAt={group.graceEndsAt}
-            deletionScheduledAt={deletionScheduledAt}
-            uploadsClosed={quota?.graceStarted === true}
+            group={group}
+            quota={quota}
+            userId={currentUserId}
           />
           <GroupStorageUsageBar
             usedBytes={usedBytes}

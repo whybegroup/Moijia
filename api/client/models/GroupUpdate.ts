@@ -8,6 +8,9 @@
 export type GroupUpdate = {
     name?: string;
     desc?: string;
+    /**
+     * Replaces the text of the highest-priority announcement, creates one if none exists, or removes it when empty.
+     */
     announcement?: string | null;
     thumbnail?: string | null;
     coverPhotos?: Array<string>;

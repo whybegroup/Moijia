@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { GroupAnnouncement } from './GroupAnnouncement';
 import type { MemberPlan } from './MemberPlan';
 import type { MembershipStatus } from './MembershipStatus';
 /**
@@ -12,6 +13,10 @@ export type GroupScoped = {
     name: string;
     desc: string;
     announcement?: string | null;
+    /**
+     * All announcement threads, highest priority first
+     */
+    announcements?: Array<GroupAnnouncement>;
     thumbnail?: string | null;
     coverPhotos: Array<string>;
     avatarSeed?: string | null;
@@ -32,6 +37,10 @@ export type GroupScoped = {
      * Absent for groups that stay.
      */
     deletionScheduledAt?: string | null;
+    /**
+     * When the owner's downgrade will reduce this kept group to Small.
+     */
+    sizeReductionScheduledAt?: string | null;
     /**
      * Bytes used by this group's images and file attachments. Present on group detail.
      */

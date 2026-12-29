@@ -185,15 +185,8 @@ export function navigateToEventCommentMention(
   commentId: string
 ): void {
   const href = eventDetailHref(eventId, { commentId });
-  const pathEventId = pathname.match(/\/events\/([^/?]+)/)?.[1] ?? null;
   const onEventsTab =
     pathname.includes('/events') && !/\/groups\/[^/]+\/events\//.test(pathname);
-  const sameEvent = pathEventId === eventId;
-
-  if (sameEvent) {
-    router.replace(href);
-    return;
-  }
 
   runGuardedNavigation(() => {
     if (!onEventsTab) {
@@ -227,12 +220,6 @@ export function navigateToGroupForumMention(
   const onGroupsTab = pathname.includes('/groups');
   const currentGroupId = groupIdFromPathname(pathname);
   const sameGroup = onGroupsTab && currentGroupId === groupId;
-  const onForum = sameGroup && pathname.includes('/forum');
-
-  if (onForum) {
-    router.replace(href);
-    return;
-  }
 
   runGuardedNavigation(() => {
     if (!onGroupsTab) {

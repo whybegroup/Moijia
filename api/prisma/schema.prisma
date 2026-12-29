@@ -106,7 +106,7 @@ model Group {
   id         String    @id @default(uuid())
   name       String
   desc       String
-  announcement String?  // Group announcement visible to all members
+  announcement String?  // Mirror of the first announcement thread's current text
   thumbnail  String?
   avatarSeed String?  // DiceBear icons seed for generated avatar
   inviteCode String?   @unique
@@ -139,6 +139,7 @@ model Group {
   coverPhotos GroupPhoto[]
   polls       Poll[]
   posts       GroupPost[]
+  announcements GroupAnnouncement[]
   parentId    String?
   parent      Group?  @relation("GroupParent", fields: [parentId], references: [id], onDelete: SetNull)
   children    Group[] @relation("GroupParent")
@@ -147,6 +148,37 @@ model Group {
 
   @@index([parentId])
   @@map("groups")
+}
+
+/// An announcement thread. Its newest entry is the current text.
+model GroupAnnouncement {
+  id        String   @id @default(uuid())
+  groupId   String
+  /// Fixed display order within the group. Lower comes first.
+  position  Int
+  createdBy String
+  createdAt DateTime @default(now())
+
+  group   Group                    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  entries GroupAnnouncementEntry[]
+
+  @@unique([groupId, position])
+  @@map("group_announcements")
+}
+
+model GroupAnnouncementEntry {
+  id             String   @id @default(uuid())
+  announcementId String
+  body           String
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  announcement GroupAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId, createdAt])
+  @@map("group_announcement_entries")
 }
 
 /// Child group asks to join a parent. Pending until the parent group's owner/admin approves.

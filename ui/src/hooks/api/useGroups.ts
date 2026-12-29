@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import {
   GroupsService,
+  type GroupAnnouncement,
   type GroupInput,
   type GroupUpdate,
   type GroupScoped,
@@ -148,6 +149,42 @@ function patchGroupInCaches(
         list?.map((group) => (group.id === groupId ? { ...group, ...patch } : group))
     );
   }
+}
+
+type GroupAnnouncementChange =
+  | { kind: 'create'; body: string }
+  | { kind: 'replace'; id: string; body: string }
+  | { kind: 'update'; id: string; entryId: string; body: string }
+  | { kind: 'delete'; id: string };
+
+export function useGroupAnnouncementMutation(groupId: string, userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: GroupAnnouncementChange): Promise<GroupAnnouncement[]> => {
+      if (change.kind === 'create') {
+        return GroupsService.createGroupAnnouncement(groupId, userId, { body: change.body });
+      }
+      if (change.kind === 'replace') {
+        return GroupsService.replaceGroupAnnouncement(groupId, change.id, userId, { body: change.body });
+      }
+      if (change.kind === 'update') {
+        return GroupsService.updateGroupAnnouncementEntry(groupId, change.id, change.entryId, userId, {
+          body: change.body,
+        });
+      }
+      return GroupsService.deleteGroupAnnouncement(groupId, change.id, userId);
+    },
+    onSuccess: async (announcements) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.groups.detail(groupId, userId) });
+      patchGroupInCaches(queryClient, userId, groupId, {
+        announcements,
+        announcement: announcements[0]?.entries[0]?.body ?? null,
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
+    },
+  });
 }
 
 export function useGroupStorageBreakdown(groupId: string, userId: string, enabled = true) {

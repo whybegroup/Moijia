@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { GroupAnnouncement } from './GroupAnnouncement';
 import type { MemberPlan } from './MemberPlan';
 /**
  * Group model - represents a social group (full, for members/admins)
@@ -20,9 +21,13 @@ export type Group = {
      */
     desc: string;
     /**
-     * Group announcement (visible to all members)
+     * Current text of the highest-priority announcement (visible to all members)
      */
     announcement?: string | null;
+    /**
+     * All announcement threads, highest priority first
+     */
+    announcements?: Array<GroupAnnouncement>;
     /**
      * Group thumbnail/avatar URL
      */

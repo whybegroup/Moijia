@@ -4,6 +4,7 @@ import {
   GroupScoped,
   GroupInput,
   GroupUpdate,
+  GroupAnnouncement,
   GroupRole,
   MembershipRequestAction,
   GroupPost,
@@ -58,6 +59,18 @@ function forumSnippet(text: string, fallback: string): string {
 }
 
 const GROUP_COVER_PHOTOS_INCLUDE = { orderBy: { id: 'asc' as const } };
+const GROUP_ANNOUNCEMENTS_INCLUDE = {
+  orderBy: { position: 'asc' as const },
+  select: {
+    id: true,
+    position: true,
+    createdAt: true,
+    entries: {
+      orderBy: [{ createdAt: 'desc' as const }, { id: 'desc' as const }],
+      select: { id: true, body: true, createdAt: true, updatedAt: true },
+    },
+  },
+};
 
 export class GroupService {
   /**
@@ -167,6 +180,7 @@ export class GroupService {
           },
         },
         coverPhotos: GROUP_COVER_PHOTOS_INCLUDE,
+        announcements: GROUP_ANNOUNCEMENTS_INCLUDE,
       },
     });
 
@@ -204,6 +218,7 @@ export class GroupService {
           },
         },
         coverPhotos: GROUP_COVER_PHOTOS_INCLUDE,
+        announcements: GROUP_ANNOUNCEMENTS_INCLUDE,
       },
     });
 
@@ -224,6 +239,7 @@ export class GroupService {
           },
         },
         coverPhotos: GROUP_COVER_PHOTOS_INCLUDE,
+        announcements: GROUP_ANNOUNCEMENTS_INCLUDE,
       },
     });
 
@@ -244,6 +260,7 @@ export class GroupService {
           },
         },
         coverPhotos: GROUP_COVER_PHOTOS_INCLUDE,
+        announcements: GROUP_ANNOUNCEMENTS_INCLUDE,
       },
     });
 
@@ -302,6 +319,7 @@ export class GroupService {
       name: group.name,
       desc: group.desc,
       announcement: group.announcement ?? null,
+      announcements: group.announcements ?? [],
       thumbnail: group.thumbnail,
       coverPhotos: this.mapGroupCoverUrls(group),
       avatarSeed: group.avatarSeed,
@@ -346,11 +364,15 @@ export class GroupService {
   }
 
   private async attachDeletionSchedule(groups: GroupScoped[]): Promise<GroupScoped[]> {
-    const dates = await groupBilling.scheduledDeletionByGroup(groups.map((group) => group.id));
-    if (dates.size === 0) return groups;
+    const { deletion, reduction } = await groupBilling.scheduledDowngradeByGroup(
+      groups.map((group) => group.id)
+    );
+    if (deletion.size === 0 && reduction.size === 0) return groups;
     return groups.map((group) => {
-      const at = dates.get(group.id);
-      return at ? { ...group, deletionScheduledAt: at } : group;
+      const at = deletion.get(group.id);
+      if (at) return { ...group, deletionScheduledAt: at };
+      const reduceAt = reduction.get(group.id);
+      return reduceAt ? { ...group, sizeReductionScheduledAt: reduceAt } : group;
     });
   }
 
@@ -464,6 +486,7 @@ export class GroupService {
           },
         },
         coverPhotos: GROUP_COVER_PHOTOS_INCLUDE,
+        announcements: GROUP_ANNOUNCEMENTS_INCLUDE,
       },
     });
 
@@ -480,7 +503,7 @@ export class GroupService {
    * Update a group
    */
   public async update(id: string, input: GroupUpdate): Promise<Group> {
-    const { ownerId, adminIds, memberIds, updatedBy, coverPhotos, sizeTier, parentInviteCode, clearParent, ...groupData } = input;
+    const { ownerId, adminIds, memberIds, updatedBy, coverPhotos, sizeTier, parentInviteCode, clearParent, announcement, ...groupData } = input;
 
     if (sizeTier) {
       await groupBilling.setOwnedGroupSize({ groupId: id, userId: updatedBy, sizeTier });
@@ -525,14 +548,6 @@ export class GroupService {
       });
     }
 
-    const announcementChanging = Object.prototype.hasOwnProperty.call(groupData, 'announcement');
-    const beforeAnnouncement = announcementChanging
-      ? await prisma.group.findUnique({
-          where: { id },
-          select: { announcement: true, name: true },
-        })
-      : null;
-
     if (coverPhotos !== undefined) {
       const existing = await prisma.group.findUnique({
         where: { id },
@@ -567,18 +582,18 @@ export class GroupService {
       });
     }
 
-    if (announcementChanging && beforeAnnouncement && updatedBy) {
-      const prev = (beforeAnnouncement.announcement ?? '').trim();
-      const next = ((groupData.announcement as string | null | undefined) ?? '').trim();
-      if (prev !== next) {
-        const groupName =
-          (typeof groupData.name === 'string' && groupData.name.trim()) || beforeAnnouncement.name;
-        void this.notifyGroupAnnouncementChanged({
-          groupId: id,
-          groupName,
-          actorId: updatedBy,
-          announcement: next,
-        });
+    if (announcement !== undefined) {
+      const next = (announcement ?? '').trim();
+      const first = await prisma.groupAnnouncement.findFirst({
+        where: { groupId: id },
+        ...GROUP_ANNOUNCEMENTS_INCLUDE,
+      });
+      if (!next) {
+        if (first) await this.deleteAnnouncement(id, first.id, updatedBy);
+      } else if (first) {
+        if (first.entries[0]?.body !== next) await this.replaceAnnouncement(id, first.id, updatedBy, next);
+      } else {
+        await this.createAnnouncement(id, updatedBy, next);
       }
     }
 
@@ -598,6 +613,7 @@ export class GroupService {
           },
         },
         coverPhotos: GROUP_COVER_PHOTOS_INCLUDE,
+        announcements: GROUP_ANNOUNCEMENTS_INCLUDE,
       },
     });
 
@@ -790,17 +806,140 @@ export class GroupService {
     );
   }
 
+  private async requireAnnouncementEditor(groupId: string, userId: string): Promise<string> {
+    if (!userId) throw httpError(400, 'userId is required');
+    const group = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
+    if (!group) throw httpError(404, 'Group not found');
+    if (!(await this.isActiveAdminOrOwner(groupId, userId))) {
+      throw httpError(403, 'Must be admin to manage announcements');
+    }
+    return group.name;
+  }
+
+  private async findAnnouncement(groupId: string, id: string): Promise<GroupAnnouncement> {
+    const row = await prisma.groupAnnouncement.findFirst({
+      where: { id, groupId },
+      select: GROUP_ANNOUNCEMENTS_INCLUDE.select,
+    });
+    if (!row) throw httpError(404, 'Announcement not found');
+    return row;
+  }
+
+  private announcementBody(raw: string): string {
+    const body = raw.trim();
+    if (!body) throw httpError(400, 'Announcement cannot be empty');
+    return body;
+  }
+
+  /** Mirror the highest-priority announcement onto the group and return all threads. */
+  private async syncAnnouncements(groupId: string, userId: string): Promise<GroupAnnouncement[]> {
+    return prisma.$transaction(async (tx) => {
+      const announcements = await tx.groupAnnouncement.findMany({
+        where: { groupId },
+        ...GROUP_ANNOUNCEMENTS_INCLUDE,
+      });
+      await tx.group.update({
+        where: { id: groupId },
+        data: { announcement: announcements[0]?.entries[0]?.body ?? null, updatedBy: userId },
+      });
+      return announcements;
+    });
+  }
+
+  public async createAnnouncement(groupId: string, userId: string, raw: string): Promise<GroupAnnouncement[]> {
+    const groupName = await this.requireAnnouncementEditor(groupId, userId);
+    const body = this.announcementBody(raw);
+    await prisma.$transaction(async (tx) => {
+      const last = await tx.groupAnnouncement.findFirst({
+        where: { groupId },
+        orderBy: { position: 'desc' },
+        select: { position: true },
+      });
+      await tx.groupAnnouncement.create({
+        data: {
+          groupId,
+          position: (last?.position ?? 0) + 1,
+          createdBy: userId,
+          entries: { create: { body, createdBy: userId, updatedBy: userId } },
+        },
+      });
+    });
+    const announcements = await this.syncAnnouncements(groupId, userId);
+    void this.notifyGroupAnnouncementChanged({ groupId, groupName, actorId: userId, change: 'created', body });
+    return announcements;
+  }
+
+  public async replaceAnnouncement(
+    groupId: string,
+    id: string,
+    userId: string,
+    raw: string
+  ): Promise<GroupAnnouncement[]> {
+    const groupName = await this.requireAnnouncementEditor(groupId, userId);
+    const body = this.announcementBody(raw);
+    const thread = await this.findAnnouncement(groupId, id);
+    // Keep the replacement strictly newer so it always becomes the current text.
+    const createdAt = new Date(Math.max(Date.now(), (thread.entries[0]?.createdAt.getTime() ?? 0) + 1));
+    await prisma.groupAnnouncementEntry.create({
+      data: { announcementId: id, body, createdBy: userId, updatedBy: userId, createdAt, updatedAt: createdAt },
+    });
+    const announcements = await this.syncAnnouncements(groupId, userId);
+    void this.notifyGroupAnnouncementChanged({ groupId, groupName, actorId: userId, change: 'updated', body });
+    return announcements;
+  }
+
+  public async updateAnnouncementEntry(
+    groupId: string,
+    id: string,
+    entryId: string,
+    userId: string,
+    raw: string
+  ): Promise<GroupAnnouncement[]> {
+    const groupName = await this.requireAnnouncementEditor(groupId, userId);
+    const body = this.announcementBody(raw);
+    const thread = await this.findAnnouncement(groupId, id);
+    const entry = thread.entries.find((e) => e.id === entryId);
+    if (!entry) throw httpError(404, 'Announcement not found');
+    if (entry.body === body) {
+      return prisma.groupAnnouncement.findMany({ where: { groupId }, ...GROUP_ANNOUNCEMENTS_INCLUDE });
+    }
+    await prisma.groupAnnouncementEntry.update({ where: { id: entryId }, data: { body, updatedBy: userId } });
+    const announcements = await this.syncAnnouncements(groupId, userId);
+    if (thread.entries[0].id === entryId) {
+      void this.notifyGroupAnnouncementChanged({ groupId, groupName, actorId: userId, change: 'updated', body });
+    }
+    return announcements;
+  }
+
+  public async deleteAnnouncement(groupId: string, id: string, userId: string): Promise<GroupAnnouncement[]> {
+    const groupName = await this.requireAnnouncementEditor(groupId, userId);
+    const thread = await this.findAnnouncement(groupId, id);
+    await prisma.groupAnnouncement.deleteMany({ where: { id, groupId } });
+    const announcements = await this.syncAnnouncements(groupId, userId);
+    void this.notifyGroupAnnouncementChanged({
+      groupId,
+      groupName,
+      actorId: userId,
+      change: 'removed',
+      body: thread.entries[0]?.body ?? '',
+    });
+    return announcements;
+  }
+
   private async notifyGroupAnnouncementChanged(params: {
     groupId: string;
     groupName: string;
     actorId: string;
-    announcement: string;
+    change: 'created' | 'updated' | 'removed';
+    body: string;
   }): Promise<void> {
     const who = await this.actorDisplayName(params.actorId);
-    const title = params.announcement ? 'New group announcement' : 'Announcement removed';
-    const body = params.announcement
-      ? `${who} posted an announcement in ${params.groupName}: ${forumSnippet(params.announcement, 'announcement')}`
-      : `${who} removed the announcement in ${params.groupName}`;
+    const [title, verb] = {
+      created: ['New group announcement', 'posted'],
+      updated: ['Group announcement updated', 'updated'],
+      removed: ['Announcement removed', 'removed'],
+    }[params.change];
+    const body = `${who} ${verb} an announcement in ${params.groupName}: ${forumSnippet(params.body, 'announcement')}`;
     await this.notifyActiveGroupMembers(params.groupId, params.actorId, title, body, {
       type: 'group_announcement',
       icon: '📢',
@@ -1915,6 +2054,7 @@ export class GroupService {
       name: group.name,
       desc: group.desc,
       announcement: group.announcement ?? null,
+      announcements: group.announcements ?? [],
       thumbnail: group.thumbnail,
       coverPhotos: this.mapGroupCoverUrls(group),
       avatarSeed: group.avatarSeed,

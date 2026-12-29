@@ -16,7 +16,6 @@ import { KeyboardSafeScrollView } from './KeyboardSafeScrollView';
 import * as Clipboard from 'expo-clipboard';
 import { usePathname, useLocalSearchParams, type Href } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { getGroupColor, getDefaultGroupThemeFromName, groupAvatarBorderRadius } from '../utils/helpers';
@@ -56,6 +55,7 @@ import Toast from 'react-native-toast-message';
 import { ImageLightboxModal } from './ImageLightboxModal';
 import { dropLightboxItem } from './ForumPostMarkdownBody';
 import { GroupStorageUsageBar } from './GroupStorageUsageBar';
+import { GroupAnnouncements } from './GroupAnnouncements';
 import { GroupDowngradeBanner } from './GroupDowngradeBanner';
 import { GroupParentSection } from './GroupParentSection';
 import { groupSubpageFromPathname } from './groupScope/useGroupSubpage';
@@ -87,99 +87,6 @@ function descriptionExceedsTwoLines(raw: string): boolean {
   if (s.split(/\r?\n/).length > 2) return true;
   if (s.length > 200) return true;
   return false;
-}
-
-type AnnouncementModalBodyProps = {
-  groupName: string;
-  announcement: string;
-  draftAnnouncement: string;
-  setDraftAnnouncement: (v: string) => void;
-  canEditAnnouncement: boolean;
-  updatePending: boolean;
-  onClose: () => void;
-  onSave: () => void;
-};
-
-/** Header stays pinned; only the body scrolls / yields to the keyboard. */
-function AnnouncementModalBody({
-  groupName,
-  announcement,
-  draftAnnouncement,
-  setDraftAnnouncement,
-  canEditAnnouncement,
-  updatePending,
-  onClose,
-  onSave,
-}: AnnouncementModalBodyProps) {
-  const isDirty = draftAnnouncement.trim() !== announcement;
-  return (
-    <SafeAreaView style={styles.announcementModalRoot} edges={['top', 'left', 'right', 'bottom']}>
-      <View style={styles.membersModalHeader}>
-        <Text
-          style={[styles.membersModalTitle, { flex: 1, marginRight: 8 }]}
-          numberOfLines={2}
-          ellipsizeMode="tail"
-          accessibilityRole="header"
-        >
-          {`Announcement @ ${groupName}`}
-        </Text>
-        <View style={styles.announcementModalHeaderActions}>
-          {canEditAnnouncement && isDirty ? (
-            <TouchableOpacity
-              onPress={onSave}
-              disabled={updatePending}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Save announcement"
-              style={styles.announcementModalSaveHeaderBtn}
-            >
-              {updatePending ? (
-                <ActivityIndicator size="small" color={Colors.accent} />
-              ) : (
-                <Text style={styles.announcementModalEditHeader}>Save</Text>
-              )}
-            </TouchableOpacity>
-          ) : null}
-          <TouchableOpacity
-            onPress={onClose}
-            style={styles.membersModalClose}
-            accessibilityRole="button"
-            accessibilityLabel="Close announcement"
-          >
-            <Ionicons name="close" size={26} color={Colors.textSub} />
-          </TouchableOpacity>
-        </View>
-      </View>
-      <KeyboardSafeScrollView
-        style={styles.membersModalScroll}
-        contentContainerStyle={styles.announcementModalScrollContent}
-        bounces={false}
-      >
-          <View style={styles.membersModalCardWrap}>
-            {canEditAnnouncement ? (
-              <TextInput
-                value={draftAnnouncement}
-                onChangeText={setDraftAnnouncement}
-                placeholder="Announcement for all members ..."
-                placeholderTextColor={Colors.textMuted}
-                style={styles.announcementModalBodyInput}
-                multiline
-                scrollEnabled
-                textAlignVertical="top"
-                underlineColorAndroid="transparent"
-                autoFocus={!announcement}
-              />
-            ) : announcement ? (
-              <Text style={styles.announcementModalBodyText} selectable>
-                {announcement}
-              </Text>
-            ) : (
-              <Text style={styles.announcementModalEmptyText}>Nothing to see here ...</Text>
-            )}
-          </View>
-      </KeyboardSafeScrollView>
-    </SafeAreaView>
-  );
 }
 
 export type GroupDetailViewProps = {
@@ -215,7 +122,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const { userId: currentUserId } = useCurrentUserContext();
 
   const { data: group, isError, error: groupError, refetch: refetchGroup } = useGroup(groupId, currentUserId ?? '');
-  const deletionScheduledAt = group?.deletionScheduledAt;
   const { data: quota } = useOwnedGroupQuota(currentUserId ?? '');
   const { favoriteGroupIds, toggleFavorite } = useFavoriteGroups(currentUserId ?? '');
   const isFavorite = favoriteGroupIds.includes(groupId);
@@ -314,9 +220,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   }, [groupEventsSummary.inProgressCount, groupEventsSummary.upcomingCount]);
   const [draftName, setDraftName] = useState('');
   const [draftDesc, setDraftDesc] = useState('');
-  const [draftAnnouncement, setDraftAnnouncement] = useState('');
   const [editingGroupProfile, setEditingGroupProfile] = useState(false);
-  const [showAnnouncementReadModal, setShowAnnouncementReadModal] = useState(false);
   const [coverPhotoBusy, setCoverPhotoBusy] = useState(false);
   const [localCoverPhotos, setLocalCoverPhotos] = useState<string[]>([]);
   const [groupPhotoLightbox, setGroupPhotoLightbox] = useState<{ urls: string[]; index: number } | null>(null);
@@ -326,8 +230,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     if (!group) return;
     setDraftName(group.name);
     setDraftDesc(group.desc ?? '');
-    setDraftAnnouncement(group.announcement ?? '');
-  }, [group?.id, group?.name, group?.desc, group?.announcement]);
+  }, [group?.id, group?.name, group?.desc]);
 
   useEffect(() => {
     if (!group) return;
@@ -403,7 +306,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   useEffect(() => {
     setDescExpanded(false);
     setEditingGroupProfile(false);
-    setShowAnnouncementReadModal(false);
   }, [groupId]);
 
   const resetProfileDrafts = useCallback(() => {
@@ -606,27 +508,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     }
   };
 
-  const saveAnnouncement = async () => {
-    const trimmed = draftAnnouncement.trim();
-    try {
-      await updateGroup.mutateAsync({
-        announcement: trimmed || null,
-        updatedBy: currentUserId ?? '',
-      });
-      setDraftAnnouncement(trimmed);
-      setShowAnnouncementReadModal(false);
-      Toast.show({ type: 'success', text1: trimmed ? 'Announcement updated' : 'Announcement removed' });
-    } catch {
-      if (Platform.OS === 'web') window.alert('Failed to save announcement');
-      else Alert.alert('Error', 'Failed to save announcement');
-    }
-  };
-
-  const closeAnnouncementModal = () => {
-    setDraftAnnouncement(group.announcement ?? '');
-    setShowAnnouncementReadModal(false);
-  };
-
   const canEditPhotos = isAdmin && !isPending;
   const coverPhotosForDisplay = isAdmin ? localCoverPhotos : (group.coverPhotos ?? []);
   const showGroupCoverSection = true;
@@ -780,52 +661,19 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
 
   const scrollAndOverlays = (
     <>
-      {(() => {
-        const annTrim = (group.announcement ?? '').trim();
-        if (!annTrim && !canEditAnnouncement) return null;
-        const onAnnouncementRowPress = () => {
-          setDraftAnnouncement(group.announcement ?? '');
-          setShowAnnouncementReadModal(true);
-        };
-        const announcementRowA11yLabel =
-          !annTrim && canEditAnnouncement ? 'Add announcement' : 'View announcement';
-        return (
-          <View style={styles.announcementSection}>
-            <TouchableOpacity
-              style={[styles.announcementRow, annTrim ? styles.announcementRowHasContent : null]}
-              onPress={onAnnouncementRowPress}
-              activeOpacity={0.65}
-              accessibilityRole="button"
-              accessibilityLabel={announcementRowA11yLabel}
-            >
-              <Ionicons
-                name="megaphone-outline"
-                size={18}
-                color={annTrim ? Colors.maybe : Colors.textMuted}
-                style={styles.announcementRowLeadingIcon}
-              />
-              {annTrim ? (
-                <View style={styles.announcementTextWrap} pointerEvents="box-none">
-                  <Text style={styles.announcementRowTextEmphasis} numberOfLines={1} ellipsizeMode="tail">
-                    {annTrim}
-                  </Text>
-                </View>
-              ) : (
-                <View style={styles.announcementTextWrap}>
-                  <Text style={styles.announcementRowPlaceholder}>Add announcement</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-        );
-      })()}
-
+      {!isPending ? <GroupDowngradeBanner group={group} quota={quota} userId={currentUserId} /> : null}
       <KeyboardSafeScrollView
         style={styles.groupScrollView}
         contentContainerStyle={styles.groupScrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
       >
+        <GroupAnnouncements
+          key={group.id}
+          group={group}
+          userId={currentUserId ?? ''}
+          canEdit={canEditAnnouncement}
+        />
         <View style={styles.groupMainCardWrap}>
           <View style={styles.groupMainCard}>
           <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
@@ -983,15 +831,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
         currentUserId &&
         (group.membershipStatus === 'member' || group.membershipStatus === 'admin') ? (
           <GroupParentSection groupId={groupId} userId={currentUserId} isAdmin={isAdmin} />
-        ) : null}
-
-        {!isPending && (deletionScheduledAt || (group.pendingSizeTier && group.graceEndsAt)) ? (
-          <GroupDowngradeBanner
-            pendingSizeTier={group.pendingSizeTier}
-            graceEndsAt={group.graceEndsAt}
-            deletionScheduledAt={deletionScheduledAt}
-            uploadsClosed={quota?.graceStarted === true}
-          />
         ) : null}
 
         {!isPending &&
@@ -1310,24 +1149,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
           </TouchableOpacity>
         </Modal>
       )}
-
-      {showAnnouncementReadModal ? (
-        <Modal {...edgeToEdgeModalProps} visible animationType="slide" onRequestClose={closeAnnouncementModal}>
-          {/* Modal has its own window; provider keeps top inset reliable. */}
-          <SafeAreaProvider>
-            <AnnouncementModalBody
-              groupName={group.name}
-              announcement={(group.announcement ?? '').trim()}
-              draftAnnouncement={draftAnnouncement}
-              setDraftAnnouncement={setDraftAnnouncement}
-              canEditAnnouncement={canEditAnnouncement}
-              updatePending={updateGroup.isPending}
-              onClose={closeAnnouncementModal}
-              onSave={() => void saveAnnouncement()}
-            />
-          </SafeAreaProvider>
-        </Modal>
-      ) : null}
 
     </>
   );
@@ -1724,20 +1545,6 @@ const styles = createThemedStyles(() => ({
   membersPreviewAvatarOverlap: { marginLeft: -9 },
   membersPreviewCount: { fontSize: 12, fontFamily: Fonts.semiBold, color: Colors.textSub },
   membersModalWrap: { flex: 1, backgroundColor: Colors.bg },
-  announcementModalRoot: {
-    flex: 1,
-    backgroundColor: Colors.bg,
-    overflow: 'hidden',
-  },
-  announcementModalHeaderActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
-  announcementModalScrollContent: {
-    flexGrow: 1,
-    paddingBottom: 24,
-  },
   membersModalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1754,91 +1561,4 @@ const styles = createThemedStyles(() => ({
   membersModalClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   membersModalScroll: { flex: 1 },
   membersModalCardWrap: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
-  announcementSection: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 2,
-  },
-  announcementModalEditHeader: {
-    fontSize: 16,
-    fontFamily: Fonts.semiBold,
-    color: Colors.accent,
-    paddingRight: 4,
-  },
-  announcementModalSaveHeaderBtn: {
-    minWidth: 48,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  announcementModalBodyText: {
-    fontSize: 16,
-    fontFamily: Fonts.regular,
-    color: Colors.text,
-    lineHeight: 24,
-  },
-  announcementModalBodyInput: {
-    width: '100%',
-    minHeight: 200,
-    padding: 0,
-    margin: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    fontSize: 16,
-    fontFamily: Fonts.regular,
-    color: Colors.text,
-    lineHeight: 24,
-    textAlignVertical: 'top',
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as any) : null),
-  },
-  announcementModalEmptyText: {
-    fontSize: 15,
-    fontFamily: Fonts.regular,
-    color: Colors.textMuted,
-    lineHeight: 22,
-  },
-  announcementRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minWidth: 0,
-    minHeight: 52,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.borderStrong,
-    backgroundColor: Colors.surface,
-  },
-  announcementRowHasContent: {
-    backgroundColor: Colors.maybeBg,
-    borderColor: Colors.maybeBorder,
-  },
-  announcementRowLeadingIcon: {
-    marginRight: 10,
-    flexShrink: 0,
-  },
-  announcementTextWrap: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-  },
-  announcementRowText: {
-    fontSize: 14,
-    fontFamily: Fonts.regular,
-    color: Colors.text,
-    lineHeight: 20,
-  },
-  announcementRowTextEmphasis: {
-    fontSize: 14,
-    fontFamily: Fonts.medium,
-    color: Colors.maybe,
-    lineHeight: 20,
-  },
-  announcementRowPlaceholder: {
-    fontSize: 14,
-    fontFamily: Fonts.regular,
-    color: Colors.textMuted,
-    lineHeight: 20,
-  },
 }));

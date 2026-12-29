@@ -902,9 +902,11 @@ export class GroupBillingService {
     return { kind: 'default' };
   }
 
-  /** Owned groups that were not kept, plus already-deleted owned groups, are removed on this date. */
-  public async scheduledDeletionByGroup(groupIds: string[]): Promise<Map<string, Date>> {
-    const result = new Map<string, Date>();
+  /** Dates owned groups are deleted, or kept and reduced to Small, after a downgrade. */
+  public async scheduledDowngradeByGroup(
+    groupIds: string[]
+  ): Promise<{ deletion: Map<string, Date>; reduction: Map<string, Date> }> {
+    const result = { deletion: new Map<string, Date>(), reduction: new Map<string, Date>() };
     const unique = [...new Set(groupIds.filter(Boolean))];
     if (unique.length === 0) return result;
     const owners = await prisma.groupMember.findMany({
@@ -933,9 +935,12 @@ export class GroupBillingService {
         downgradeAt: user.downgradeAt,
       });
       if (!at) continue;
-      const { remove } = await this.classifyOwnedGroups(user.id);
+      const { keep, remove } = await this.classifyOwnedGroups(user.id);
       for (const group of remove) {
-        if (!group.deletedAt) result.set(group.id, at);
+        if (!group.deletedAt) result.deletion.set(group.id, at);
+      }
+      for (const group of keep) {
+        if (parseSizeTier(group.sizeTier) !== 'small') result.reduction.set(group.id, at);
       }
     }
     return result;

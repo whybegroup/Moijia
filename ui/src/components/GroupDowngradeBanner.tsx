@@ -1,4 +1,5 @@
-import { Text, View, StyleSheet } from 'react-native';
+import { Text, View } from 'react-native';
+import type { GroupScoped, OwnedGroupQuota } from '@moijia/client';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { GROUP_TIERS, parseSizeTier } from '../utils/groupTiers';
 import { formatPlanDate } from '../utils/groupPlanPeriod';
@@ -12,25 +13,28 @@ function formatWhen(raw: Date | string | null | undefined): string | null {
 }
 
 export function GroupDowngradeBanner({
-  pendingSizeTier,
-  graceEndsAt,
-  deletionScheduledAt,
-  uploadsClosed = true,
+  group,
+  quota,
+  userId,
   compact = false,
 }: {
-  pendingSizeTier?: string | null;
-  graceEndsAt?: Date | string | null;
-  deletionScheduledAt?: Date | string | null;
-  /** False while the plan is still active and the deletion date is only planned. */
-  uploadsClosed?: boolean;
+  group: GroupScoped;
+  quota?: OwnedGroupQuota;
+  userId: string | null | undefined;
   compact?: boolean;
 }) {
-  const deletionWhen = formatWhen(deletionScheduledAt);
+  const { deletionScheduledAt } = group;
+  const isOwner = !!userId && group.ownerId === userId;
+  const inGrace = !!group.pendingSizeTier && !!group.graceEndsAt;
+  // False while the plan is still active and the downgrade date is only planned.
+  const uploadsClosed = isOwner ? quota?.graceStarted === true : inGrace;
+
   if (deletionScheduledAt) {
+    const deletionWhen = formatWhen(deletionScheduledAt);
     const when = deletionWhen ? `on ${deletionWhen}` : 'soon';
     return (
       <View style={[styles.banner, styles.bannerDanger, compact && styles.bannerCompact]} accessibilityRole="alert">
-        <Text style={styles.title}>
+        <Text style={[styles.title, styles.titleDanger]}>
           {deletionWhen ? `This group will be deleted on ${deletionWhen}` : 'This group will be deleted'}
         </Text>
         <Text style={styles.body}>
@@ -42,17 +46,25 @@ export function GroupDowngradeBanner({
     );
   }
 
-  if (!pendingSizeTier || !graceEndsAt) return null;
-  const ends = formatWhen(graceEndsAt);
+  const reduceAt = inGrace
+    ? group.graceEndsAt
+    : isOwner && quota?.downgradePending
+      ? quota.plannedDowngradeAt
+      : group.sizeReductionScheduledAt;
+  const ends = formatWhen(reduceAt);
   if (!ends) return null;
-  const pending = parseSizeTier(pendingSizeTier);
-  const spec = GROUP_TIERS[pending];
+  const spec = GROUP_TIERS[inGrace ? parseSizeTier(group.pendingSizeTier) : 'small'];
+  if (spec.gb >= GROUP_TIERS[parseSizeTier(group.sizeTier)].gb) return null;
 
   return (
     <View style={[styles.banner, compact && styles.bannerCompact]} accessibilityRole="alert">
-      <Text style={styles.title}>Size change on {ends}</Text>
+      <Text style={[styles.title, styles.titleWarning]}>
+        {`This group will be reduced to ${spec.label} (${spec.gb} GB) on ${ends}`}
+      </Text>
       <Text style={styles.body}>
-        {`New uploads stop once this group is over ${spec.gb} GB. You can still download, delete files, or transfer it until ${ends}. On that date it becomes ${spec.label} (${spec.gb} GB), and older files over that limit are removed.`}
+        {inGrace
+          ? `New uploads stop once this group is over ${spec.gb} GB. You can still download, delete files, or transfer it until ${ends}. Older files over that limit are removed on that date.`
+          : `The plan keeps working until it ends. Older files over ${spec.gb} GB are removed on ${ends}. You can still download, delete files, or transfer the group before then.`}
       </Text>
     </View>
   );
@@ -61,7 +73,7 @@ export function GroupDowngradeBanner({
 const styles = createThemedStyles(() => ({
   banner: {
     marginHorizontal: 20,
-    marginTop: 12,
+    marginTop: 10,
     padding: 14,
     borderRadius: Radius.lg,
     backgroundColor: Colors.maybeBg,
@@ -75,8 +87,10 @@ const styles = createThemedStyles(() => ({
   },
   bannerDanger: {
     backgroundColor: Colors.notGoingBg,
-    borderColor: '#FECACA',
+    borderColor: Colors.dangerBorder,
   },
   title: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.text, marginBottom: 6 },
+  titleDanger: { color: Colors.notGoing },
+  titleWarning: { color: Colors.maybe },
   body: { fontSize: 13, lineHeight: 18, fontFamily: Fonts.regular, color: Colors.textSub },
 }));

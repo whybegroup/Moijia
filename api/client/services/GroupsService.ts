@@ -3,6 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { Group } from '../models/Group';
+import type { GroupAnnouncement } from '../models/GroupAnnouncement';
+import type { GroupAnnouncementInput } from '../models/GroupAnnouncementInput';
 import type { GroupBreadcrumbTrail } from '../models/GroupBreadcrumbTrail';
 import type { GroupHierarchy } from '../models/GroupHierarchy';
 import type { GroupInput } from '../models/GroupInput';
@@ -157,6 +159,118 @@ export class GroupsService {
             url: '/groups/{id}/members',
             path: {
                 'id': id,
+            },
+            query: {
+                'userId': userId,
+            },
+        });
+    }
+    /**
+     * Add an announcement thread at the lowest priority. Requires admin. Returns all threads.
+     * @param id
+     * @param userId
+     * @param requestBody
+     * @returns GroupAnnouncement Created
+     * @throws ApiError
+     */
+    public static createGroupAnnouncement(
+        id: string,
+        userId: string,
+        requestBody: GroupAnnouncementInput,
+    ): CancelablePromise<Array<GroupAnnouncement>> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/groups/{id}/announcements',
+            path: {
+                'id': id,
+            },
+            query: {
+                'userId': userId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+    /**
+     * Write new text for a thread, keeping the previous text. Requires admin. Returns all threads.
+     * @param id
+     * @param announcementId
+     * @param userId
+     * @param requestBody
+     * @returns GroupAnnouncement Created
+     * @throws ApiError
+     */
+    public static replaceGroupAnnouncement(
+        id: string,
+        announcementId: string,
+        userId: string,
+        requestBody: GroupAnnouncementInput,
+    ): CancelablePromise<Array<GroupAnnouncement>> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/groups/{id}/announcements/{announcementId}/entries',
+            path: {
+                'id': id,
+                'announcementId': announcementId,
+            },
+            query: {
+                'userId': userId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+    /**
+     * Edit an existing text in a thread. Requires admin. Returns all threads.
+     * @param id
+     * @param announcementId
+     * @param entryId
+     * @param userId
+     * @param requestBody
+     * @returns GroupAnnouncement Ok
+     * @throws ApiError
+     */
+    public static updateGroupAnnouncementEntry(
+        id: string,
+        announcementId: string,
+        entryId: string,
+        userId: string,
+        requestBody: GroupAnnouncementInput,
+    ): CancelablePromise<Array<GroupAnnouncement>> {
+        return __request(OpenAPI, {
+            method: 'PATCH',
+            url: '/groups/{id}/announcements/{announcementId}/entries/{entryId}',
+            path: {
+                'id': id,
+                'announcementId': announcementId,
+                'entryId': entryId,
+            },
+            query: {
+                'userId': userId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+    /**
+     * Delete an announcement thread. Requires admin. Returns the remaining threads.
+     * @param id
+     * @param announcementId
+     * @param userId
+     * @returns GroupAnnouncement Ok
+     * @throws ApiError
+     */
+    public static deleteGroupAnnouncement(
+        id: string,
+        announcementId: string,
+        userId: string,
+    ): CancelablePromise<Array<GroupAnnouncement>> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/groups/{id}/announcements/{announcementId}',
+            path: {
+                'id': id,
+                'announcementId': announcementId,
             },
             query: {
                 'userId': userId,

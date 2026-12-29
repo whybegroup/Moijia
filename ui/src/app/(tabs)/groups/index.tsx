@@ -15,6 +15,8 @@ import { DowngradeNotice } from '../../../components/DowngradeNotice';
 import { ListAdCard } from '../../../components/ListAdCard';
 import { useAdsEnabled } from '../../../hooks/useAdsEnabled';
 import { formatPlanDate } from '../../../utils/groupPlanPeriod';
+import { GROUP_TIERS, parseSizeTier, type GroupSizeTier } from '../../../utils/groupTiers';
+import { groupAnnouncements } from '../../../utils/groupAnnouncements';
 import { apiErrorMessage } from '../../../utils/apiErrors';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
 
@@ -29,6 +31,7 @@ type GroupCardProps = {
   isFavorite: boolean;
   onToggleFavorite: (groupId: string) => void;
   warningNote?: string;
+  reductionNote?: string;
   /** When set, the card is a checkbox for keeping this group. */
   selection?: { checked: boolean; disabled: boolean; onToggle: () => void };
 };
@@ -44,11 +47,13 @@ function GroupCard({
   isFavorite,
   onToggleFavorite,
   warningNote,
+  reductionNote,
   selection,
 }: GroupCardProps) {
   const userColorHex = groupColors[g.id] || getDefaultGroupThemeFromName(g.name);
   const p = getGroupColor(userColorHex);
-  const announcementTrim = (g.announcement ?? '').trim();
+  const announcements = groupAnnouncements(g);
+  const announcementTrim = (announcements[0]?.entries[0]?.body ?? '').trim();
   const evCount = events.filter((e) => {
     const start = new Date(e.start);
     return e.groupId === g.id && start >= now && start <= upcomingWeekEnd;
@@ -59,6 +64,7 @@ function GroupCard({
       style={[
         styles.groupItemCard,
         !!warningNote && styles.groupItemCardWarning,
+        !!reductionNote && styles.groupItemCardReduction,
         selection?.checked && styles.groupItemCardChecked,
       ]}
     >
@@ -103,6 +109,9 @@ function GroupCard({
                   <Text style={styles.groupAnnouncementText} numberOfLines={1} ellipsizeMode="tail">
                     {announcementTrim}
                   </Text>
+                  {announcements.length > 1 ? (
+                    <Text style={styles.groupAnnouncementMore}>{`+${announcements.length - 1}`}</Text>
+                  ) : null}
                 </View>
               ) : null}
             </View>
@@ -148,6 +157,12 @@ function GroupCard({
           <Text style={styles.warningNote}>{warningNote}</Text>
         </View>
       ) : null}
+      {reductionNote ? (
+        <View style={[styles.warningBanner, styles.reductionBanner]} accessibilityRole="alert">
+          <Ionicons name="warning" size={16} color={Colors.maybe} />
+          <Text style={[styles.warningNote, styles.reductionNote]}>{reductionNote}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -155,6 +170,12 @@ function GroupCard({
 function deletionWarning(at: Date | string | null | undefined): string {
   const date = at ? formatPlanDate(at) : '';
   return date ? `Will be deleted on ${date}` : 'Will be deleted';
+}
+
+function reductionWarning(tier: GroupSizeTier, at: Date | string | null | undefined): string {
+  const { label, gb } = GROUP_TIERS[tier];
+  const date = at ? formatPlanDate(at) : '';
+  return `Will be reduced to ${label} (${gb} GB)${date ? ` on ${date}` : ''}`;
 }
 
 function GroupSection({
@@ -260,6 +281,18 @@ export default function GroupsScreen() {
     } else if (g.deletionScheduledAt) {
       warningNote = deletionWarning(g.deletionScheduledAt);
     }
+    let reductionNote: string | undefined;
+    if (!warningNote) {
+      const current = GROUP_TIERS[parseSizeTier(g.sizeTier)].gb;
+      const reduceAt =
+        downgradePending && g.ownerId === currentUserId ? downgradeWhen : g.sizeReductionScheduledAt;
+      if (g.pendingSizeTier && g.graceEndsAt) {
+        const next = parseSizeTier(g.pendingSizeTier);
+        if (GROUP_TIERS[next].gb < current) reductionNote = reductionWarning(next, g.graceEndsAt);
+      } else if (reduceAt && GROUP_TIERS.small.gb < current) {
+        reductionNote = reductionWarning('small', reduceAt);
+      }
+    }
     return (
       <GroupCard
         key={g.id}
@@ -273,6 +306,7 @@ export default function GroupsScreen() {
         isFavorite={favoriteIds.has(g.id)}
         onToggleFavorite={toggleFavorite}
         warningNote={warningNote}
+        reductionNote={reductionNote}
         selection={
           showKeeperPicker
             ? {
@@ -425,8 +459,15 @@ const styles = createThemedStyles(() => ({
     marginTop: 6,
     minWidth: 0,
   },
+  groupAnnouncementMore: {
+    flexShrink: 0,
+    fontSize: 13,
+    fontFamily: Fonts.semiBold,
+    color: Colors.maybe,
+    lineHeight: 18,
+  },
   groupAnnouncementText: {
-    flex: 1,
+    flexShrink: 1,
     minWidth: 0,
     fontSize: 13,
     fontFamily: Fonts.medium,
@@ -469,6 +510,9 @@ const styles = createThemedStyles(() => ({
     borderTopColor: Colors.dangerBorder,
   },
   warningNote: { flex: 1, fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.notGoing },
+  groupItemCardReduction: { borderColor: Colors.maybeBorder },
+  reductionBanner: { backgroundColor: Colors.maybeBg, borderTopColor: Colors.maybeBorder },
+  reductionNote: { color: Colors.maybe },
   keeperButton: {
     marginTop: 6,
     marginBottom: 6,

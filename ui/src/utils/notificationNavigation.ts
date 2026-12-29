@@ -3,6 +3,7 @@ import { Notification } from '@moijia/client';
 import type { Href } from 'expo-router';
 import { resetNavigationLocks, runGuardedNavigation } from './navigationGuard';
 import { navigateToEventCommentMention, navigateToGroupForumMention } from './tabBreadcrumbNav';
+import { queryClient } from '../config/queryClient';
 
 export type NotificationNavPayload = {
   type?: string | null;
@@ -15,12 +16,52 @@ export type NotificationNavPayload = {
   navigable?: boolean;
 };
 
+/** Identifies the content a path shows, so the same event or poll matches across routes. */
+function pageKey(pathname: string): string | null {
+  const path = pathname.split(/[?#]/)[0].replace(/\/+$/, '');
+  const nested = path.match(/^(?:\/groups|\/events\/group)\/([^/]+)(?:\/(.+))?$/);
+  if (nested) {
+    const [, groupId, rest = ''] = nested;
+    const detail = rest.match(/^(events|polls)\/([^/]+)$/);
+    if (detail) return `${detail[1]}/${detail[2]}`;
+    return `groups/${groupId}/${rest}`;
+  }
+  const detail = path.match(/^\/(events|polls)\/([^/]+)$/);
+  return detail ? `${detail[1]}/${detail[2]}` : null;
+}
+
+function targetPageKey(payload: NotificationNavPayload): string | null {
+  const { dest, type, groupId, eventId, pollId, postId, commentId } = payload;
+  if (groupId && postId) return `groups/${groupId}/forum`;
+  if (eventId && commentId) return `events/${eventId}`;
+  if (type === 'group_join_request' && groupId) return `groups/${groupId}/members`;
+  if (dest === Notification.dest.EVENT && eventId) return `events/${eventId}`;
+  if (dest === Notification.dest.GROUP && groupId) return `groups/${groupId}/`;
+  if (dest === Notification.dest.POLL && pollId) return `polls/${pollId}`;
+  return null;
+}
+
+async function refreshCurrentPage(router: Router, payload: NotificationNavPayload): Promise<void> {
+  await queryClient.invalidateQueries();
+  // Focus after refetching so newly created content is already loaded.
+  if (payload.groupId && payload.postId) {
+    router.setParams({ postId: payload.postId, commentId: payload.commentId ?? undefined });
+  } else if (payload.eventId && payload.commentId) {
+    router.setParams({ commentId: payload.commentId });
+  }
+}
+
 export function navigateFromNotificationPayload(
   router: Router,
   pathname: string,
   payload: NotificationNavPayload
 ): void {
   if (payload.navigable === false) return;
+  const target = targetPageKey(payload);
+  if (target && target === pageKey(pathname)) {
+    void refreshCurrentPage(router, payload);
+    return;
+  }
   resetNavigationLocks();
   const dest = payload.dest;
   runGuardedNavigation(() => {

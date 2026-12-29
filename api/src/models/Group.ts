@@ -11,8 +11,10 @@ export interface Group {
   name: string;
   /** Group description */
   desc: string;
-  /** Group announcement (visible to all members) */
+  /** Current text of the highest-priority announcement (visible to all members) */
   announcement?: string | null;
+  /** All announcement threads, highest priority first */
+  announcements?: GroupAnnouncement[];
   /** Group thumbnail/avatar URL */
   thumbnail?: string | null;
   /** Cover / banner image URLs (uploaded), ordered */
@@ -60,6 +62,8 @@ export interface GroupScoped {
   name: string;
   desc: string;
   announcement?: string | null;
+  /** All announcement threads, highest priority first */
+  announcements?: GroupAnnouncement[];
   thumbnail?: string | null;
   coverPhotos: string[];
   avatarSeed?: string | null;
@@ -76,6 +80,8 @@ export interface GroupScoped {
    * Absent for groups that stay.
    */
   deletionScheduledAt?: Date | null;
+  /** When the owner's downgrade will reduce this kept group to Small. */
+  sizeReductionScheduledAt?: Date | null;
   /** Bytes used by this group's images and file attachments. Present on group detail. */
   usedStorageBytes?: number;
   memberCount: number;
@@ -126,6 +132,7 @@ export interface GroupInput {
 export interface GroupUpdate {
   name?: string;
   desc?: string;
+  /** Replaces the text of the highest-priority announcement, creates one if none exists, or removes it when empty. */
   announcement?: string | null;
   thumbnail?: string | null;
   coverPhotos?: string[];
@@ -141,6 +148,27 @@ export interface GroupUpdate {
   parentInviteCode?: string | null;
   /** When true, removes the current parent and cancels a pending parent request. */
   clearParent?: boolean;
+}
+
+export interface GroupAnnouncementEntry {
+  id: string;
+  body: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** An announcement thread. */
+export interface GroupAnnouncement {
+  id: string;
+  /** Fixed order assigned at creation. Lower values have higher priority. */
+  position: number;
+  createdAt: Date;
+  /** Newest first. The first entry is the current text. */
+  entries: GroupAnnouncementEntry[];
+}
+
+export interface GroupAnnouncementInput {
+  body: string;
 }
 
 /**

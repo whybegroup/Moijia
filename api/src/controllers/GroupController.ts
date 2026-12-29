@@ -17,6 +17,8 @@ import {
   GroupScoped,
   GroupInput,
   GroupUpdate,
+  GroupAnnouncement,
+  GroupAnnouncementInput,
   User,
   MembershipRequestAction,
   GroupPost,
@@ -142,6 +144,55 @@ export class GroupController extends Controller {
     await this.groupService.update(id, body);
     const updated = await this.groupService.getByIdForUser(id, userId);
     return updated!;
+  }
+
+  /** Add an announcement thread at the lowest priority. Requires admin. Returns all threads. */
+  @Post('{id}/announcements')
+  @SuccessResponse('201', 'Created')
+  public async createGroupAnnouncement(
+    @Path() id: string,
+    @QueryParam() userId: string,
+    @Body() body: GroupAnnouncementInput
+  ): Promise<GroupAnnouncement[]> {
+    const announcements = await this.groupService.createAnnouncement(id, userId, body.body);
+    this.setStatus(201);
+    return announcements;
+  }
+
+  /** Write new text for a thread, keeping the previous text. Requires admin. Returns all threads. */
+  @Post('{id}/announcements/{announcementId}/entries')
+  @SuccessResponse('201', 'Created')
+  public async replaceGroupAnnouncement(
+    @Path() id: string,
+    @Path() announcementId: string,
+    @QueryParam() userId: string,
+    @Body() body: GroupAnnouncementInput
+  ): Promise<GroupAnnouncement[]> {
+    const announcements = await this.groupService.replaceAnnouncement(id, announcementId, userId, body.body);
+    this.setStatus(201);
+    return announcements;
+  }
+
+  /** Edit an existing text in a thread. Requires admin. Returns all threads. */
+  @Patch('{id}/announcements/{announcementId}/entries/{entryId}')
+  public async updateGroupAnnouncementEntry(
+    @Path() id: string,
+    @Path() announcementId: string,
+    @Path() entryId: string,
+    @QueryParam() userId: string,
+    @Body() body: GroupAnnouncementInput
+  ): Promise<GroupAnnouncement[]> {
+    return this.groupService.updateAnnouncementEntry(id, announcementId, entryId, userId, body.body);
+  }
+
+  /** Delete an announcement thread. Requires admin. Returns the remaining threads. */
+  @Delete('{id}/announcements/{announcementId}')
+  public async deleteGroupAnnouncement(
+    @Path() id: string,
+    @Path() announcementId: string,
+    @QueryParam() userId: string
+  ): Promise<GroupAnnouncement[]> {
+    return this.groupService.deleteAnnouncement(id, announcementId, userId);
   }
 
   /**

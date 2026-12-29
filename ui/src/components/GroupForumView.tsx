@@ -489,10 +489,20 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
 
   useEffect(() => {
     if (!focusPostId) return;
-    pendingScrollToFocusPostIdRef.current = focusPostId;
     if (focusCommentId) {
       setExpandedCommentsByPost((prev) => ({ ...prev, [focusPostId]: true }));
     }
+    // A post that is already laid out won't fire onLayout again.
+    const top = postTopByIdRef.current[focusPostId];
+    if (top == null) {
+      pendingScrollToFocusPostIdRef.current = focusPostId;
+      return;
+    }
+    pendingScrollToFocusPostIdRef.current = null;
+    const frame = requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, top - 12), animated: true });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [focusPostId, focusCommentId]);
 
   useEffect(() => {
