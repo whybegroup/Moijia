@@ -33,7 +33,7 @@ export function PostsChrome() {
           icon={<Ionicons name="newspaper-outline" size={22} color={Colors.text} />}
           trailing={
             <>
-              <HomeSearchButton onPress={() => router.push(homeSearchHref('posts'))} />
+              <HomeSearchButton onPress={() => router.push(homeSearchHref())} />
               <NotificationBellButton
                 showNotifs={showNotifs}
                 onPress={() => setShowNotifs(true)}

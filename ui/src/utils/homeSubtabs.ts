@@ -16,8 +16,8 @@ export const HOME_SUBTAB_HREF: Record<HomeSubtab, Href> = {
   posts: '/(tabs)/posts',
 };
 
-export function homeSearchHref(from: HomeSubtab): Href {
-  return `/(tabs)/search?from=${from}` as Href;
+export function homeSearchHref(): Href {
+  return '/(tabs)/search' as Href;
 }
 
 export function homeSubtabFromSearchParam(value: string | undefined): HomeSubtab | null {

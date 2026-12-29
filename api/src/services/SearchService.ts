@@ -217,7 +217,32 @@ export class SearchService {
       return new Date(b.updatedAt ?? 0).getTime() - new Date(a.updatedAt ?? 0).getTime();
     });
 
-    return ranked.map(({ _rank, _distance, _exact, _prefix, ...hit }) => hit);
+    const hits = ranked.map(({ _rank, _distance, _exact, _prefix, ...hit }) => hit);
+    if (hits.length === 0) return hits;
+
+    const now = new Date();
+    const weekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const upcoming = await prisma.event.findMany({
+      where: {
+        groupId: { in: hits.map((h) => h.id) },
+        start: { gte: now, lte: weekEnd },
+      },
+      select: { groupId: true, isPublic: true },
+    });
+    const memberGroupIds = new Set(
+      hits
+        .filter((h) => h.membershipStatus === 'member' || h.membershipStatus === 'admin')
+        .map((h) => h.id)
+    );
+    const counts = new Map<string, number>();
+    for (const event of upcoming) {
+      if (!memberGroupIds.has(event.groupId) && !event.isPublic) continue;
+      counts.set(event.groupId, (counts.get(event.groupId) ?? 0) + 1);
+    }
+    return hits.map((hit) => ({
+      ...hit,
+      upcomingEventCount: counts.get(hit.id) ?? 0,
+    }));
   }
 
   private async searchEvents(

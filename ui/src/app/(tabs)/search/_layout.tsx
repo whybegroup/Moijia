@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../../constants/theme';
 import { SearchTopHeader } from '../../../components/SearchTopHeader';
@@ -11,19 +11,13 @@ import { useTutorial } from '../../../contexts/TutorialContext';
 import { useCurrentUserContext } from '../../../contexts/CurrentUserContext';
 import { useAppRouter as useRouter } from '../../../hooks/useAppRouter';
 import { useGroups, useNotifications, useAllGroupMemberColors } from '../../../hooks/api';
-import { firstSearchParam } from '../../../utils/navigationReturn';
-import {
-  HOME_SUBTAB_HREF,
-  homeSubtabFromSearchParam,
-} from '../../../utils/homeSubtabs';
+import { HOME_SUBTAB_HREF } from '../../../utils/homeSubtabs';
 
 export default function SearchLayout() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { visible: tutorialVisible } = useTutorial();
   const { userId: currentUserId } = useCurrentUserContext();
-  const params = useLocalSearchParams<{ from?: string | string[] }>();
-  const from = homeSubtabFromSearchParam(firstSearchParam(params.from)) ?? 'groups';
   const { data: allGroups = [] } = useGroups(currentUserId ?? '', true);
   const { data: notifs = [], isLoading: notifsLoading } = useNotifications(currentUserId || '');
   const { data: groupColors = {} } = useAllGroupMemberColors(currentUserId || '');
@@ -34,7 +28,10 @@ export default function SearchLayout() {
     <View style={styles.root}>
       <View style={[styles.chrome, { paddingTop: insets.top }]}>
         <SearchTopHeader
-          onBack={() => router.dismissTo(HOME_SUBTAB_HREF[from])}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.dismissTo(HOME_SUBTAB_HREF.groups);
+          }}
           trailing={
             <NotificationBellButton
               showNotifs={showNotifs}

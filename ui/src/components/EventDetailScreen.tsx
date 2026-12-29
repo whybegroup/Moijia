@@ -18,7 +18,6 @@ import {
   TextInput,
   StyleSheet,
   Modal,
-  Linking,
   Alert,
   Animated,
   type StyleProp,
@@ -118,6 +117,7 @@ import { parseNotGroupMemberError } from '../utils/apiErrors';
 import { openContentLink } from '../utils/inAppLinks';
 import { useShareLinkJoinPrompt } from '../hooks/useShareLinkJoinPrompt';
 import { LocationSuggestionCard } from './LocationSuggestionCard';
+import { LocationActionsSheet } from './LocationActionsSheet';
 import { resolvePlaceSuggestionDetails } from '../utils/locationSuggestions';
 import { parseReturnToParam, withReturnTo } from '../utils/navigationReturn';
 import {
@@ -129,7 +129,6 @@ import {
   type GroupsTabNavCallbacks,
 } from '../utils/tabBreadcrumbNav';
 import { buildGroupDetailUrl } from '../utils/breadcrumbUrl';
-import * as Clipboard from 'expo-clipboard';
 import Toast from 'react-native-toast-message';
 import {
   formatWallDateFromUtcIso,
@@ -602,6 +601,7 @@ export function EventDetailScreen({
 
   const [showAttend,  setShowAttend]  = useState(false);
   const [showShareSheet, setShowShareSheet] = useState(false);
+  const [locationActionsQuery, setLocationActionsQuery] = useState<string | null>(null);
   const [memoFor,     setMemoFor]     = useState<RSVPInput.status | null>(null);
   const [commentDraft, setCommentDraft] = useState('');
   const [commentDraftPhotos, setCommentDraftPhotos] = useState<string[]>([]);
@@ -703,56 +703,6 @@ export function EventDetailScreen({
     setEditingEvent(false);
     pendingAfterSuccessfulSaveRef.current = null;
   }, [eventId]);
-
-  const openLocationInMaps = useCallback(async (rawQuery: string) => {
-    const query = rawQuery.trim();
-    if (!query) return;
-    const encoded = encodeURIComponent(query);
-    const appleUrl = `http://maps.apple.com/?q=${encoded}`;
-    const googleWebUrl = `https://www.google.com/maps/search/?api=1&query=${encoded}`;
-    const googleSchemeUrl = `comgooglemaps://?q=${encoded}`;
-
-    const openApple = async () => {
-      try {
-        await Linking.openURL(appleUrl);
-      } catch {
-        await Linking.openURL(googleWebUrl);
-      }
-    };
-    const openGoogle = async () => {
-      try {
-        const canOpenGoogleScheme = await Linking.canOpenURL(googleSchemeUrl);
-        if (canOpenGoogleScheme) {
-          await Linking.openURL(googleSchemeUrl);
-        } else {
-          await Linking.openURL(googleWebUrl);
-        }
-      } catch {
-        await Linking.openURL(googleWebUrl);
-      }
-    };
-
-    if (Platform.OS === 'web') {
-      await Linking.openURL(googleWebUrl);
-      return;
-    }
-    Alert.alert('Open location in maps', query, [
-      { text: 'Apple Maps', onPress: () => void openApple() },
-      { text: 'Google Maps', onPress: () => void openGoogle() },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
-  }, []);
-
-  const copyLocationToClipboard = useCallback(async (text: string) => {
-    const value = text.trim();
-    if (!value) return;
-    try {
-      await Clipboard.setStringAsync(value);
-      Toast.show({ type: 'success', text1: 'Address copied' });
-    } catch {
-      Toast.show({ type: 'error', text1: 'Could not copy address' });
-    }
-  }, []);
 
   const resolveLocationCopyText = useCallback(
     (ev: {
@@ -2686,8 +2636,12 @@ export function EventDetailScreen({
               {canEditLive ? (
                 <InfoRowSlot
                   ionicon="location-outline"
-                  onIconPress={() => void openLocationInMaps(draftLocation)}
-                  iconAccessibilityLabel="Search location in maps"
+                  onIconPress={
+                    draftLocation.trim()
+                      ? () => setLocationActionsQuery(draftLocation.trim())
+                      : undefined
+                  }
+                  iconAccessibilityLabel="Location actions"
                 >
                   <View>
                     <View style={styles.eventLocationInputWrap}>
@@ -2764,19 +2718,12 @@ export function EventDetailScreen({
                 <InfoRowSlot
                   ionicon="location-outline"
                   onPress={
-                    displayEv.location?.trim() && displayEv.locationLinkable
-                      ? () => void openLocationInMaps(displayEv.location!.trim())
-                      : undefined
-                  }
-                  onLongPress={
                     displayEv.location?.trim()
-                      ? () => void copyLocationToClipboard(resolveLocationCopyText(displayEv))
+                      ? () => setLocationActionsQuery(resolveLocationCopyText(displayEv))
                       : undefined
                   }
                   accessibilityLabel={
-                    displayEv.locationLinkable
-                      ? 'Open location in maps. Long press to copy address.'
-                      : 'Location. Long press to copy address.'
+                    displayEv.location?.trim() ? 'Location actions' : undefined
                   }
                 >
                   {displayEv.location?.trim() ? (
@@ -3498,6 +3445,12 @@ export function EventDetailScreen({
           </View>
         </Modal>
       ) : null}
+
+      <LocationActionsSheet
+        visible={!!locationActionsQuery}
+        query={locationActionsQuery ?? ''}
+        onClose={() => setLocationActionsQuery(null)}
+      />
 
       <EventShareSheet
         visible={showShareSheet}

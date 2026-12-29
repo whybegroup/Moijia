@@ -52,6 +52,34 @@ export function formatSuggestionDistance(meters: number): string {
   return `${Math.round(miles)} mi`;
 }
 
+export type LocationDisplayLines = {
+  name: string;
+  address: string | null;
+};
+
+/** Split a stored place into a name line and an address line when both exist. */
+export function locationDisplayLines(place: {
+  location?: string | null;
+  locationName?: string | null;
+  locationAddress?: string | null;
+}): LocationDisplayLines | null {
+  const name = (place.locationName ?? '').trim();
+  const address = (place.locationAddress ?? '').trim();
+  const label = (place.location ?? '').trim();
+  if (!name && !address && !label) return null;
+
+  if (name) {
+    let addressLine = address;
+    if (!addressLine && label && label.toLowerCase().startsWith(name.toLowerCase())) {
+      addressLine = label.slice(name.length).replace(/^[\s,–—-]+/u, '').trim();
+    }
+    if (addressLine && addressLine.toLowerCase() === name.toLowerCase()) addressLine = '';
+    return { name, address: addressLine || null };
+  }
+
+  return { name: label || address, address: null };
+}
+
 /** Prefer an address string that includes a street number when possible. */
 function resolveAddress(full: string, name: string, secondary: string): string {
   let fromFull = '';

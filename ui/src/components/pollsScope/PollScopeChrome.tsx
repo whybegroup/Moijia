@@ -74,7 +74,7 @@ export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
             icon={<Ionicons name="bar-chart-outline" size={22} color={Colors.text} />}
             trailing={
               <>
-                <HomeSearchButton onPress={() => router.push(homeSearchHref('polls'))} />
+                <HomeSearchButton onPress={() => router.push(homeSearchHref())} />
                 <NotificationBellButton
                   showNotifs={showNotifs}
                   onPress={() => setShowNotifs((p) => !p)}

@@ -105,6 +105,10 @@ export type SearchGroupHit = {
     deletedBy?: string | null;
     snippet?: string;
     distanceMeters?: number;
+    /**
+     * Events starting in the next 7 days. Non-members only see public events.
+     */
+    upcomingEventCount?: number;
 };
 export namespace SearchGroupHit {
     export enum sizeTier {

@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, Pressable, StyleSheet } from 'react-nativ
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { getGroupColor, getDefaultGroupThemeFromName, fmtTime, getMyWaitlistPosition } from '../utils/helpers';
+import { locationDisplayLines } from '../utils/locationSuggestions';
 import type { EventDetailed, GroupScoped, User } from '@moijia/client';
 import { UserAvatarStack } from './UserAvatarStack';
 import { createThemedStyles } from '../constants/createThemedStyles';
@@ -59,6 +60,7 @@ export function EventRow({ ev, group, groupColorHex, onPress, onGroupPress, isLa
     };
   };
 
+  const locationLines = locationDisplayLines(ev);
   const isMultiDay = evStart.toDateString() !== evEnd.toDateString();
   
   let timeDisplay = '';
@@ -140,12 +142,19 @@ export function EventRow({ ev, group, groupColorHex, onPress, onGroupPress, isLa
             {metaParts}
           </Text>
         </View>
-        {ev.location ? (
+        {locationLines ? (
           <View style={styles.locationRow}>
             <Ionicons name="location-outline" size={14} color={Colors.textMuted} style={styles.metaIcon} />
-            <Text style={styles.location} numberOfLines={1}>
-              {ev.location}
-            </Text>
+            <View style={styles.locationText}>
+              <Text style={styles.location} numberOfLines={1}>
+                {locationLines.name}
+              </Text>
+              {locationLines.address ? (
+                <Text style={styles.location} numberOfLines={2}>
+                  {locationLines.address}
+                </Text>
+              ) : null}
+            </View>
           </View>
         ) : null}
         {(minN > 0 || maxN > 0) && !isPast && (
@@ -370,8 +379,8 @@ const styles = createThemedStyles(() => ({
   hoursLeftText: {
     fontSize: 12, fontFamily: Fonts.medium, color: Colors.maybe,
   },
+  locationText: { flex: 1, minWidth: 0 },
   location: {
-    flex: 1,
     fontSize: 12,
     fontFamily: Fonts.regular,
     color: Colors.textMuted,

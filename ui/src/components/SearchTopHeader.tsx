@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Layout } from '../constants/theme';
+import { Colors, Fonts, Layout } from '../constants/theme';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function SearchTopHeader({
@@ -21,7 +21,8 @@ export function SearchTopHeader({
       >
         <Ionicons name="chevron-back" size={16} color={Colors.text} />
       </TouchableOpacity>
-      {trailing}
+      <Text style={styles.title}>Search</Text>
+      <View style={styles.trailing}>{trailing}</View>
     </View>
   );
 }
@@ -47,5 +48,16 @@ const styles = createThemedStyles(() => ({
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  title: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 18,
+    fontFamily: Fonts.extraBold,
+    color: Colors.text,
+  },
+  trailing: {
+    minWidth: 34,
+    alignItems: 'flex-end',
   },
 }));

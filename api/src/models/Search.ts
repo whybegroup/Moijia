@@ -8,6 +8,8 @@ export type SearchType = 'groups' | 'events' | 'polls' | 'posts';
 export interface SearchGroupHit extends GroupScoped {
   snippet?: string;
   distanceMeters?: number;
+  /** Events starting in the next 7 days. Non-members only see public events. */
+  upcomingEventCount?: number;
 }
 
 export interface SearchEventHit extends EventDetailed {

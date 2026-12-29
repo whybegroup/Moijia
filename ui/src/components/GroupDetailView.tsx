@@ -20,7 +20,9 @@ import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { getGroupColor, getDefaultGroupThemeFromName } from '../utils/helpers';
+import { locationDisplayLines } from '../utils/locationSuggestions';
 import { Btn, formSectionTitleStyle, Sheet } from './ui';
+import { LocationActionsSheet } from './LocationActionsSheet';
 import { showJoinGroupToast } from '../utils/joinGroupToast';
 import { apiErrorMessage } from '../utils/apiErrors';
 import {
@@ -277,6 +279,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const [inviteSheetOpen, setInviteSheetOpen] = useState(false);
+  const [locationActionsOpen, setLocationActionsOpen] = useState(false);
   const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [avatarSeedDraft, setAvatarSeedDraft] = useState('');
@@ -353,6 +356,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const canEditAnnouncement = !isPending && (isAdmin || isOwner);
   const visiblePendingMembers = (isAdmin || isOwner) ? pendingRequestUsers : [];
   const membersCount = group.memberCount ?? (group.memberIds ?? []).length;
+  const groupLocationLines = locationDisplayLines(group);
   const membersPreviewLabel = `${membersCount} member${membersCount === 1 ? '' : 's'}`;
   const pendingRequestsLabel =
     visiblePendingMembers.length > 0
@@ -718,14 +722,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
           )}
           {!(canEditMain && editingGroupProfile) ? (
             <>
-              {group.location?.trim() ? (
-                <View style={styles.groupLocationRow}>
-                  <Ionicons name="location-outline" size={16} color={Colors.textSub} />
-                  <Text style={styles.groupLocationText} numberOfLines={2}>
-                    {group.location.trim()}
-                  </Text>
-                </View>
-              ) : null}
               <View style={styles.groupMetaRow}>
                 {group.category?.trim() ? (
                   <View style={styles.groupMetaItem}>
@@ -766,6 +762,27 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                   </Text>
                 </View>
               </View>
+              {groupLocationLines ? (
+                <TouchableOpacity
+                  style={styles.groupLocationRow}
+                  onPress={() => setLocationActionsOpen(true)}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel="Location actions"
+                >
+                  <Ionicons name="location-outline" size={16} color={Colors.textSub} />
+                  <View style={styles.groupLocationTextWrap}>
+                    <Text style={styles.groupLocationText} numberOfLines={1}>
+                      {groupLocationLines.name}
+                    </Text>
+                    {groupLocationLines.address ? (
+                      <Text style={styles.groupLocationAddress} numberOfLines={2}>
+                        {groupLocationLines.address}
+                      </Text>
+                    ) : null}
+                  </View>
+                </TouchableOpacity>
+              ) : null}
               {pendingRequestsLabel ? (
                 <TouchableOpacity
                   onPress={() =>
@@ -1016,6 +1033,17 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
           }
         }}
         isSaving={updateGroup.isPending}
+      />
+
+      <LocationActionsSheet
+        visible={locationActionsOpen}
+        query={
+          (group.location ?? '').trim() ||
+          (groupLocationLines?.address
+            ? `${groupLocationLines.name}, ${groupLocationLines.address}`
+            : groupLocationLines?.name ?? '')
+        }
+        onClose={() => setLocationActionsOpen(false)}
       />
 
       <Sheet
@@ -1539,12 +1567,14 @@ const styles = createThemedStyles(() => ({
   groupPhotoLightboxNavNext: { right: 10 },
   groupLocationRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 6,
-    marginTop: 2,
+    marginTop: 4,
     marginBottom: 4,
   },
-  groupLocationText: { flex: 1, fontSize: 14, fontFamily: Fonts.regular, color: Colors.textSub },
+  groupLocationTextWrap: { flex: 1, minWidth: 0 },
+  groupLocationText: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textSub },
+  groupLocationAddress: { fontSize: 13, fontFamily: Fonts.regular, color: Colors.textMuted, marginTop: 1 },
   groupMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -163,7 +163,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             trailing={
               <>
                 <EventsViewToggle viewMode={viewMode} onViewModeChange={setViewMode} />
-                <HomeSearchButton onPress={() => router.push(homeSearchHref('events'))} />
+                <HomeSearchButton onPress={() => router.push(homeSearchHref())} />
                 <NotificationBellButton
                   showNotifs={showNotifs}
                   onPress={() => setShowNotifs((p) => !p)}

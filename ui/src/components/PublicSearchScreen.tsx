@@ -3,35 +3,128 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, type Href } from 'expo-router';
+import type { Href } from 'expo-router';
 import * as Location from 'expo-location';
+import type {
+  GroupScoped,
+  SearchEventHit,
+  SearchGroupHit,
+  SearchPollHit,
+  SearchPostHit,
+  SearchResponse,
+} from '@moijia/client';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { createThemedStyles } from '../constants/createThemedStyles';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
+import { useAllGroupMemberColors, useEvents, useGroups, useUsers } from '../hooks/api';
 import { useSearch, type SearchType } from '../hooks/api/useSearch';
-import type { SearchResponse } from '@moijia/client';
-import { firstSearchParam } from '../utils/navigationReturn';
-import { homeSubtabFromSearchParam } from '../utils/homeSubtabs';
-import { formatSuggestionDistance } from '../utils/locationSuggestions';
+import { getDefaultGroupThemeFromName, getGroupColor, groupAvatarBorderRadius } from '../utils/helpers';
+import { locationDisplayLines } from '../utils/locationSuggestions';
 import { requestPermissionPrompt } from '../utils/permissions';
 import { resolveDeviceCoords } from '../hooks/useLocationSuggestions';
+import { EventRow } from './EventRow';
+import { GroupAvatar } from './GroupAvatar';
+import { PollRow, getDeadlineUrgency } from './PollRow';
+
+type SearchTab = 'all' | SearchType;
+
+const TABS: Array<{ key: SearchTab; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'groups', label: 'Groups' },
+  { key: 'events', label: 'Events' },
+  { key: 'polls', label: 'Polls' },
+  { key: 'posts', label: 'Posts' },
+];
+
+const ALL_PREVIEW = 3;
+
+function GroupSearchCard({
+  group,
+  colorHex,
+  upcomingEventCount,
+  onPress,
+}: {
+  group: SearchGroupHit;
+  colorHex: string;
+  upcomingEventCount: number;
+  onPress: () => void;
+}) {
+  const p = getGroupColor(colorHex);
+  const location = locationDisplayLines(group);
+  return (
+    <Pressable
+      style={styles.homeCard}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={group.name}
+    >
+      <View style={styles.groupRow}>
+        <View style={[styles.groupIconOuter, { backgroundColor: p.cal }]}>
+          <View style={styles.groupIconInner}>
+            <GroupAvatar seed={group.avatarSeed ?? undefined} thumbnail={group.thumbnail} name={group.name} size={44} />
+          </View>
+        </View>
+        <View style={styles.groupBody}>
+          <Text style={styles.groupName} numberOfLines={1}>
+            {group.name}
+          </Text>
+          <View style={styles.groupMetaRow}>
+            <Ionicons name="people-outline" size={13} color={Colors.textMuted} />
+            <Text style={styles.groupMeta}>{group.memberCount} members</Text>
+          </View>
+          {upcomingEventCount > 0 ? (
+            <View style={styles.groupMetaRow}>
+              <Ionicons name="calendar-outline" size={13} color={Colors.textMuted} />
+              <Text style={styles.groupMeta}>{upcomingEventCount} upcoming events</Text>
+            </View>
+          ) : null}
+          {location ? (
+            <View style={[styles.groupMetaRow, styles.groupLocationRow]}>
+              <Ionicons name="location-outline" size={13} color={Colors.textMuted} style={styles.groupLocationIcon} />
+              <View style={styles.groupLocationText}>
+                <Text style={styles.groupMeta} numberOfLines={1}>
+                  {location.name}
+                </Text>
+                {location.address ? (
+                  <Text style={styles.groupMeta} numberOfLines={2}>
+                    {location.address}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
 
 export function PublicSearchScreen() {
   const router = useRouter();
   const { userId } = useCurrentUserContext();
-  const params = useLocalSearchParams<{ from?: string | string[] }>();
-  const type = (homeSubtabFromSearchParam(firstSearchParam(params.from)) ?? 'groups') as SearchType;
+  const { data: groupsList = [] } = useGroups(userId ?? '');
+  const { data: groupColors = {} } = useAllGroupMemberColors(userId || '');
+  const { data: allUsers = [] } = useUsers();
+  const { data: memberEvents = [] } = useEvents({ userId: userId ?? '' });
+  const upcomingWeekEnd = useMemo(() => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), []);
+  const groupsById = useMemo(() => {
+    const map: Record<string, GroupScoped> = {};
+    for (const g of groupsList) map[g.id] = g;
+    return map;
+  }, [groupsList]);
+  const [tab, setTab] = useState<SearchTab>('all');
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [offset, setOffset] = useState(0);
-  const [loaded, setLoaded] = useState<SearchResponse | null>(null);
+  const [paged, setPaged] = useState<SearchResponse | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), 250);
@@ -60,63 +153,192 @@ export function PublicSearchScreen() {
 
   useEffect(() => {
     setOffset(0);
-    setLoaded(null);
-  }, [debounced, type, coords?.lat, coords?.lon]);
+    setPaged(null);
+  }, [debounced, tab, coords?.lat, coords?.lon]);
 
-  const search = useSearch({
+  const searchArgs = {
     userId: userId ?? '',
-    type,
     q: debounced,
     lat: coords?.lat ?? null,
     lon: coords?.lon ?? null,
-    offset,
+  };
+  const groupsSearch = useSearch({
+    ...searchArgs,
+    type: 'groups',
+    offset: tab === 'groups' ? offset : 0,
+    enabled: tab === 'all' || tab === 'groups',
+  });
+  const eventsSearch = useSearch({
+    ...searchArgs,
+    type: 'events',
+    offset: tab === 'events' ? offset : 0,
+    enabled: tab === 'all' || tab === 'events',
+  });
+  const pollsSearch = useSearch({
+    ...searchArgs,
+    type: 'polls',
+    offset: tab === 'polls' ? offset : 0,
+    enabled: tab === 'all' || tab === 'polls',
+  });
+  const postsSearch = useSearch({
+    ...searchArgs,
+    type: 'posts',
+    offset: tab === 'posts' ? offset : 0,
+    enabled: tab === 'all' || tab === 'posts',
   });
 
+  const activeSearch =
+    tab === 'groups'
+      ? groupsSearch
+      : tab === 'events'
+        ? eventsSearch
+        : tab === 'polls'
+          ? pollsSearch
+          : tab === 'posts'
+            ? postsSearch
+            : null;
+
   useEffect(() => {
-    if (!search.data) return;
+    if (!activeSearch?.data) return;
     if (offset === 0) {
-      setLoaded(search.data);
+      setPaged(activeSearch.data);
       return;
     }
-    setLoaded((prev) => {
-      if (!prev) return search.data ?? null;
+    setPaged((prev) => {
+      if (!prev) return activeSearch.data ?? null;
       return {
-        ...search.data!,
-        groups: [...(prev.groups ?? []), ...(search.data?.groups ?? [])],
-        events: [...(prev.events ?? []), ...(search.data?.events ?? [])],
-        polls: [...(prev.polls ?? []), ...(search.data?.polls ?? [])],
-        posts: [...(prev.posts ?? []), ...(search.data?.posts ?? [])],
+        ...activeSearch.data!,
+        groups: [...(prev.groups ?? []), ...(activeSearch.data?.groups ?? [])],
+        events: [...(prev.events ?? []), ...(activeSearch.data?.events ?? [])],
+        polls: [...(prev.polls ?? []), ...(activeSearch.data?.polls ?? [])],
+        posts: [...(prev.posts ?? []), ...(activeSearch.data?.posts ?? [])],
       };
     });
-  }, [search.data, offset]);
+  }, [activeSearch?.data, offset]);
 
-  const placeholder = useMemo(() => {
-    if (type === 'events') return 'Search events';
-    if (type === 'polls') return 'Search polls';
-    if (type === 'posts') return 'Search posts';
-    return 'Search groups';
-  }, [type]);
+  const loading =
+    (tab === 'all' || tab === 'groups' ? groupsSearch.isLoading : false) ||
+    (tab === 'all' || tab === 'events' ? eventsSearch.isLoading : false) ||
+    (tab === 'all' || tab === 'polls' ? pollsSearch.isLoading : false) ||
+    (tab === 'all' || tab === 'posts' ? postsSearch.isLoading : false);
 
-  const emptyHint =
-    debounced.length === 0
-      ? type === 'groups'
-        ? 'Public groups near you'
-        : type === 'events'
-          ? 'Upcoming public events near you'
-          : 'Type at least 2 characters'
-      : debounced.length < 2
-        ? 'Type at least 2 characters'
-        : null;
+  const groups = (tab === 'groups' ? paged?.groups ?? groupsSearch.data?.groups : groupsSearch.data?.groups) ?? [];
+  const events = (tab === 'events' ? paged?.events ?? eventsSearch.data?.events : eventsSearch.data?.events) ?? [];
+  const polls = (tab === 'polls' ? paged?.polls ?? pollsSearch.data?.polls : pollsSearch.data?.polls) ?? [];
+  const posts = (tab === 'posts' ? paged?.posts ?? postsSearch.data?.posts : postsSearch.data?.posts) ?? [];
 
-  const data = loaded ?? search.data;
-  const rows =
-    type === 'groups'
-      ? data?.groups ?? []
-      : type === 'events'
-        ? data?.events ?? []
-        : type === 'polls'
-          ? data?.polls ?? []
-          : data?.posts ?? [];
+  const queryReady = debounced.length >= 2;
+  const browsing = debounced.length === 0;
+  const showTypeHint = !browsing && !queryReady;
+
+  const emptyHint = useMemo(() => {
+    if (showTypeHint) return 'Type at least 2 characters';
+    if (browsing && (tab === 'polls' || tab === 'posts')) return 'Type at least 2 characters';
+    return null;
+  }, [browsing, showTypeHint, tab]);
+
+  const openGroup = (g: SearchGroupHit) => router.push(`/(tabs)/groups/${g.id}` as Href);
+  const openEvent = (ev: SearchEventHit) => router.push(`/(tabs)/events/${ev.id}` as Href);
+  const openPoll = (poll: SearchPollHit) => router.push(`/(tabs)/polls/${poll.id}` as Href);
+  const openPost = (post: SearchPostHit) =>
+    router.push(`/(tabs)/groups/${post.groupId}/forum?postId=${encodeURIComponent(post.id)}` as Href);
+
+  const groupColor = (groupId: string, name: string) =>
+    groupColors[groupId] || getDefaultGroupThemeFromName(name);
+
+  const upcomingCountForGroup = (g: SearchGroupHit) => {
+    if (typeof g.upcomingEventCount === 'number') return g.upcomingEventCount;
+    const now = new Date();
+    return memberEvents.filter((event) => {
+      const start = new Date(event.start);
+      return event.groupId === g.id && start >= now && start <= upcomingWeekEnd;
+    }).length;
+  };
+
+  const renderGroup = (g: SearchGroupHit) => (
+    <GroupSearchCard
+      key={g.id}
+      group={g}
+      colorHex={groupColor(g.id, g.name)}
+      upcomingEventCount={upcomingCountForGroup(g)}
+      onPress={() => openGroup(g)}
+    />
+  );
+
+  const renderEvent = (ev: SearchEventHit) => {
+    const group = groupsById[ev.groupId];
+    return (
+      <View key={ev.id} style={styles.homeCard}>
+        <EventRow
+          ev={ev}
+          group={group}
+          groupColorHex={groupColor(ev.groupId, group?.name ?? ev.name)}
+          onPress={() => openEvent(ev)}
+          isLast
+          showGroup
+          meId={userId ?? undefined}
+          users={allUsers}
+        />
+      </View>
+    );
+  };
+
+  const renderPoll = (poll: SearchPollHit) => {
+    const group = groupsById[poll.groupId];
+    return (
+      <View key={poll.id} style={styles.homeCard}>
+        <PollRow
+          poll={poll}
+          group={group}
+          groupColorHex={groupColor(poll.groupId, group?.name ?? poll.title)}
+          onPress={() => openPoll(poll)}
+          isLast
+          showGroup
+          urgency={getDeadlineUrgency(poll)}
+        />
+      </View>
+    );
+  };
+
+  const renderPost = (post: SearchPostHit) => (
+    <Pressable
+      key={post.id}
+      style={styles.postCard}
+      onPress={() => openPost(post)}
+      accessibilityRole="button"
+      accessibilityLabel={post.title}
+    >
+      <Text style={styles.postTitle} numberOfLines={2}>
+        {post.title}
+      </Text>
+      {post.groupName ? (
+        <View style={styles.postGroupRow}>
+          <Ionicons name="people-outline" size={14} color={Colors.textMuted} />
+          <Text style={styles.postGroupName} numberOfLines={1}>
+            {post.groupName}
+          </Text>
+        </View>
+      ) : null}
+      {post.snippet ? (
+        <Text style={styles.postSnippet} numberOfLines={2}>
+          {String(post.snippet)}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+
+  const typedRows =
+    tab === 'groups' ? groups : tab === 'events' ? events : tab === 'polls' ? polls : tab === 'posts' ? posts : [];
+  const typedNext = tab === 'all' ? null : (paged ?? activeSearch?.data)?.nextOffset ?? null;
+
+  const allEmpty =
+    tab === 'all' &&
+    !loading &&
+    (queryReady || browsing) &&
+    groups.length === 0 &&
+    events.length === 0 &&
+    polls.length === 0 &&
+    posts.length === 0;
 
   return (
     <View style={styles.root}>
@@ -125,86 +347,115 @@ export function PublicSearchScreen() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder={placeholder}
+          placeholder="Search Moijia"
           placeholderTextColor={Colors.textMuted}
           style={styles.input}
           autoFocus
           autoCorrect={false}
           returnKeyType="search"
         />
-      </View>
-      {emptyHint ? <Text style={styles.hint}>{emptyHint}</Text> : null}
-      {search.isFetching ? (
-        <ActivityIndicator style={{ marginTop: 24 }} color={Colors.accent} />
-      ) : null}
-      {!search.isFetching && !emptyHint && rows.length === 0 ? (
-        <Text style={styles.hint}>No results</Text>
-      ) : null}
-      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-        {type === 'groups'
-          ? (data?.groups ?? []).map((g) => (
-              <Pressable
-                key={g.id}
-                style={styles.row}
-                onPress={() => router.push(`/(tabs)/groups/${g.id}` as Href)}
-              >
-                <Text style={styles.title}>{g.name}</Text>
-                {g.snippet ? <Text style={styles.snippet}>{String(g.snippet)}</Text> : null}
-                {typeof g.distanceMeters === 'number' ? (
-                  <Text style={styles.meta}>{formatSuggestionDistance(g.distanceMeters)}</Text>
-                ) : null}
-              </Pressable>
-            ))
-          : null}
-        {type === 'events'
-          ? (data?.events ?? []).map((ev) => (
-              <Pressable
-                key={ev.id}
-                style={styles.row}
-                onPress={() => router.push(`/(tabs)/events/${ev.id}` as Href)}
-              >
-                <Text style={styles.title}>{ev.name}</Text>
-                {ev.snippet ? <Text style={styles.snippet}>{String(ev.snippet)}</Text> : null}
-                {typeof ev.distanceMeters === 'number' ? (
-                  <Text style={styles.meta}>{formatSuggestionDistance(ev.distanceMeters)}</Text>
-                ) : null}
-              </Pressable>
-            ))
-          : null}
-        {type === 'polls'
-          ? (data?.polls ?? []).map((poll) => (
-              <Pressable
-                key={poll.id}
-                style={styles.row}
-                onPress={() => router.push(`/(tabs)/polls/${poll.id}` as Href)}
-              >
-                <Text style={styles.title}>{poll.title}</Text>
-                {poll.snippet ? <Text style={styles.snippet}>{String(poll.snippet)}</Text> : null}
-              </Pressable>
-            ))
-          : null}
-        {type === 'posts'
-          ? (data?.posts ?? []).map((post) => (
-              <Pressable
-                key={post.id}
-                style={styles.row}
-                onPress={() =>
-                  router.push(
-                    `/(tabs)/groups/${post.groupId}/forum?postId=${encodeURIComponent(post.id)}` as Href
-                  )
-                }
-              >
-                <Text style={styles.title}>{post.title}</Text>
-                {post.groupName ? <Text style={styles.meta}>{String(post.groupName)}</Text> : null}
-                {post.snippet ? <Text style={styles.snippet}>{String(post.snippet)}</Text> : null}
-              </Pressable>
-            ))
-          : null}
-        {data?.nextOffset != null ? (
-          <Pressable style={styles.row} onPress={() => setOffset(data.nextOffset ?? 0)}>
-            <Text style={styles.title}>Load more</Text>
+        {query.length > 0 ? (
+          <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
           </Pressable>
         ) : null}
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.tabsScroll}
+        contentContainerStyle={styles.tabs}
+        keyboardShouldPersistTaps="handled"
+      >
+        {TABS.map((item) => {
+          const active = tab === item.key;
+          return (
+            <Pressable
+              key={item.key}
+              onPress={() => setTab(item.key)}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{item.label}</Text>
+              {active ? <View style={styles.tabUnderline} /> : <View style={styles.tabUnderlineSpacer} />}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {emptyHint ? <Text style={styles.hint}>{emptyHint}</Text> : null}
+      {loading ? <ActivityIndicator style={{ marginTop: 20 }} color={Colors.accent} /> : null}
+      {!loading && ((tab !== 'all' && !emptyHint && typedRows.length === 0) || allEmpty) ? (
+        <Text style={styles.hint}>No results</Text>
+      ) : null}
+
+      <ScrollView
+        style={styles.listScroll}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+      >
+        {tab === 'all' ? (
+          <>
+            {groups.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Groups</Text>
+                {groups.slice(0, ALL_PREVIEW).map(renderGroup)}
+                {groups.length > ALL_PREVIEW || groupsSearch.data?.nextOffset != null ? (
+                  <Pressable style={styles.seeMore} onPress={() => setTab('groups')}>
+                    <Text style={styles.seeMoreLabel}>See more</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+            {events.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Events</Text>
+                {events.slice(0, ALL_PREVIEW).map(renderEvent)}
+                {events.length > ALL_PREVIEW || eventsSearch.data?.nextOffset != null ? (
+                  <Pressable style={styles.seeMore} onPress={() => setTab('events')}>
+                    <Text style={styles.seeMoreLabel}>See more</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+            {polls.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Polls</Text>
+                {polls.slice(0, ALL_PREVIEW).map(renderPoll)}
+                {polls.length > ALL_PREVIEW || pollsSearch.data?.nextOffset != null ? (
+                  <Pressable style={styles.seeMore} onPress={() => setTab('polls')}>
+                    <Text style={styles.seeMoreLabel}>See more</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+            {posts.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Posts</Text>
+                {posts.slice(0, ALL_PREVIEW).map(renderPost)}
+                {posts.length > ALL_PREVIEW || postsSearch.data?.nextOffset != null ? (
+                  <Pressable style={styles.seeMore} onPress={() => setTab('posts')}>
+                    <Text style={styles.seeMoreLabel}>See more</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {tab === 'groups' ? groups.map(renderGroup) : null}
+            {tab === 'events' ? events.map(renderEvent) : null}
+            {tab === 'polls' ? polls.map(renderPoll) : null}
+            {tab === 'posts' ? posts.map(renderPost) : null}
+            {typedNext != null ? (
+              <Pressable style={styles.seeMore} onPress={() => setOffset(typedNext)}>
+                <Text style={styles.seeMoreLabel}>See more</Text>
+              </Pressable>
+            ) : null}
+          </>
+        )}
       </ScrollView>
     </View>
   );
@@ -215,13 +466,11 @@ const styles = createThemedStyles(() => ({
   searchWrap: {
     marginHorizontal: 16,
     marginTop: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    marginBottom: 4,
     backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    minHeight: 42,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -231,25 +480,120 @@ const styles = createThemedStyles(() => ({
     color: Colors.text,
     fontFamily: Fonts.regular,
     fontSize: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
+  },
+  tabsScroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  tabs: {
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    gap: 4,
+  },
+  tab: {
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    alignItems: 'center',
+  },
+  tabLabel: {
+    color: Colors.textMuted,
+    fontFamily: Fonts.medium,
+    fontSize: 15,
+  },
+  tabLabelActive: {
+    color: Colors.text,
+    fontFamily: Fonts.bold,
+  },
+  tabUnderline: {
+    marginTop: 8,
+    height: 2,
+    alignSelf: 'stretch',
+    backgroundColor: Colors.text,
+    borderRadius: 1,
+  },
+  tabUnderlineSpacer: {
+    marginTop: 8,
+    height: 2,
   },
   hint: {
     marginHorizontal: 20,
-    marginTop: 8,
+    marginTop: 12,
     color: Colors.textMuted,
     fontFamily: Fonts.regular,
     fontSize: 13,
   },
-  list: { paddingHorizontal: 16, paddingBottom: 32, gap: 8 },
-  row: {
+  listScroll: { flex: 1 },
+  list: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 8 },
+  section: {
+    gap: 8,
+  },
+  sectionTitle: {
+    paddingHorizontal: 2,
+    paddingBottom: 2,
+    color: Colors.text,
+    fontFamily: Fonts.bold,
+    fontSize: 16,
+  },
+  homeCard: {
     backgroundColor: Colors.surface,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: Radius.md,
-    padding: 12,
-    gap: 4,
+    overflow: 'hidden',
   },
-  title: { color: Colors.text, fontFamily: Fonts.bold, fontSize: 16 },
-  snippet: { color: Colors.textSub, fontFamily: Fonts.regular, fontSize: 13 },
-  meta: { color: Colors.textMuted, fontFamily: Fonts.regular, fontSize: 12 },
+  groupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+  },
+  groupIconOuter: {
+    width: 46,
+    height: 46,
+    borderRadius: groupAvatarBorderRadius(44) + 1,
+    padding: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  groupIconInner: {
+    width: 44,
+    height: 44,
+    borderRadius: groupAvatarBorderRadius(44),
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.bg,
+  },
+  groupBody: { flex: 1, minWidth: 0 },
+  groupName: { fontSize: 15, fontFamily: Fonts.regular, color: Colors.text, marginBottom: 2 },
+  groupMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
+  groupLocationRow: { alignItems: 'flex-start' },
+  groupLocationIcon: { marginTop: 1 },
+  groupLocationText: { flex: 1, minWidth: 0 },
+  groupMeta: { fontSize: 12, color: Colors.textMuted, fontFamily: Fonts.regular, flexShrink: 1 },
+  postCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius['2xl'],
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.borderStrong,
+    overflow: 'hidden',
+    padding: 14,
+    gap: 6,
+  },
+  postTitle: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.text },
+  postGroupRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  postGroupName: { flex: 1, minWidth: 0, fontSize: 13, fontFamily: Fonts.medium, color: Colors.textMuted },
+  postSnippet: { fontSize: 14, fontFamily: Fonts.regular, color: Colors.textSub, lineHeight: 20 },
+  seeMore: {
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  seeMoreLabel: {
+    color: Colors.textSub,
+    fontFamily: Fonts.medium,
+    fontSize: 14,
+  },
 }));

@@ -185,7 +185,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             icon={<GroupsPeopleGlyph size={22} color={Colors.text} />}
             trailing={
               <>
-                <HomeSearchButton onPress={() => router.push(homeSearchHref('groups'))} />
+                <HomeSearchButton onPress={() => router.push(homeSearchHref())} />
                 <NotificationBellButton
                   showNotifs={showNotifs}
                   onPress={() => setShowNotifs((p) => !p)}

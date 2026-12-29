@@ -99,10 +99,16 @@ function GroupCard({
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.groupName}>{g.name}</Text>
-              <Text style={styles.groupMeta}>
-                {g.memberCount} members
-                {evCount > 0 ? ` · ${evCount} upcoming events` : ''}
-              </Text>
+              <View style={styles.groupMetaRow}>
+                <Ionicons name="people-outline" size={13} color={Colors.textMuted} />
+                <Text style={styles.groupMeta}>{g.memberCount} members</Text>
+              </View>
+              {evCount > 0 ? (
+                <View style={styles.groupMetaRow}>
+                  <Ionicons name="calendar-outline" size={13} color={Colors.textMuted} />
+                  <Text style={styles.groupMeta}>{evCount} upcoming events</Text>
+                </View>
+              ) : null}
               {announcementTrim ? (
                 <View style={styles.groupAnnouncementRow}>
                   <Ionicons name="megaphone-outline" size={14} color={Colors.announcement} style={{ flexShrink: 0 }} />
@@ -451,7 +457,8 @@ const styles = createThemedStyles(() => ({
     backgroundColor: Colors.bg,
   },
   groupName: { fontSize: 15, fontFamily: Fonts.regular, color: Colors.text, marginBottom: 2 },
-  groupMeta: { fontSize: 12, color: Colors.textMuted, fontFamily: Fonts.regular },
+  groupMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
+  groupMeta: { fontSize: 12, color: Colors.textMuted, fontFamily: Fonts.regular, flexShrink: 1 },
   groupAnnouncementRow: {
     flexDirection: 'row',
     alignItems: 'center',
