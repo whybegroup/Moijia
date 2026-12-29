@@ -385,12 +385,13 @@ export class GroupService {
       id: group.id,
       name: group.name,
       desc: group.desc,
-      announcement: group.announcements?.[0]?.entries[0]?.body ?? null,
-      announcements: group.announcements ?? [],
+      announcement:
+        membershipStatus === 'none' ? null : (group.announcements?.[0]?.entries[0]?.body ?? null),
+      announcements: membershipStatus === 'none' ? [] : (group.announcements ?? []),
       thumbnail: group.thumbnail,
       coverPhotos: this.mapGroupCoverUrls(group),
       avatarSeed: group.avatarSeed,
-      requireApprovalToJoin: group.requireApprovalToJoin ?? true,
+      requireApprovalToJoin: !group.isPublic,
       location: group.location ?? null,
       locationName: group.locationName ?? null,
       locationAddress: group.locationAddress ?? null,
@@ -477,6 +478,8 @@ export class GroupService {
       ...groupData
     } = input;
     normalizeGroupProfileFields(groupData);
+    groupData.isPublic = !!groupData.isPublic;
+    groupData.requireApprovalToJoin = !groupData.isPublic;
 
     if (!ownerId?.trim() || !createdBy?.trim()) {
       throw Object.assign(new Error('ownerId and createdBy are required'), { status: 400 });
@@ -594,6 +597,10 @@ export class GroupService {
   public async update(id: string, input: GroupUpdate): Promise<Group> {
     const { ownerId, adminIds, memberIds, updatedBy, coverPhotos, sizeTier, parentInviteCode, clearParent, announcement, ...groupData } = input;
     normalizeGroupProfileFields(groupData);
+    delete groupData.requireApprovalToJoin;
+    if (groupData.isPublic !== undefined) {
+      groupData.requireApprovalToJoin = !groupData.isPublic;
+    }
     const before = await prisma.group.findUnique({
       where: { id },
       select: {
@@ -690,8 +697,7 @@ export class GroupService {
 
     // Update group data
     if (Object.keys(groupData).length > 0 || updatedBy) {
-      const becomingPrivate = !!before?.isPublic && groupData.isPublic === false;
-      if (becomingPrivate) {
+      if (groupData.isPublic !== undefined) {
         await prisma.$transaction([
           prisma.group.update({
             where: { id },
@@ -702,7 +708,7 @@ export class GroupService {
           }),
           prisma.event.updateMany({
             where: { groupId: id },
-            data: { isPublic: false },
+            data: { isPublic: !!groupData.isPublic },
           }),
         ]);
       } else {
@@ -746,7 +752,6 @@ export class GroupService {
           !clean(after.thumbnail) &&
           clean(after.avatarSeed) === clean(after.name);
         if (avatarOf(before) !== avatarOf(after) && !reseededByRename) fields.push('avatar');
-        if (before.requireApprovalToJoin !== after.requireApprovalToJoin) fields.push('join_approval');
         if (clean(before.location) !== clean(after.location)) fields.push('location');
         if (clean(before.category) !== clean(after.category)) fields.push('category');
         if (!!before.isPublic !== !!after.isPublic) fields.push('visibility');
@@ -754,9 +759,6 @@ export class GroupService {
         const values: Record<string, string> = {};
         const snippet = (text: string) => (text.length > 140 ? `${text.slice(0, 139)}…` : text);
         if (fields.includes('name')) values.name = after.name;
-        if (fields.includes('join_approval')) {
-          values.join_approval = after.requireApprovalToJoin ? 'required' : 'not required';
-        }
         if (fields.includes('location')) values.location = snippet(clean(after.location));
         if (fields.includes('category')) values.category = clean(after.category);
         if (fields.includes('visibility')) values.visibility = after.isPublic ? 'Public' : 'Private';
@@ -1897,7 +1899,7 @@ export class GroupService {
   }
 
   /**
-   * Join a group by invite code. If requireApprovalToJoin is false, membership is immediate; otherwise pending.
+   * Join a group by invite code. Public groups join immediately; private groups require approval.
    * Returns groupId, groupName, and status for UI feedback.
    */
   public async joinByInviteCode(
@@ -1919,7 +1921,7 @@ export class GroupService {
   }
 
   /**
-   * Join a group. If requireApprovalToJoin is false, membership is immediate; otherwise pending.
+   * Join a group. Public groups join immediately; private groups require approval.
    */
   public async joinGroup(
     groupId: string,
@@ -1943,7 +1945,7 @@ export class GroupService {
         return { groupId, groupName: group.name, status: 'pending' };
       }
       if (existing.status === 'rejected') {
-        const status = group.requireApprovalToJoin ? 'pending' : 'active';
+        const status = group.isPublic ? 'active' : 'pending';
         await prisma.groupMember.update({
           where: { groupId_userId: { groupId, userId } },
           data: { status, ...(status === 'active' ? { createdAt: new Date() } : {}) },
@@ -1959,7 +1961,7 @@ export class GroupService {
       }
     }
 
-    const status = group.requireApprovalToJoin ? 'pending' : 'active';
+    const status = group.isPublic ? 'active' : 'pending';
     await prisma.groupMember.create({
       data: {
         groupId,
@@ -2429,7 +2431,7 @@ export class GroupService {
       coverPhotos: this.mapGroupCoverUrls(group),
       avatarSeed: group.avatarSeed,
       inviteCode: group.inviteCode,
-      requireApprovalToJoin: group.requireApprovalToJoin ?? true,
+      requireApprovalToJoin: !group.isPublic,
       location: group.location ?? null,
       locationName: group.locationName ?? null,
       locationAddress: group.locationAddress ?? null,

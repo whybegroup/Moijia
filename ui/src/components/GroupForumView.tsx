@@ -458,7 +458,7 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
           membershipStatus: (group.membershipStatus === 'pending' ? 'pending' : 'none') as
             | 'pending'
             | 'none',
-          requireApprovalToJoin: group.requireApprovalToJoin ?? true,
+          requireApprovalToJoin: !group.isPublic,
         }
       : null;
   useShareLinkJoinPrompt({

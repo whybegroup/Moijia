@@ -3192,18 +3192,18 @@ export function EventDetailScreen({
                       joinGroupMutation.isPending ? styles.joinParticipatePrimaryBtnBusy : null,
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={group?.requireApprovalToJoin ? 'Request to join' : 'Join group'}
+                    accessibilityLabel={group?.isPublic ? 'Join group' : 'Request to join'}
                     activeOpacity={0.8}
                     disabled={joinGroupMutation.isPending}
                   >
                     <Text style={styles.joinParticipatePrimaryBtnText}>
                       {joinGroupMutation.isPending
-                        ? group?.requireApprovalToJoin
-                          ? 'Requesting…'
-                          : 'Joining…'
-                        : group?.requireApprovalToJoin
-                          ? 'Request to join'
-                          : 'Join group'}
+                        ? group?.isPublic
+                          ? 'Joining…'
+                          : 'Requesting…'
+                        : group?.isPublic
+                          ? 'Join group'
+                          : 'Request to join'}
                     </Text>
                   </TouchableOpacity>
                 )}

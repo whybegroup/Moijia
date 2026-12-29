@@ -152,7 +152,6 @@ export class SearchService {
     origin: { latitude: number; longitude: number } | null,
     browse: boolean
   ) {
-    const memberIds = await this.memberGroupIds(userId, ['active', 'pending']);
     const match = browse ? null : ftsQuery(q);
     const fts = match ? await searchFtsIds('groups_fts', match) : [];
     const rankById = new Map(fts.map((r) => [r.id, r.rank]));
@@ -163,9 +162,6 @@ export class SearchService {
       where: {
         deletedAt: null,
         ...(ids ? { id: { in: ids } } : {}),
-        ...(browse
-          ? { isPublic: true }
-          : { OR: [{ isPublic: true }, { id: { in: memberIds } }] }),
       },
       include: {
         members: { include: { user: true } },
@@ -187,7 +183,6 @@ export class SearchService {
     for (const group of groups) {
       const scoped = await groupService.getByIdForUser(group.id, userId);
       if (!scoped) continue;
-      if (!scoped.isPublic && scoped.membershipStatus === 'none') continue;
       const point = parseGeoPoint(group.latitude, group.longitude);
       const distance = origin && point ? haversineMeters(origin, point) : null;
       const name = normalizeSearchText(group.name);
@@ -251,7 +246,6 @@ export class SearchService {
     origin: { latitude: number; longitude: number } | null,
     browse: boolean
   ) {
-    const memberIds = await this.memberGroupIds(userId, ['active']);
     const match = browse ? null : ftsQuery(q);
     const fts = match ? await searchFtsIds('events_fts', match) : [];
     const rankById = new Map(fts.map((r) => [r.id, r.rank]));
@@ -262,10 +256,7 @@ export class SearchService {
     const events = await prisma.event.findMany({
       where: {
         group: { deletedAt: null },
-        ...(ids ? { id: { in: ids } } : { isPublic: true, end: { gte: now } }),
-        ...(browse
-          ? {}
-          : { OR: [{ isPublic: true }, { groupId: { in: memberIds } }, { createdBy: userId }] }),
+        ...(ids ? { id: { in: ids } } : { end: { gte: now } }),
       },
       include: {
         coverPhotos: { orderBy: { id: 'asc' } },

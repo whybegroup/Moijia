@@ -20,7 +20,7 @@ export function EventGroupDetailView({ groupId }: EventGroupDetailViewProps) {
     groupId,
     isError,
     groupError,
-    group?.membershipStatus === 'none' && group?.isPublic ? undefined : group?.membershipStatus,
+    group?.membershipStatus === 'none' ? undefined : group?.membershipStatus,
     '/(tabs)/events'
   );
 

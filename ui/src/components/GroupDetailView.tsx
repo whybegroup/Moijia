@@ -37,7 +37,6 @@ import {
   useDeleteGroup,
   useEvents,
   useGroupHierarchy,
-  useRelatedGroupHierarchy,
   useJoinGroup,
   useOwnedGroupQuota,
   useFavoriteGroups,
@@ -154,11 +153,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     }
   );
   const { refetch: refetchHierarchy } = useGroupHierarchy(groupId, currentUserId ?? '', {
-    enabled:
-      !!currentUserId &&
-      (group?.membershipStatus === 'member' ||
-        group?.membershipStatus === 'admin' ||
-        (group?.membershipStatus === 'none' && !!group?.isPublic)),
+    enabled: !!currentUserId && !!group,
   });
   const updateGroup = useUpdateGroup(groupId, currentUserId ?? '');
   const regenerateInviteCodeMutation = useRegenerateInviteCode(groupId, currentUserId ?? '');
@@ -267,21 +262,11 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   }, [profileDirty]);
 
   const isOutsider = group?.membershipStatus === 'none';
-  const canViewPublicGroup = isOutsider && !!group?.isPublic;
-  const relatedGroup = useRelatedGroupHierarchy(
-    groupId,
-    currentUserId ?? '',
-    isOutsider && !canViewPublicGroup
-  );
-  const canPreviewGroup = isOutsider && relatedGroup.isRelated;
-  const canViewAsOutsider = canViewPublicGroup || canPreviewGroup;
   useMissingGroupRedirect(
     groupId,
     isError,
     groupError,
-    canViewAsOutsider || (isOutsider && !group?.isPublic && relatedGroup.isLoading)
-      ? undefined
-      : group?.membershipStatus,
+    isOutsider ? undefined : group?.membershipStatus,
     '/(tabs)/groups'
   );
   const [showLeave,   setShowLeave]   = useState(false);
@@ -343,7 +328,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     return descriptionExceedsTwoLines(src);
   }, [editingGroupProfile, isAdminForDesc, draftDesc, group?.desc]);
 
-  if (!group || (isOutsider && !canViewAsOutsider)) {
+  if (!group) {
     return null;
   }
 
@@ -897,8 +882,8 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                 full
                 label={
                   joinGroupMutation.isPending
-                    ? group.requireApprovalToJoin ? 'Requesting…' : 'Joining…'
-                    : group.requireApprovalToJoin ? 'Request to join' : 'Join group'
+                    ? group.isPublic ? 'Joining…' : 'Requesting…'
+                    : group.isPublic ? 'Join group' : 'Request to join'
                 }
                 disabled={joinGroupMutation.isPending || !currentUserId}
                 onPress={() => void joinGroup()}
@@ -925,7 +910,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
             groupId={groupId}
             userId={currentUserId}
             isAdmin={isAdmin}
-            preview={isOutsider && !group.isPublic}
           />
         ) : null}
 

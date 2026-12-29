@@ -277,14 +277,17 @@ export class EventService {
     return role === 'admin' || role === 'owner';
   }
 
-  /** Read access: public event, active group member, or the user created this event. */
+  /** Any signed-in user may open an event; participation still requires group membership. */
   private async userCanReadEvent(
     event: { groupId: string; createdBy: string; isPublic?: boolean | null },
     userId: string
   ): Promise<boolean> {
-    if (event.isPublic) return true;
-    if (event.createdBy === userId) return true;
-    return this.userCanAccessGroup(event.groupId, userId);
+    if (!userId) return false;
+    const group = await prisma.group.findUnique({
+      where: { id: event.groupId },
+      select: { deletedAt: true },
+    });
+    return !!group && !group.deletedAt;
   }
 
   /** Any active member may create events in the group. */
@@ -295,11 +298,8 @@ export class EventService {
     }
   }
 
-  /**
-   * Private groups can only have private events.
-   * Public groups default to public events when `requested` is omitted.
-   */
-  private async resolveEventIsPublic(groupId: string, requested?: boolean): Promise<boolean> {
+  /** Event visibility always matches the group. */
+  private async resolveEventIsPublic(groupId: string, _requested?: boolean): Promise<boolean> {
     const group = await prisma.group.findUnique({
       where: { id: groupId },
       select: { isPublic: true },
@@ -307,13 +307,7 @@ export class EventService {
     if (!group) {
       throw Object.assign(new Error('Group not found'), { status: 404 });
     }
-    if (!group.isPublic) {
-      if (requested === true) {
-        throw Object.assign(new Error('Private groups can only have private events'), { status: 400 });
-      }
-      return false;
-    }
-    return requested === undefined ? true : !!requested;
+    return !!group.isPublic;
   }
 
   /** Active group member may collaborate on time suggestions. */
@@ -823,14 +817,7 @@ export class EventService {
     if (!group) {
       throw Object.assign(new Error('Group not found'), { status: 404 });
     }
-    if (!group.isPublic) {
-      if (eventData.isPublic === true) {
-        throw Object.assign(new Error('Private groups can only have private events'), { status: 400 });
-      }
-      eventData.isPublic = false;
-    } else if (eventData.isPublic !== undefined) {
-      eventData.isPublic = !!eventData.isPublic;
-    }
+    eventData.isPublic = !!group.isPublic;
 
     let keywordsJson: string | null | undefined;
     if (eventData.keywords !== undefined) {

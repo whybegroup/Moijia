@@ -393,26 +393,6 @@ export default function CreateEventScreen() {
   }, [editingEvent, isEditing]);
 
   const set = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
-  const groupAllowsPublicEvents = !!selectedGroup?.isPublic;
-  const createVisibilityGroupIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (isEditing || !selectedGroup) return;
-    if (createVisibilityGroupIdRef.current === selectedGroup.id) {
-      if (!selectedGroup.isPublic && form.isPublic) {
-        setForm((p) => ({ ...p, isPublic: false }));
-      }
-      return;
-    }
-    createVisibilityGroupIdRef.current = selectedGroup.id;
-    setForm((p) => ({ ...p, isPublic: !!selectedGroup.isPublic }));
-  }, [isEditing, selectedGroup, form.isPublic]);
-
-  useEffect(() => {
-    if (!isEditing || !selectedGroup || selectedGroup.isPublic) return;
-    if (form.isPublic) setForm((p) => ({ ...p, isPublic: false }));
-  }, [isEditing, selectedGroup, form.isPublic]);
-
   const {
     suggestions: locationSuggestions,
     suggesting: locationSuggesting,
@@ -741,7 +721,6 @@ export default function CreateEventScreen() {
           maxAttendees,
           enableWaitlist: hasMaxCap ? form.enableWaitlist : false,
           allowMaybe: form.allowMaybe,
-          isPublic: groupAllowsPublicEvents ? form.isPublic : false,
           keywords,
           updatedBy: currentUserId,
           viewerTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -786,7 +765,6 @@ export default function CreateEventScreen() {
         maxAttendees: form.maxAttendees.trim() ? parseInt(form.maxAttendees, 10) : undefined,
         enableWaitlist: form.maxAttendees.trim() ? form.enableWaitlist : undefined,
         allowMaybe: form.allowMaybe,
-        isPublic: groupAllowsPublicEvents ? form.isPublic : false,
         keywords,
         ...(recurrenceRule
           ? { recurrenceRule, viewerTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }
@@ -1196,11 +1174,7 @@ export default function CreateEventScreen() {
         ? !!form.groupId || eventEligibleGroups.length === 0
         : false;
   const editHydrated = !isEditing || hydratedEditRef.current;
-  const visibilityHydrated = !selectedGroup
-    ? eventEligibleGroups.length === 0
-    : isEditing
-      ? hydratedEditRef.current && (!!selectedGroup.isPublic || !form.isPublic)
-      : createVisibilityGroupIdRef.current === selectedGroup.id;
+  const visibilityHydrated = true;
 
   useLayoutEffect(() => {
     if (createFormBaselineSerialized != null) return;
@@ -1879,20 +1853,11 @@ export default function CreateEventScreen() {
 
         <Field label="Settings">
           <View style={styles.settingsCard}>
-            <Toggle
-              value={groupAllowsPublicEvents ? form.isPublic : false}
-              onChange={(v) => set('isPublic', v)}
-              label="Public event"
-              disabled={!groupAllowsPublicEvents}
-            />
             <Toggle value={form.allowMaybe} onChange={v => set('allowMaybe', v)} label="Allow 'Maybe' responses" />
             {form.maxAttendees.trim() ? (
               <Toggle value={form.enableWaitlist} onChange={v => set('enableWaitlist', v)} label="Enable waitlist" />
             ) : null}
           </View>
-          {!groupAllowsPublicEvents ? (
-            <Text style={styles.visibilityHint}>Private groups can only have private events.</Text>
-          ) : null}
         </Field>
 
         <TouchableOpacity

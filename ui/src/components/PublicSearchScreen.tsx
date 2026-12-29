@@ -91,6 +91,9 @@ function GroupSearchCard({
           <Text style={styles.groupName} numberOfLines={1}>
             {group.name}
           </Text>
+          {!group.isPublic ? (
+            <Ionicons name="lock-closed-outline" size={14} color={Colors.textMuted} />
+          ) : null}
           {membershipBadge}
         </View>
         <View style={styles.groupDetails}>

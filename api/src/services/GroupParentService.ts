@@ -86,21 +86,27 @@ async function siblingSummaries(
   userId: string,
   visibility: 'all' | 'member' | 'public' = 'all'
 ): Promise<GroupRelationSummary[]> {
+  const currentMember = await prisma.groupMember.findUnique({
+    where: { groupId_userId: { groupId, userId } },
+    select: { status: true },
+  });
   const rows = parentId
     ? await prisma.group.findMany({
         where: { parentId, deletedAt: null },
         select: { id: true, isPublic: true },
         orderBy: { name: 'asc' },
       })
-    : await prisma.group.findMany({
-        where: {
-          parentId: null,
-          deletedAt: null,
-          members: { some: { userId, status: 'active' } },
-        },
-        select: { id: true, isPublic: true },
-        orderBy: { name: 'asc' },
-      });
+    : currentMember?.status === 'active'
+      ? await prisma.group.findMany({
+          where: {
+            parentId: null,
+            deletedAt: null,
+            members: { some: { userId, status: 'active' } },
+          },
+          select: { id: true, isPublic: true },
+          orderBy: { name: 'asc' },
+        })
+      : [];
   const ids = rows.map((row) => row.id);
   if (!ids.includes(groupId)) ids.unshift(groupId);
   const summaries = await Promise.all(ids.map((id) => toSummary(id, userId)));
@@ -157,7 +163,6 @@ export class GroupParentService {
       select: { status: true, role: true },
     });
     const isActive = member?.status === 'active';
-    if (!isActive && !group.isPublic) throw httpError(403, 'Must be an active member');
     const isAdmin = isActive && (member?.role === 'admin' || member?.role === 'owner');
 
     const parent = group.parentId ? await toSummary(group.parentId, userId).catch(() => null) : null;
@@ -177,10 +182,7 @@ export class GroupParentService {
       select: { id: true, isPublic: true },
       orderBy: { name: 'asc' },
     });
-    const visibleChildRows = isActive
-      ? childRows
-      : childRows.filter((row) => row.isPublic);
-    const children = await Promise.all(visibleChildRows.map((row) => toSummary(row.id, userId)));
+    const children = await Promise.all(childRows.map((row) => toSummary(row.id, userId)));
 
     let pendingChildren: GroupRelationSummary[] = [];
     if (isAdmin) {
@@ -209,7 +211,7 @@ export class GroupParentService {
     });
     const isPending = member?.status === 'pending';
     const isActive = member?.status === 'active';
-    if (!isActive && !isPending && !group.isPublic) throw httpError(403, 'Must be an active member');
+    if (!userId) throw httpError(400, 'userId is required');
     const chain: { id: string; name: string; parentId: string | null }[] = [];
     let current: string | null = groupId;
     const seen = new Set<string>();
@@ -235,7 +237,7 @@ export class GroupParentService {
           node.id,
           node.parentId,
           userId,
-          isPending ? 'member' : isActive ? 'all' : 'public'
+          isPending ? 'member' : 'all'
         );
         return {
           groupId: node.id,

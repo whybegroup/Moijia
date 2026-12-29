@@ -10,7 +10,7 @@ export async function notGroupMemberError(
 ): Promise<HttpError> {
   const group = await prisma.group.findUnique({
     where: { id: groupId },
-    select: { name: true, requireApprovalToJoin: true, deletedAt: true },
+    select: { name: true, isPublic: true, deletedAt: true },
   });
   if (!group || group.deletedAt) {
     return httpError(404, 'Not found');
@@ -24,6 +24,6 @@ export async function notGroupMemberError(
     groupId,
     groupName: group.name,
     membershipStatus: membership?.status === 'pending' ? 'pending' : 'none',
-    requireApprovalToJoin: group.requireApprovalToJoin ?? true,
+    requireApprovalToJoin: !group.isPublic,
   });
 }

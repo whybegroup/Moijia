@@ -56,7 +56,6 @@ import { confirmDestructive } from '../utils/confirmDestructive';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
 const DEFAULT_AVATAR_SEED = 'auto';
-const DEFAULT_REQUIRE_APPROVAL = true;
 const DESC_MAX_LENGTH = 500;
 
 const SIZE_OPTIONS: GroupSizeTier[] = ['small', 'medium', 'large'];
@@ -73,7 +72,6 @@ function serializeGroupForm(args: {
   seed: string;
   thumbnail: string | null;
   coverPhotos: string[];
-  requireApprovalToJoin: boolean;
   sizeTier: GroupSizeTier | null;
   parentInviteCode: string;
   location: string;
@@ -92,7 +90,6 @@ function serializeGroupForm(args: {
     seed: args.seed,
     thumbnail: args.thumbnail,
     coverPhotos: args.coverPhotos,
-    requireApprovalToJoin: args.requireApprovalToJoin,
     sizeTier: args.sizeTier,
     parentInviteCode: args.parentInviteCode,
     location: args.location,
@@ -138,7 +135,6 @@ export default function CreateGroupScreen() {
   const [coverPhotoBusy, setCoverPhotoBusy] = useState(false);
   const sessionUploadsRef = useRef(new Set<string>());
   const { data: memberColorData } = useGroupMemberColor(editId ?? '', currentUserId ?? '');
-  const [requireApprovalToJoin, setRequireApprovalToJoin] = useState(DEFAULT_REQUIRE_APPROVAL);
   const [draftLocation, setDraftLocation] = useState('');
   const [draftLocationPicked, setDraftLocationPicked] = useState(false);
   const [draftLocationName, setDraftLocationName] = useState('');
@@ -163,11 +159,6 @@ export default function CreateGroupScreen() {
     setDraftSeed(editingGroup.avatarSeed ?? editingGroup.name ?? '');
     setDraftThumbnail(editingGroup.thumbnail ?? null);
     setDraftCoverPhotos(editingGroup.coverPhotos ?? []);
-    setRequireApprovalToJoin(
-      editingGroup.requireApprovalToJoin == null
-        ? DEFAULT_REQUIRE_APPROVAL
-        : !!editingGroup.requireApprovalToJoin
-    );
     setDraftLocation(editingGroup.location ?? '');
     setDraftLocationPicked(!!(editingGroup.locationName || editingGroup.locationAddress));
     setDraftLocationName(editingGroup.locationName ?? '');
@@ -193,7 +184,6 @@ export default function CreateGroupScreen() {
         seed: draftSeed,
         thumbnail: draftThumbnail,
         coverPhotos: draftCoverPhotos,
-        requireApprovalToJoin,
         sizeTier: draftSize,
         parentInviteCode: draftParentInviteCode.trim(),
         location: draftLocation,
@@ -212,7 +202,6 @@ export default function CreateGroupScreen() {
       draftSeed,
       draftThumbnail,
       draftCoverPhotos,
-      requireApprovalToJoin,
       draftSize,
       draftParentInviteCode,
       draftLocation,
@@ -368,7 +357,6 @@ export default function CreateGroupScreen() {
           thumbnail,
           coverPhotos: draftCoverPhotos,
           avatarSeed: draftSeed || draftName.trim() || undefined,
-          requireApprovalToJoin,
           location: draftLocation.trim() || null,
           locationName: draftLocation.trim() && draftLocationPicked ? draftLocationName.trim() || null : null,
           locationAddress: draftLocation.trim() && draftLocationPicked ? draftLocationAddress.trim() || null : null,
@@ -406,7 +394,6 @@ export default function CreateGroupScreen() {
         createdBy: actorId,
         adminIds: [actorId],
         memberIds: [actorId],
-        requireApprovalToJoin,
         location: draftLocation.trim() || null,
         locationName: draftLocation.trim() && draftLocationPicked ? draftLocationName.trim() || null : null,
         locationAddress: draftLocation.trim() && draftLocationPicked ? draftLocationAddress.trim() || null : null,
@@ -812,14 +799,14 @@ export default function CreateGroupScreen() {
                     value={draftIsPublic}
                     onChange={setDraftIsPublic}
                     label="Public group"
-                  />
-                  <Toggle
-                    value={requireApprovalToJoin}
-                    onChange={setRequireApprovalToJoin}
-                    label="Require approval to join"
                     style={{ borderBottomWidth: 0 }}
                   />
                 </View>
+                <Text style={styles.parentHint}>
+                  {draftIsPublic
+                    ? 'Anyone can find this group in search and join without approval.'
+                    : 'Anyone can find this group in search. Joining requires approval.'}
+                </Text>
               </Field>
 
               <TouchableOpacity
