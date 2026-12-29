@@ -599,7 +599,6 @@ export class GroupService {
       where: { id },
       select: {
         name: true,
-        desc: true,
         thumbnail: true,
         avatarSeed: true,
         requireApprovalToJoin: true,
@@ -706,7 +705,6 @@ export class GroupService {
         where: { id },
         select: {
           name: true,
-          desc: true,
           thumbnail: true,
           avatarSeed: true,
           requireApprovalToJoin: true,
@@ -722,7 +720,6 @@ export class GroupService {
           clean(g.thumbnail) || `seed:${clean(g.avatarSeed) || clean(g.name)}`;
         const fields: GroupInfoField[] = [];
         if (clean(before.name) !== clean(after.name)) fields.push('name');
-        if (clean(before.desc) !== clean(after.desc)) fields.push('description');
         if (coverPhotos !== undefined && clean(before.coverPhotos[0]?.photoUrl) !== clean(coverPhotos[0])) {
           fields.push('cover_photo');
         }
@@ -741,7 +738,6 @@ export class GroupService {
         const values: Record<string, string> = {};
         const snippet = (text: string) => (text.length > 140 ? `${text.slice(0, 139)}…` : text);
         if (fields.includes('name')) values.name = after.name;
-        if (fields.includes('description')) values.description = snippet(clean(after.desc));
         if (fields.includes('join_approval')) {
           values.join_approval = after.requireApprovalToJoin ? 'required' : 'not required';
         }

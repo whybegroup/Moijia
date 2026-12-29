@@ -63,7 +63,7 @@ const FIELD_ICONS: Record<string, IconName> = {
 };
 
 function iconFor(item: GroupActivity): IconName {
-  const fields = item.fields ?? [];
+  const fields = visibleUpdateFields(item.fields);
   return (fields.length === 1 && FIELD_ICONS[fields[0]]) || ICONS[item.type] || 'ellipse-outline';
 }
 
@@ -79,6 +79,11 @@ function snippetValue(value: string): string {
 
 const PREVIEW_MAX = 140;
 const POST_ATTACHMENT_MARKER = '[[MOIJIA_POST_ATTACHMENTS]]';
+const HIDDEN_UPDATE_FIELDS = new Set(['keywords', 'description']);
+
+function visibleUpdateFields(fields: GroupActivity['fields']): string[] {
+  return (fields ?? []).filter((f) => !HIDDEN_UPDATE_FIELDS.has(f as string));
+}
 
 function compactText(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
@@ -284,7 +289,7 @@ export function GroupActivitySection({
       seen.add(item.id);
       if (item.type === 'group_updated') {
         const rawFields = item.fields ?? [];
-        const fields = rawFields.filter((f) => (f as string) !== 'keywords');
+        const fields = visibleUpdateFields(rawFields);
         if (rawFields.length > 0 && fields.length === 0) return false;
       }
       return true;
@@ -392,7 +397,7 @@ export function GroupActivitySection({
         }
         return ['updated announcement ', { text: detail || 'Announcement', onPress: () => onShowAnnouncement(id) }];
       case 'group_updated': {
-        const fields = (item.fields ?? []).filter((f) => (f as string) !== 'keywords');
+        const fields = visibleUpdateFields(item.fields);
         const values = item.values;
         const labels = fields.map((f) => FIELD_LABELS[f]).filter(Boolean);
         if (!values || Object.keys(values).length === 0) {

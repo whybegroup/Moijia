@@ -105,13 +105,14 @@ function fromLog(row: {
       /* keep empty */
     }
     const rawFields = parsed.fields ?? [];
-    const fields = rawFields.filter((field) => (field as string) !== 'keywords');
+    const hiddenFields = new Set(['keywords', 'description']);
+    const fields = rawFields.filter((field) => !hiddenFields.has(field as string));
     if (rawFields.length > 0 && fields.length === 0) return null;
     const values =
       parsed.values && typeof parsed.values === 'object' && !Array.isArray(parsed.values)
         ? Object.fromEntries(
             Object.entries(parsed.values).filter(
-              (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[0] !== 'keywords'
+              (entry): entry is [string, string] => typeof entry[1] === 'string' && !hiddenFields.has(entry[0])
             )
           )
         : undefined;
