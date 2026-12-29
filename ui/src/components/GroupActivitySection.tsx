@@ -27,6 +27,9 @@ const FIELD_LABELS: Record<string, string> = {
   cover_photo: 'cover photo',
   avatar: 'avatar',
   join_approval: 'join approval setting',
+  location: 'location',
+  category: 'category',
+  visibility: 'visibility',
   size: 'size',
   parent_group: 'parent group',
 };
@@ -53,6 +56,9 @@ const FIELD_ICONS: Record<string, IconName> = {
   cover_photo: 'image-outline',
   avatar: 'happy-outline',
   join_approval: 'lock-closed-outline',
+  location: 'location-outline',
+  category: 'pricetag-outline',
+  visibility: 'eye-outline',
   parent_group: 'git-network-outline',
 };
 

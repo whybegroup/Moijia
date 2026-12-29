@@ -112,6 +112,10 @@ model Group {
   inviteCode String?   @unique
   /// When true, new joins start as pending until an admin approves.
   requireApprovalToJoin Boolean @default(true)
+  location   String?
+  category   String?
+  /// Public groups can be found and joined without an invite.
+  isPublic   Boolean @default(false)
   /// Max bytes this group may store in S3. Default Small = 1 GiB.
   maxStorageBytes String @default("1073741824")
   /// small | medium | large — source of storage and member caps.

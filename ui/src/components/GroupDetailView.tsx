@@ -52,7 +52,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { GroupCoverHeader } from './GroupCoverHeader';
 import { AvatarPickerModal } from './AvatarPickerModal';
-import { UserAvatar } from './UserAvatar';
 import { deleteManagedUploadFireAndForget } from '../services/managedUploadDelete';
 import { confirmDestructive } from '../utils/confirmDestructive';
 import { ResolvableImage } from './ResolvableImage';
@@ -135,8 +134,8 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     groupId,
     currentUserId ?? ''
   );
-  const { data: users = [], refetch: refetchUsers } = useGroupUsers(groupId);
-  const { data: groupMembers = [], refetch: refetchGroupMembers } = useGroupMembers(
+  const { refetch: refetchUsers } = useGroupUsers(groupId);
+  const { refetch: refetchGroupMembers } = useGroupMembers(
     groupId,
     currentUserId ?? '',
     {
@@ -295,23 +294,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     return () => clearInterval(interval);
   }, [fetchGroupWeekEvents]);
 
-  const usersMap = useMemo(() => {
-    const map: Record<string, any> = {};
-    users.forEach(u => map[u.id] = u);
-    return map;
-  }, [users]);
-
-  // Prefer groupMembers (includes avatarSeed, thumbnail); fall back to users
-  const membersMap = useMemo(() => {
-    const map: Record<string, any> = {};
-    groupMembers.forEach(u => map[u.id] = u);
-    return map;
-  }, [groupMembers]);
-
-  const getUser = (userId: string) => {
-    return membersMap[userId] || usersMap[userId] || { id: userId, name: 'Loading...', displayName: 'Loading...', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-  };
-
   useEffect(() => {
     setDescExpanded(false);
     setEditingGroupProfile(false);
@@ -369,7 +351,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     (group.membershipStatus === 'member' || group.membershipStatus === 'admin');
   const canEditAnnouncement = !isPending && (isAdmin || isOwner);
   const visiblePendingMembers = (isAdmin || isOwner) ? pendingRequestUsers : [];
-  const membersCount = isOutsider ? (group.memberCount ?? 0) : (group.memberIds ?? []).length;
+  const membersCount = group.memberCount ?? (group.memberIds ?? []).length;
   const membersPreviewLabel = `${membersCount} member${membersCount === 1 ? '' : 's'}`;
   const pendingPreviewLabel =
     visiblePendingMembers.length > 0 ? ` · ${visiblePendingMembers.length} pending` : '';
@@ -732,46 +714,57 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
               ) : null}
             </View>
           )}
-          {!isPending &&
-          (group.membershipStatus === 'member' || group.membershipStatus === 'admin') &&
-          !(canEditMain && editingGroupProfile) ? (
-            <TouchableOpacity
-              onPress={() =>
-                router.push(buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId }))
-              }
-              style={styles.membersPreviewBtn}
-              activeOpacity={0.65}
-              accessibilityRole="button"
-              accessibilityLabel={membersPreviewSubLabel}
-            >
-              <View style={styles.membersPreviewAvatars}>
-                {(group.memberIds ?? []).slice(0, 3).map((memberId, i) => {
-                  const u = getUser(memberId);
-                  return (
-                    <View
-                      key={u.id}
-                      style={[styles.membersPreviewAvatarRing, i > 0 && styles.membersPreviewAvatarOverlap]}
-                    >
-                      <UserAvatar
-                        seed={u.displayName || u.name}
-                        backgroundColor={[u.avatarSeed]}
-                        thumbnail={u.thumbnail}
-                        size={22}
-                      />
-                    </View>
-                  );
-                })}
+          {!(canEditMain && editingGroupProfile) ? (
+            <>
+              {group.location?.trim() ? (
+                <View style={styles.groupLocationRow}>
+                  <Ionicons name="location-outline" size={16} color={Colors.textSub} />
+                  <Text style={styles.groupLocationText} numberOfLines={2}>
+                    {group.location.trim()}
+                  </Text>
+                </View>
+              ) : null}
+              <View style={styles.groupMetaRow}>
+                {group.category?.trim() ? (
+                  <View style={styles.groupMetaItem}>
+                    <Ionicons name="pricetag-outline" size={15} color={Colors.textSub} />
+                    <Text style={styles.membersPreviewCount} numberOfLines={1}>
+                      {group.category.trim()}
+                    </Text>
+                  </View>
+                ) : null}
+                {!isPending &&
+                (group.membershipStatus === 'member' || group.membershipStatus === 'admin') ? (
+                  <TouchableOpacity
+                    onPress={() =>
+                      router.push(buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId }))
+                    }
+                    style={styles.groupMetaItem}
+                    activeOpacity={0.65}
+                    accessibilityRole="button"
+                    accessibilityLabel={membersPreviewSubLabel}
+                  >
+                    <Ionicons name="people-outline" size={16} color={Colors.textSub} />
+                    <Text style={styles.membersPreviewCount}>{membersPreviewSubLabel}</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.groupMetaItem}>
+                    <Ionicons name="people-outline" size={16} color={Colors.textSub} />
+                    <Text style={styles.membersPreviewCount}>{membersPreviewLabel}</Text>
+                  </View>
+                )}
+                <View style={styles.groupMetaItem}>
+                  <Ionicons
+                    name={group.isPublic ? 'globe-outline' : 'lock-closed-outline'}
+                    size={15}
+                    color={Colors.textSub}
+                  />
+                  <Text style={styles.membersPreviewCount}>
+                    {group.isPublic ? 'Public' : 'Private'}
+                  </Text>
+                </View>
               </View>
-              <Text style={styles.membersPreviewCount}>
-                {membersPreviewSubLabel}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-          {isOutsider ? (
-            <View style={styles.membersPreviewBtn}>
-              <Ionicons name="people-outline" size={18} color={Colors.textSub} />
-              <Text style={styles.membersPreviewCount}>{membersPreviewLabel}</Text>
-            </View>
+            </>
           ) : null}
           {canEditMain && editingGroupProfile ? (
             <View style={[styles.groupEditFieldBlock, styles.groupDescEditFieldBlock]}>
@@ -1525,26 +1518,23 @@ const styles = createThemedStyles(() => ({
   groupPhotoLightboxNavBtnDisabled: { opacity: 0.28 },
   groupPhotoLightboxNavPrev: { left: 10 },
   groupPhotoLightboxNavNext: { right: 10 },
-  membersPreviewBtn: {
+  groupLocationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    alignSelf: 'flex-start',
+    gap: 6,
+    marginTop: 2,
+    marginBottom: 4,
+  },
+  groupLocationText: { flex: 1, fontSize: 14, fontFamily: Fonts.regular, color: Colors.textSub },
+  groupMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 12,
     marginTop: 6,
     marginBottom: 4,
-    paddingVertical: 3,
-    borderRadius: Radius.full,
-    backgroundColor: 'transparent',
-    maxWidth: '100%',
   },
-  membersPreviewAvatars: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
-  membersPreviewAvatarRing: {
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: Colors.bg,
-    overflow: 'hidden',
-  },
-  membersPreviewAvatarOverlap: { marginLeft: -9 },
+  groupMetaItem: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
   membersPreviewCount: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.textSub },
   membersModalWrap: { flex: 1, backgroundColor: Colors.bg },
   membersModalHeader: {

@@ -55,6 +55,27 @@ import {
 } from '../utils/groupStorageLimits';
 import { parseSubscriptionTier, subscriptionRank } from '../utils/subscriptionTiers';
 import { httpError } from '../utils/httpError';
+
+/** Trims optional profile text (empty clears it) and enforces length limits. */
+function normalizeGroupProfileFields(data: {
+  location?: string | null;
+  category?: string | null;
+  isPublic?: boolean;
+}): void {
+  for (const [key, max] of [
+    ['location', 120],
+    ['category', 40],
+  ] as const) {
+    if (data[key] === undefined) continue;
+    const value = (data[key] ?? '').replace(/\s+/g, ' ').trim();
+    if (value.length > max) {
+      throw httpError(400, `${key === 'location' ? 'Location' : 'Category'} is too long`);
+    }
+    data[key] = value || null;
+  }
+  if (data.isPublic !== undefined) data.isPublic = !!data.isPublic;
+}
+
 import {
   extractMentionTokens,
   resolveMentionRecipientIds,
@@ -339,6 +360,9 @@ export class GroupService {
       coverPhotos: this.mapGroupCoverUrls(group),
       avatarSeed: group.avatarSeed,
       requireApprovalToJoin: group.requireApprovalToJoin ?? true,
+      location: group.location ?? null,
+      category: group.category ?? null,
+      isPublic: !!group.isPublic,
       ...this.groupSizeFields(group),
       memberCount,
       membershipStatus,
@@ -416,6 +440,7 @@ export class GroupService {
       parentInviteCode,
       ...groupData
     } = input;
+    normalizeGroupProfileFields(groupData);
 
     if (!ownerId?.trim() || !createdBy?.trim()) {
       throw Object.assign(new Error('ownerId and createdBy are required'), { status: 400 });
@@ -523,6 +548,7 @@ export class GroupService {
    */
   public async update(id: string, input: GroupUpdate): Promise<Group> {
     const { ownerId, adminIds, memberIds, updatedBy, coverPhotos, sizeTier, parentInviteCode, clearParent, announcement, ...groupData } = input;
+    normalizeGroupProfileFields(groupData);
     const before = await prisma.group.findUnique({
       where: { id },
       select: {
@@ -531,6 +557,9 @@ export class GroupService {
         thumbnail: true,
         avatarSeed: true,
         requireApprovalToJoin: true,
+        location: true,
+        category: true,
+        isPublic: true,
         sizeTier: true,
         coverPhotos: { ...GROUP_COVER_PHOTOS_INCLUDE, take: 1, select: { photoUrl: true } },
       },
@@ -629,7 +658,17 @@ export class GroupService {
     if (before) {
       const after = await prisma.group.findUnique({
         where: { id },
-        select: { name: true, desc: true, thumbnail: true, avatarSeed: true, requireApprovalToJoin: true, sizeTier: true },
+        select: {
+          name: true,
+          desc: true,
+          thumbnail: true,
+          avatarSeed: true,
+          requireApprovalToJoin: true,
+          location: true,
+          category: true,
+          isPublic: true,
+          sizeTier: true,
+        },
       });
       if (after) {
         const clean = (v: string | null | undefined) => (v ?? '').trim();
@@ -649,6 +688,9 @@ export class GroupService {
           clean(after.avatarSeed) === clean(after.name);
         if (avatarOf(before) !== avatarOf(after) && !reseededByRename) fields.push('avatar');
         if (before.requireApprovalToJoin !== after.requireApprovalToJoin) fields.push('join_approval');
+        if (clean(before.location) !== clean(after.location)) fields.push('location');
+        if (clean(before.category) !== clean(after.category)) fields.push('category');
+        if (!!before.isPublic !== !!after.isPublic) fields.push('visibility');
         if (before.sizeTier !== after.sizeTier) fields.push('size');
         await recordGroupInfoUpdate(id, updatedBy, fields, after.name);
       }
@@ -2312,6 +2354,9 @@ export class GroupService {
       avatarSeed: group.avatarSeed,
       inviteCode: group.inviteCode,
       requireApprovalToJoin: group.requireApprovalToJoin ?? true,
+      location: group.location ?? null,
+      category: group.category ?? null,
+      isPublic: !!group.isPublic,
       ...this.groupSizeFields(group),
       ownerId: owner ? owner.userId : '',
       adminIds: admins.map((m: any) => m.userId),

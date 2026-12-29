@@ -23,6 +23,18 @@ export type GroupScoped = {
     avatarSeed?: string | null;
     requireApprovalToJoin: boolean;
     /**
+     * Optional location shown under the group name.
+     */
+    location?: string | null;
+    /**
+     * Optional category, either from the suggested list or entered by the group.
+     */
+    category?: string | null;
+    /**
+     * Public groups can be found and joined without an invite.
+     */
+    isPublic?: boolean;
+    /**
      * Max bytes this group may store in S3. Default Small = 1 GiB.
      */
     maxStorageBytes: number;

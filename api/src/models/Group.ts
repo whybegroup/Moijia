@@ -27,6 +27,12 @@ export interface Group {
   inviteCode?: string | null;
   /** When true, new members must be approved; when false, join is immediate */
   requireApprovalToJoin: boolean;
+  /** Optional location shown under the group name. */
+  location?: string | null;
+  /** Optional category, either from the suggested list or entered by the group. */
+  category?: string | null;
+  /** Public groups can be found and joined without an invite. */
+  isPublic?: boolean;
   /** Max bytes this group may store in S3. Default Small = 1 GiB. */
   maxStorageBytes: number;
   sizeTier: 'small' | 'medium' | 'large';
@@ -70,6 +76,12 @@ export interface GroupScoped {
   coverPhotos: string[];
   avatarSeed?: string | null;
   requireApprovalToJoin: boolean;
+  /** Optional location shown under the group name. */
+  location?: string | null;
+  /** Optional category, either from the suggested list or entered by the group. */
+  category?: string | null;
+  /** Public groups can be found and joined without an invite. */
+  isPublic?: boolean;
   /** Max bytes this group may store in S3. Default Small = 1 GiB. */
   maxStorageBytes: number;
   sizeTier: 'small' | 'medium' | 'large';
@@ -122,13 +134,17 @@ export interface GroupInput {
   avatarSeed?: string | null;
   inviteCode?: string | null;
   requireApprovalToJoin?: boolean;
+  /** Optional location shown under the group name. */
+  location?: string | null;
+  /** Optional category, either from the suggested list or entered by the group. */
+  category?: string | null;
+  /** Public groups can be found and joined without an invite. */
+  isPublic?: boolean;
   /** Enterprise owners may choose small, medium, or large. Other plans ignore this. */
   sizeTier?: 'small' | 'medium' | 'large';
   ownerId: string;
   adminIds?: string[];
   memberIds?: string[];
-  /** Group-specific display names by user id. Members not listed use their profile name. */
-  memberDisplayNames?: Record<string, string>;
   createdBy: string;
   /** Invite code of the parent group. Sends a pending parent request after create. */
   parentInviteCode?: string | null;
@@ -146,13 +162,17 @@ export interface GroupUpdate {
   coverPhotos?: string[];
   avatarSeed?: string | null;
   requireApprovalToJoin?: boolean;
+  /** Optional location shown under the group name. */
+  location?: string | null;
+  /** Optional category, either from the suggested list or entered by the group. */
+  category?: string | null;
+  /** Public groups can be found and joined without an invite. */
+  isPublic?: boolean;
   /** Enterprise owners may set small, medium, or large. */
   sizeTier?: 'small' | 'medium' | 'large';
   ownerId?: string;
   adminIds?: string[];
   memberIds?: string[];
-  /** Group-specific display names by user id. Members not listed use their profile name. */
-  memberDisplayNames?: Record<string, string>;
   updatedBy: string;
   /** Invite code of the parent group. Sends a pending parent request. */
   parentInviteCode?: string | null;
@@ -442,7 +462,10 @@ export type GroupInfoField =
   | 'avatar'
   | 'join_approval'
   | 'size'
-  | 'parent_group';
+  | 'parent_group'
+  | 'location'
+  | 'category'
+  | 'visibility';
 
 export interface GroupActivityActor {
   id: string;

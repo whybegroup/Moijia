@@ -24,6 +24,7 @@ import { useClearParentGroup, useCreateGroup, useGroup, useGroupHierarchy, useGr
 import { useOwnedGroupQuota } from '../hooks/api/useUsers';
 import { useAuth } from '../contexts/AuthContext';
 import { GROUP_TIERS, type GroupSizeTier } from '../utils/groupTiers';
+import { GROUP_CATEGORIES, GROUP_CATEGORY_MAX, GROUP_LOCATION_MAX } from '../constants/groupCategories';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { GroupCoverHeader } from '../components/GroupCoverHeader';
 import { AvatarPickerModal } from '../components/AvatarPickerModal';
@@ -65,6 +66,9 @@ function serializeGroupForm(args: {
   requireApprovalToJoin: boolean;
   sizeTier: GroupSizeTier | null;
   parentInviteCode: string;
+  location: string;
+  category: string;
+  isPublic: boolean;
 }): string {
   return JSON.stringify({
     name: args.name,
@@ -75,6 +79,9 @@ function serializeGroupForm(args: {
     requireApprovalToJoin: args.requireApprovalToJoin,
     sizeTier: args.sizeTier,
     parentInviteCode: args.parentInviteCode,
+    location: args.location,
+    category: args.category,
+    isPublic: args.isPublic,
   });
 }
 
@@ -109,6 +116,9 @@ export default function CreateGroupScreen() {
   const sessionUploadsRef = useRef(new Set<string>());
   const { data: memberColorData } = useGroupMemberColor(editId ?? '', currentUserId ?? '');
   const [requireApprovalToJoin, setRequireApprovalToJoin] = useState(DEFAULT_REQUIRE_APPROVAL);
+  const [draftLocation, setDraftLocation] = useState('');
+  const [draftCategory, setDraftCategory] = useState('');
+  const [draftIsPublic, setDraftIsPublic] = useState(false);
   const [draftSize, setDraftSize] = useState<GroupSizeTier>('medium');
   const [draftParentInviteCode, setDraftParentInviteCode] = useState('');
   const [formBaselineSerialized, setFormBaselineSerialized] = useState<string | null>(null);
@@ -128,6 +138,9 @@ export default function CreateGroupScreen() {
         ? DEFAULT_REQUIRE_APPROVAL
         : !!editingGroup.requireApprovalToJoin
     );
+    setDraftLocation(editingGroup.location ?? '');
+    setDraftCategory(editingGroup.category ?? '');
+    setDraftIsPublic(!!editingGroup.isPublic);
     if (editingGroup.sizeTier === 'small' || editingGroup.sizeTier === 'medium' || editingGroup.sizeTier === 'large') {
       setDraftSize(editingGroup.sizeTier);
     }
@@ -146,6 +159,9 @@ export default function CreateGroupScreen() {
         requireApprovalToJoin,
         sizeTier: draftSize,
         parentInviteCode: draftParentInviteCode.trim(),
+        location: draftLocation,
+        category: draftCategory,
+        isPublic: draftIsPublic,
       }),
     [
       draftName,
@@ -156,6 +172,9 @@ export default function CreateGroupScreen() {
       requireApprovalToJoin,
       draftSize,
       draftParentInviteCode,
+      draftLocation,
+      draftCategory,
+      draftIsPublic,
     ]
   );
 
@@ -292,6 +311,9 @@ export default function CreateGroupScreen() {
           coverPhotos: draftCoverPhotos,
           avatarSeed: draftSeed || draftName.trim() || undefined,
           requireApprovalToJoin,
+          location: draftLocation.trim() || null,
+          category: draftCategory.trim() || null,
+          isPublic: draftIsPublic,
           ...(isEnterprise ? { sizeTier: groupSizeInput(draftSize) as GroupUpdate.sizeTier } : {}),
           ...(draftParentInviteCode.trim()
             ? { parentInviteCode: draftParentInviteCode.trim() }
@@ -322,6 +344,9 @@ export default function CreateGroupScreen() {
         adminIds: [actorId],
         memberIds: [actorId],
         requireApprovalToJoin,
+        location: draftLocation.trim() || null,
+        category: draftCategory.trim() || null,
+        isPublic: draftIsPublic,
         ...(isEnterprise ? { sizeTier: groupSizeInput(draftSize) } : {}),
         ...(draftParentInviteCode.trim()
           ? { parentInviteCode: draftParentInviteCode.trim() }
@@ -422,6 +447,48 @@ export default function CreateGroupScreen() {
                   style={styles.input}
                   autoCapitalize="words"
                   autoCorrect={false}
+                />
+              </Field>
+
+              <Field label="Location">
+                <TextInput
+                  value={draftLocation}
+                  onChangeText={setDraftLocation}
+                  placeholder="Optional city or place"
+                  placeholderTextColor={Colors.textMuted}
+                  style={styles.input}
+                  maxLength={GROUP_LOCATION_MAX}
+                  autoCapitalize="words"
+                />
+              </Field>
+
+              <Field label="Category">
+                <View style={styles.sizeRow}>
+                  {GROUP_CATEGORIES.map((category) => {
+                    const selected = draftCategory.trim().toLowerCase() === category.toLowerCase();
+                    return (
+                      <TouchableOpacity
+                        key={category}
+                        onPress={() => setDraftCategory(selected ? '' : category)}
+                        style={[styles.sizeChip, selected && styles.sizeChipSelected]}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                      >
+                        <Text style={[styles.sizeChipText, selected && styles.sizeChipTextSelected]}>
+                          {category}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  value={draftCategory}
+                  onChangeText={setDraftCategory}
+                  placeholder="Or enter your own category"
+                  placeholderTextColor={Colors.textMuted}
+                  style={[styles.input, { marginTop: 10 }]}
+                  maxLength={GROUP_CATEGORY_MAX}
+                  autoCapitalize="words"
                 />
               </Field>
 
@@ -560,6 +627,11 @@ export default function CreateGroupScreen() {
 
               <Field label="Settings">
                 <View style={styles.settingsCard}>
+                  <Toggle
+                    value={draftIsPublic}
+                    onChange={setDraftIsPublic}
+                    label="Public group"
+                  />
                   <Toggle
                     value={requireApprovalToJoin}
                     onChange={setRequireApprovalToJoin}

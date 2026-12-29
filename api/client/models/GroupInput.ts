@@ -2,7 +2,6 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import type { Record_string_string_ } from './Record_string_string_';
 /**
  * Input for creating a new group
  */
@@ -16,16 +15,24 @@ export type GroupInput = {
     inviteCode?: string | null;
     requireApprovalToJoin?: boolean;
     /**
+     * Optional location shown under the group name.
+     */
+    location?: string | null;
+    /**
+     * Optional category, either from the suggested list or entered by the group.
+     */
+    category?: string | null;
+    /**
+     * Public groups can be found and joined without an invite.
+     */
+    isPublic?: boolean;
+    /**
      * Enterprise owners may choose small, medium, or large. Other plans ignore this.
      */
     sizeTier?: GroupInput.sizeTier;
     ownerId: string;
     adminIds?: Array<string>;
     memberIds?: Array<string>;
-    /**
-     * Group-specific display names by user id. Members not listed use their profile name.
-     */
-    memberDisplayNames?: Record_string_string_;
     createdBy: string;
     /**
      * Invite code of the parent group. Sends a pending parent request after create.

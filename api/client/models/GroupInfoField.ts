@@ -10,4 +10,7 @@ export enum GroupInfoField {
     JOIN_APPROVAL = 'join_approval',
     SIZE = 'size',
     PARENT_GROUP = 'parent_group',
+    LOCATION = 'location',
+    CATEGORY = 'category',
+    VISIBILITY = 'visibility',
 }

@@ -2,7 +2,6 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import type { Record_string_string_ } from './Record_string_string_';
 /**
  * Input for updating a group
  */
@@ -18,16 +17,24 @@ export type GroupUpdate = {
     avatarSeed?: string | null;
     requireApprovalToJoin?: boolean;
     /**
+     * Optional location shown under the group name.
+     */
+    location?: string | null;
+    /**
+     * Optional category, either from the suggested list or entered by the group.
+     */
+    category?: string | null;
+    /**
+     * Public groups can be found and joined without an invite.
+     */
+    isPublic?: boolean;
+    /**
      * Enterprise owners may set small, medium, or large.
      */
     sizeTier?: GroupUpdate.sizeTier;
     ownerId?: string;
     adminIds?: Array<string>;
     memberIds?: Array<string>;
-    /**
-     * Group-specific display names by user id. Members not listed use their profile name.
-     */
-    memberDisplayNames?: Record_string_string_;
     updatedBy: string;
     /**
      * Invite code of the parent group. Sends a pending parent request.
