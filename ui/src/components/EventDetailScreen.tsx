@@ -66,6 +66,7 @@ import { UserAvatarStack } from './UserAvatarStack';
 import {
   useEvent,
   useGroup,
+  useJoinGroup,
   useGroupUsers,
   useCreateOrUpdateRSVP,
   useDeleteRSVP,
@@ -669,6 +670,8 @@ export function EventDetailScreen({
   const [draftLocationLinkable, setDraftLocationLinkable] = useState(false);
   const [draftLocationName, setDraftLocationName] = useState('');
   const [draftLocationAddress, setDraftLocationAddress] = useState('');
+  const [draftLatitude, setDraftLatitude] = useState<number | null>(null);
+  const [draftLongitude, setDraftLongitude] = useState<number | null>(null);
   const [draftMinAttendees, setDraftMinAttendees] = useState('');
   const [draftMaxAttendees, setDraftMaxAttendees] = useState('');
   const [draftAllowMaybe, setDraftAllowMaybe] = useState(false);
@@ -820,6 +823,8 @@ export function EventDetailScreen({
     setDraftLocationLinkable(!!ev.locationLinkable);
     setDraftLocationName(ev.locationName ?? '');
     setDraftLocationAddress(ev.locationAddress ?? '');
+    setDraftLatitude(ev.latitude ?? null);
+    setDraftLongitude(ev.longitude ?? null);
     setDraftStartDate(formatWallDateFromUtcIso(ev.start as string));
     setDraftStartTime(formatWallTimeHmFromUtcIso(ev.start as string));
     setDraftEndDate(formatWallDateFromUtcIso(ev.end as string));
@@ -1073,6 +1078,7 @@ export function EventDetailScreen({
       g.membershipStatus === MembershipStatus.ADMIN
     );
   }, [currentUserId, group]);
+  const joinGroupMutation = useJoinGroup();
 
   const comments = useMemo(() => {
     const eventDetailed = ev as EventDetailed | undefined;
@@ -1499,6 +1505,8 @@ export function EventDetailScreen({
     setDraftLocationLinkable(!!ev.locationLinkable);
     setDraftLocationName(ev.locationName ?? '');
     setDraftLocationAddress(ev.locationAddress ?? '');
+    setDraftLatitude(ev.latitude ?? null);
+    setDraftLongitude(ev.longitude ?? null);
     if (ev.start && ev.end) {
       setDraftStartDate(formatWallDateFromUtcIso(ev.start as string));
       setDraftStartTime(formatWallTimeHmFromUtcIso(ev.start as string));
@@ -1661,6 +1669,8 @@ export function EventDetailScreen({
           draftLocation.trim() && draftLocationLinkable
             ? draftLocationAddress.trim() || null
             : null,
+        latitude: draftLocation.trim() ? draftLatitude : null,
+        longitude: draftLocation.trim() ? draftLongitude : null,
         start: startIso,
         end: endIso,
         ...(eventHasStarted ? {} : { isAllDay: isAllDaySingle || undefined }),
@@ -2688,6 +2698,8 @@ export function EventDetailScreen({
                           setDraftLocationLinkable(false);
                           setDraftLocationName('');
                           setDraftLocationAddress('');
+                          setDraftLatitude(null);
+                          setDraftLongitude(null);
                         }}
                         placeholder="Location"
                         placeholderTextColor={Colors.textMuted}
@@ -2705,6 +2717,8 @@ export function EventDetailScreen({
                             setDraftLocationLinkable(false);
                             setDraftLocationName('');
                             setDraftLocationAddress('');
+                            setDraftLatitude(null);
+                            setDraftLongitude(null);
                             clearLocationSuggestions();
                           }}
                           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -2726,6 +2740,8 @@ export function EventDetailScreen({
                           setDraftLocationLinkable(false);
                           setDraftLocationName('');
                           setDraftLocationAddress('');
+                          setDraftLatitude(null);
+                          setDraftLongitude(null);
                           clearLocationSuggestions();
                         }}
                         onPickSuggestion={(s) => {
@@ -2735,6 +2751,8 @@ export function EventDetailScreen({
                             setDraftLocationLinkable(true);
                             setDraftLocationName(resolved.name);
                             setDraftLocationAddress(resolved.address);
+                            setDraftLatitude(resolved.latitude ?? null);
+                            setDraftLongitude(resolved.longitude ?? null);
                             clearLocationSuggestions();
                           })();
                         }}
@@ -3159,7 +3177,41 @@ export function EventDetailScreen({
           </View>
         ) : null}
 
+        {!canCollaborateActivities ? (
+          <View style={[styles.eventScrollInset, styles.eventSectionGap]}>
+            <View style={styles.eventMainCard}>
+              <View style={{ padding: 16, gap: 10 }}>
+                <Text style={styles.eventSectionLabel}>Join to participate</Text>
+                <Text style={{ color: Colors.textSub, fontFamily: Fonts.regular, fontSize: 14 }}>
+                  RSVP, comments, and tasks are available after you join {group?.name ?? 'this group'}.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    if (!currentUserId || !resolvedGroupId || joinGroupMutation.isPending) return;
+                    void joinGroupMutation.mutateAsync({ groupId: resolvedGroupId, userId: currentUserId }).then(() => {
+                      void refetchEvent();
+                      void refetchGroup();
+                    });
+                  }}
+                  style={{
+                    alignSelf: 'flex-start',
+                    backgroundColor: Colors.accent,
+                    borderRadius: 10,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                  }}
+                >
+                  <Text style={{ color: Colors.accentFg, fontFamily: Fonts.bold }}>
+                    {group?.requireApprovalToJoin ? 'Request to join' : 'Join group'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
         {/* RSVP + attendance summary */}
+        {canCollaborateActivities ? (
         <View style={[styles.eventScrollInset, styles.eventSectionGap]}>
           <Text style={styles.eventSectionLabel}>{rsvpSectionLabel}</Text>
           {(needsMore || showLowSpots) && (
@@ -3252,7 +3304,9 @@ export function EventDetailScreen({
             </TouchableOpacity>
           </View>
         </View>
+        ) : null}
 
+        {canCollaborateActivities ? (
         <View style={[styles.eventScrollInset, styles.eventSectionGap]}>
           <EventTasksSection
             eventId={eventId}
@@ -3264,8 +3318,10 @@ export function EventDetailScreen({
             getUser={getUserSafe}
           />
         </View>
+        ) : null}
 
         {/* Comments — matches group forum ThreadedCommentsSection */}
+        {canCollaborateActivities ? (
         <View
           style={[styles.eventScrollInset, styles.eventSectionGap]}
           onLayout={(e) => {
@@ -3379,6 +3435,7 @@ export function EventDetailScreen({
             }}
           />
         </View>
+        ) : null}
 
         <View style={{ height: 100 }} />
       </GestureScrollView>

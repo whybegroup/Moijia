@@ -57,11 +57,17 @@ import { GROUP_TIERS } from '../utils/groupTiers';
 import { parseSubscriptionTier, subscriptionRank } from '../utils/subscriptionTiers';
 import { httpError } from '../utils/httpError';
 import { keywordsJsonFromInput, parseKeywords as parseGroupKeywords } from '../utils/keywords';
+import { geocodeAddress, parseGeoPoint } from '../utils/geo';
+import { deleteGroupFts, deletePostFts, syncGroupSearch, upsertPostFts } from './SearchIndexService';
 
 /** Trims optional profile text (empty clears it) and enforces length limits. */
 
 function normalizeGroupProfileFields(data: {
   location?: string | null;
+  locationName?: string | null;
+  locationAddress?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   category?: string | null;
   keywords?: string[] | null;
   keywordsJson?: string | null;
@@ -69,14 +75,30 @@ function normalizeGroupProfileFields(data: {
 }): void {
   for (const [key, max] of [
     ['location', 500],
+    ['locationName', 500],
+    ['locationAddress', 500],
     ['category', 40],
   ] as const) {
     if (data[key] === undefined) continue;
     const value = (data[key] ?? '').replace(/\s+/g, ' ').trim();
     if (value.length > max) {
-      throw httpError(400, `${key === 'location' ? 'Location' : 'Category'} is too long`);
+      throw httpError(400, `${key === 'category' ? 'Category' : 'Location'} is too long`);
     }
     data[key] = value || null;
+  }
+  if (data.location !== undefined && !data.location) {
+    data.locationName = null;
+    data.locationAddress = null;
+    data.latitude = null;
+    data.longitude = null;
+  } else if (!data.locationName && !data.locationAddress && data.location) {
+    data.locationName = data.locationName ?? null;
+    data.locationAddress = data.locationAddress ?? null;
+  }
+  if (data.latitude !== undefined || data.longitude !== undefined) {
+    const point = parseGeoPoint(data.latitude, data.longitude);
+    data.latitude = point?.latitude ?? null;
+    data.longitude = point?.longitude ?? null;
   }
   if (data.keywords !== undefined) {
     data.keywordsJson = keywordsJsonFromInput(data.keywords, 'group');
@@ -370,6 +392,10 @@ export class GroupService {
       avatarSeed: group.avatarSeed,
       requireApprovalToJoin: group.requireApprovalToJoin ?? true,
       location: group.location ?? null,
+      locationName: group.locationName ?? null,
+      locationAddress: group.locationAddress ?? null,
+      latitude: group.latitude ?? null,
+      longitude: group.longitude ?? null,
       category: group.category ?? null,
       keywords: parseGroupKeywords(group.keywordsJson),
       isPublic: !!group.isPublic,
@@ -548,7 +574,16 @@ export class GroupService {
       await groupParents.request(group.id, createdBy, parentInviteCode);
     }
 
-    const mapped = this.mapGroupWithMembers(group);
+    await syncGroupSearch(group.id);
+    const indexed = await prisma.group.findUnique({
+      where: { id: group.id },
+      include: {
+        members: { include: { user: true } },
+        coverPhotos: GROUP_COVER_PHOTOS_INCLUDE,
+        announcements: GROUP_ANNOUNCEMENTS_INCLUDE,
+      },
+    });
+    const mapped = this.mapGroupWithMembers(indexed ?? group);
     mapped.usedStorageBytes = await groupStorage.getUsedStorageBytes(group.id);
     return mapped;
   }
@@ -751,6 +786,7 @@ export class GroupService {
       await groupParents.request(id, updatedBy, parentInviteCode);
     }
 
+    await syncGroupSearch(id);
     // Fetch and return updated group
     const group = await prisma.group.findUnique({
       where: { id },
@@ -795,6 +831,7 @@ export class GroupService {
     if (!removed) {
       throw Object.assign(new Error('Group not found'), { status: 404 });
     }
+    await deleteGroupFts(id);
   }
 
   /**
@@ -809,6 +846,7 @@ export class GroupService {
         deletedBy: userId,
       },
     });
+    await deleteGroupFts(id);
   }
 
   /**
@@ -823,6 +861,7 @@ export class GroupService {
         deletedBy: null,
       },
     });
+    await syncGroupSearch(id);
   }
 
   public async getStorageBreakdown(groupId: string, userId: string): Promise<GroupStorageBreakdown> {
@@ -1388,6 +1427,7 @@ export class GroupService {
       postTitle: created.title,
       kind: 'post',
     });
+    await upsertPostFts(created);
     return this.mapGroupPost(created);
   }
 
@@ -1432,6 +1472,7 @@ export class GroupService {
       kind: 'post',
       previousText: previousBody,
     });
+    await upsertPostFts(updated);
     return this.mapGroupPost(updated);
   }
 
@@ -1458,6 +1499,7 @@ export class GroupService {
       ]),
     ];
     await prisma.groupPost.delete({ where: { id: postId } });
+    await deletePostFts(postId);
     await Promise.all(urlsToPurge.map((u) => objectStore.deleteManagedUploadBestEffort(u)));
   }
 
@@ -2389,6 +2431,10 @@ export class GroupService {
       inviteCode: group.inviteCode,
       requireApprovalToJoin: group.requireApprovalToJoin ?? true,
       location: group.location ?? null,
+      locationName: group.locationName ?? null,
+      locationAddress: group.locationAddress ?? null,
+      latitude: group.latitude ?? null,
+      longitude: group.longitude ?? null,
       category: group.category ?? null,
       keywords: parseGroupKeywords(group.keywordsJson),
       isPublic: !!group.isPublic,

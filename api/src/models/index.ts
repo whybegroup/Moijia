@@ -8,3 +8,4 @@ export * from './Notification';
 export * from './Upload';
 export * from './Poll';
 export * from './Support';
+export * from './Search';

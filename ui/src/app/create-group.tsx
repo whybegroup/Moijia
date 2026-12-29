@@ -77,6 +77,10 @@ function serializeGroupForm(args: {
   sizeTier: GroupSizeTier | null;
   parentInviteCode: string;
   location: string;
+  locationName: string;
+  locationAddress: string;
+  latitude: number | null;
+  longitude: number | null;
   category: string;
   keywords: string[];
   keywordInput: string;
@@ -92,6 +96,10 @@ function serializeGroupForm(args: {
     sizeTier: args.sizeTier,
     parentInviteCode: args.parentInviteCode,
     location: args.location,
+    locationName: args.locationName,
+    locationAddress: args.locationAddress,
+    latitude: args.latitude,
+    longitude: args.longitude,
     category: args.category,
     keywords: args.keywords,
     keywordInput: args.keywordInput,
@@ -133,6 +141,10 @@ export default function CreateGroupScreen() {
   const [requireApprovalToJoin, setRequireApprovalToJoin] = useState(DEFAULT_REQUIRE_APPROVAL);
   const [draftLocation, setDraftLocation] = useState('');
   const [draftLocationPicked, setDraftLocationPicked] = useState(false);
+  const [draftLocationName, setDraftLocationName] = useState('');
+  const [draftLocationAddress, setDraftLocationAddress] = useState('');
+  const [draftLatitude, setDraftLatitude] = useState<number | null>(null);
+  const [draftLongitude, setDraftLongitude] = useState<number | null>(null);
   const [draftCategory, setDraftCategory] = useState('');
   const [draftKeywords, setDraftKeywords] = useState<string[]>([]);
   const [draftKeywordInput, setDraftKeywordInput] = useState('');
@@ -157,7 +169,11 @@ export default function CreateGroupScreen() {
         : !!editingGroup.requireApprovalToJoin
     );
     setDraftLocation(editingGroup.location ?? '');
-    setDraftLocationPicked(false);
+    setDraftLocationPicked(!!(editingGroup.locationName || editingGroup.locationAddress));
+    setDraftLocationName(editingGroup.locationName ?? '');
+    setDraftLocationAddress(editingGroup.locationAddress ?? '');
+    setDraftLatitude(editingGroup.latitude ?? null);
+    setDraftLongitude(editingGroup.longitude ?? null);
     setDraftCategory(editingGroup.category ?? '');
     setDraftKeywords(editingGroup.keywords ?? []);
     setDraftKeywordInput('');
@@ -181,6 +197,10 @@ export default function CreateGroupScreen() {
         sizeTier: draftSize,
         parentInviteCode: draftParentInviteCode.trim(),
         location: draftLocation,
+        locationName: draftLocationName,
+        locationAddress: draftLocationAddress,
+        latitude: draftLatitude,
+        longitude: draftLongitude,
         category: draftCategory,
         keywords: draftKeywords,
         keywordInput: draftKeywordInput,
@@ -196,6 +216,10 @@ export default function CreateGroupScreen() {
       draftSize,
       draftParentInviteCode,
       draftLocation,
+      draftLocationName,
+      draftLocationAddress,
+      draftLatitude,
+      draftLongitude,
       draftCategory,
       draftKeywords,
       draftKeywordInput,
@@ -346,6 +370,10 @@ export default function CreateGroupScreen() {
           avatarSeed: draftSeed || draftName.trim() || undefined,
           requireApprovalToJoin,
           location: draftLocation.trim() || null,
+          locationName: draftLocation.trim() && draftLocationPicked ? draftLocationName.trim() || null : null,
+          locationAddress: draftLocation.trim() && draftLocationPicked ? draftLocationAddress.trim() || null : null,
+          latitude: draftLocation.trim() ? draftLatitude : null,
+          longitude: draftLocation.trim() ? draftLongitude : null,
           category: draftCategory.trim() || null,
           keywords,
           isPublic: draftIsPublic,
@@ -380,6 +408,10 @@ export default function CreateGroupScreen() {
         memberIds: [actorId],
         requireApprovalToJoin,
         location: draftLocation.trim() || null,
+        locationName: draftLocation.trim() && draftLocationPicked ? draftLocationName.trim() || null : null,
+        locationAddress: draftLocation.trim() && draftLocationPicked ? draftLocationAddress.trim() || null : null,
+        latitude: draftLocation.trim() ? draftLatitude : null,
+        longitude: draftLocation.trim() ? draftLongitude : null,
         category: draftCategory.trim() || null,
         keywords,
         isPublic: draftIsPublic,
@@ -513,6 +545,10 @@ export default function CreateGroupScreen() {
                     onChangeText={(text) => {
                       setDraftLocation(text);
                       setDraftLocationPicked(false);
+                      setDraftLocationName('');
+                      setDraftLocationAddress('');
+                      setDraftLatitude(null);
+                      setDraftLongitude(null);
                     }}
                     placeholder="Optional city or place"
                     placeholderTextColor={Colors.textMuted}
@@ -526,6 +562,10 @@ export default function CreateGroupScreen() {
                       onPress={() => {
                         setDraftLocation('');
                         setDraftLocationPicked(false);
+                        setDraftLocationName('');
+                        setDraftLocationAddress('');
+                        setDraftLatitude(null);
+                        setDraftLongitude(null);
                         clearLocationSuggestions();
                       }}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -545,6 +585,10 @@ export default function CreateGroupScreen() {
                     onPickAsEntered={(typed) => {
                       setDraftLocation(typed);
                       setDraftLocationPicked(false);
+                      setDraftLocationName('');
+                      setDraftLocationAddress('');
+                      setDraftLatitude(null);
+                      setDraftLongitude(null);
                       clearLocationSuggestions();
                     }}
                     onPickSuggestion={(s) => {
@@ -552,6 +596,10 @@ export default function CreateGroupScreen() {
                         const resolved = await resolvePlaceSuggestionDetails(s);
                         setDraftLocation(resolved.label.slice(0, GROUP_LOCATION_MAX));
                         setDraftLocationPicked(true);
+                        setDraftLocationName(resolved.name);
+                        setDraftLocationAddress(resolved.address);
+                        setDraftLatitude(resolved.latitude ?? null);
+                        setDraftLongitude(resolved.longitude ?? null);
                         clearLocationSuggestions();
                       })();
                     }}

@@ -40,6 +40,8 @@ import {
 } from '../utils/formatNotificationEventWhen';
 import { defaultEventWatch } from '../utils/eventWatch';
 import { keywordsJsonFromInput, parseKeywords } from '../utils/keywords';
+import { parseGeoPoint } from '../utils/geo';
+import { deleteEventFts, syncEventSearch } from './SearchIndexService';
 
 const prisma = new PrismaClient();
 
@@ -275,8 +277,12 @@ export class EventService {
     return role === 'admin' || role === 'owner';
   }
 
-  /** Read access: active group member, or the user created this event (e.g. after leaving the group). */
-  private async userCanReadEvent(event: { groupId: string; createdBy: string }, userId: string): Promise<boolean> {
+  /** Read access: public event, active group member, or the user created this event. */
+  private async userCanReadEvent(
+    event: { groupId: string; createdBy: string; isPublic?: boolean | null },
+    userId: string
+  ): Promise<boolean> {
+    if (event.isPublic) return true;
     if (event.createdBy === userId) return true;
     return this.userCanAccessGroup(event.groupId, userId);
   }
@@ -407,6 +413,15 @@ export class EventService {
       recurrenceSeriesMemberCount,
       viewerUserId: userId,
     });
+    const isMember = userId ? await this.userCanAccessGroup(event.groupId, userId) : false;
+    const isCreator = !!userId && event.createdBy === userId;
+    if (userId && !isMember && !isCreator) {
+      detailed.rsvps = [];
+      detailed.comments = [];
+      detailed.tasks = [];
+      detailed.timeSuggestions = [];
+      detailed.attachments = [];
+    }
     if (userId) {
       return this.enrichWithViewerWatch(detailed, id, userId);
     }
@@ -636,6 +651,8 @@ export class EventService {
           : eventData.locationAddress == null || String(eventData.locationAddress).trim() === ''
             ? null
             : String(eventData.locationAddress).trim(),
+      latitude: parseGeoPoint(eventData.latitude, eventData.longitude)?.latitude ?? null,
+      longitude: parseGeoPoint(eventData.latitude, eventData.longitude)?.longitude ?? null,
       minAttendees: eventData.minAttendees ?? null,
       maxAttendees: eventData.maxAttendees ?? null,
       enableWaitlist: eventData.enableWaitlist ?? false,
@@ -750,7 +767,20 @@ export class EventService {
       }
     ).catch(() => undefined);
 
-    return this.mapEventWithPhotos(event);
+    if (event.recurrenceSeriesId) {
+      const seriesRows = await prisma.event.findMany({
+        where: { recurrenceSeriesId: event.recurrenceSeriesId },
+        select: { id: true },
+      });
+      for (const row of seriesRows) await syncEventSearch(row.id);
+    } else {
+      await syncEventSearch(event.id);
+    }
+    const indexed = await prisma.event.findUnique({
+      where: { id: event.id },
+      include: EVENT_MEDIA_INCLUDE,
+    });
+    return this.mapEventWithPhotos(indexed ?? event);
   }
 
   /**
@@ -967,6 +997,14 @@ export class EventService {
       updateData.locationName = null;
       updateData.locationAddress = null;
     }
+    if (updateData.location === null) {
+      updateData.latitude = null;
+      updateData.longitude = null;
+    } else if (eventData.latitude !== undefined || eventData.longitude !== undefined) {
+      const point = parseGeoPoint(eventData.latitude, eventData.longitude);
+      updateData.latitude = point?.latitude ?? null;
+      updateData.longitude = point?.longitude ?? null;
+    }
 
     if (updateData.description !== undefined) {
       const s = updateData.description;
@@ -1039,6 +1077,8 @@ export class EventService {
       ) {
         seriesPatch.locationAddress = updateData.locationAddress ?? null;
       }
+      if (updateData.latitude !== undefined) seriesPatch.latitude = updateData.latitude;
+      if (updateData.longitude !== undefined) seriesPatch.longitude = updateData.longitude;
       if (eventData.minAttendees !== undefined) seriesPatch.minAttendees = eventData.minAttendees;
       if (eventData.maxAttendees !== undefined) seriesPatch.maxAttendees = eventData.maxAttendees;
       if (eventData.enableWaitlist !== undefined) seriesPatch.enableWaitlist = eventData.enableWaitlist;
@@ -1162,7 +1202,20 @@ export class EventService {
       ).catch(() => undefined);
     }
 
-    return this.mapEventWithPhotos(event);
+    if (event.recurrenceSeriesId) {
+      const seriesRows = await prisma.event.findMany({
+        where: { recurrenceSeriesId: event.recurrenceSeriesId },
+        select: { id: true },
+      });
+      for (const row of seriesRows) await syncEventSearch(row.id);
+    } else {
+      await syncEventSearch(event.id);
+    }
+    const indexed = await prisma.event.findUnique({
+      where: { id: event.id },
+      include: EVENT_MEDIA_INCLUDE,
+    });
+    return this.mapEventWithPhotos(indexed ?? event);
   }
 
   /**
@@ -1287,6 +1340,7 @@ export class EventService {
     await prisma.event.delete({
       where: { id },
     });
+    await deleteEventFts(id);
     await Promise.all(urlsToPurge.map((u) => objectStore.deleteManagedUploadBestEffort(u)));
   }
 
@@ -1301,6 +1355,13 @@ export class EventService {
         const event = await tx.event.findUnique({ where: { id: eventId } });
         if (!event) {
           throw { status: 404, message: 'Event not found' };
+        }
+        const member = await tx.groupMember.findUnique({
+          where: { groupId_userId: { groupId: event.groupId, userId: input.userId } },
+          select: { status: true },
+        });
+        if (member?.status !== 'active') {
+          throw { status: 403, message: 'Must be an active group member to RSVP' };
         }
 
         if (event.rsvpDeadline) {
@@ -1515,7 +1576,7 @@ export class EventService {
       throw Object.assign(new Error('Event not found'), { status: 404 });
     }
     const viewer = viewerUserId?.trim();
-    if (viewer && !(await this.userCanReadEvent(event, viewer))) {
+    if (viewer && !(await this.userCanAccessGroup(event.groupId, viewer)) && event.createdBy !== viewer) {
       throw Object.assign(new Error('Not allowed to view comments'), { status: 403 });
     }
 
@@ -2358,6 +2419,8 @@ export class EventService {
       locationLinkable: event.locationLinkable ?? true,
       locationName: event.locationName ?? null,
       locationAddress: event.locationAddress ?? null,
+      latitude: event.latitude ?? null,
+      longitude: event.longitude ?? null,
       minAttendees: event.minAttendees,
       maxAttendees: event.maxAttendees,
       enableWaitlist: event.enableWaitlist,

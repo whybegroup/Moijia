@@ -72,6 +72,8 @@ export type EventDetailed = {
      * Full formatted address when chosen from Places; null for free-text.
      */
     locationAddress?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
     /**
      * Minimum number of attendees required
      */

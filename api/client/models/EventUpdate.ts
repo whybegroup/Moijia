@@ -24,6 +24,8 @@ export type EventUpdate = {
     locationLinkable?: boolean;
     locationName?: string | null;
     locationAddress?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
     /**
      * Omit to leave unchanged; `null` clears the cap.
      */

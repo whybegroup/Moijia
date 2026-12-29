@@ -7,6 +7,7 @@ import { registerSharePreviewRoutes } from './sharePreviewRoutes';
 import { registerMediaShareRoutes } from './mediaShareRoutes';
 import { startGroupBillingJobs } from './jobs/groupBillingJobs';
 import { startEventReminderJobs } from './jobs/eventReminderJobs';
+import { backfillMissingCoords, ensureSearchIndex } from './services/SearchIndexService';
 import { registerRevenueCatWebhook } from './revenueCatWebhook';
 import { apiReference } from '@scalar/express-api-reference';
 import * as fs from 'fs';
@@ -86,6 +87,9 @@ app.listen(PORT, () => {
   console.log(`💚 Health check at http://localhost:${PORT}/health`);
   startGroupBillingJobs();
   startEventReminderJobs();
+  void ensureSearchIndex()
+    .then(() => backfillMissingCoords())
+    .catch((err) => console.error('Search index setup failed', err));
 });
 
 export default app;

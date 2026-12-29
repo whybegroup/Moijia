@@ -15,6 +15,7 @@ import type {
 } from '../models';
 import { NotificationService } from './NotificationService';
 import { notGroupMemberError } from '../utils/notGroupMemberError';
+import { deletePollFts, syncPollSearch } from './SearchIndexService';
 
 const prisma = new PrismaClient();
 
@@ -513,6 +514,7 @@ export class PollService {
       { type: 'poll_created', icon: '📊', pollId: row.id },
     );
 
+    await syncPollSearch(row.id);
     return this.mapPoll(row);
   }
 
@@ -847,6 +849,7 @@ export class PollService {
       { type: 'poll_updated', icon: '✏️', pollId: row.id },
     );
 
+    await syncPollSearch(row.id);
     return this.mapPoll(row);
   }
 
@@ -1206,6 +1209,7 @@ export class PollService {
       throw Object.assign(new Error('Forbidden'), { status: 403 });
     }
     await prisma.poll.delete({ where: { id } });
+    await deletePollFts(id);
   }
 
   public async close(id: string, actorUserId: string): Promise<Poll> {

@@ -21,7 +21,7 @@ function errorMessage(err: unknown): string {
   return 'Location lookup failed';
 }
 
-async function resolveDeviceCoords(): Promise<GeoCoords | null> {
+export async function resolveDeviceCoords(): Promise<GeoCoords | null> {
   try {
     const lastKnown = await Location.getLastKnownPositionAsync();
     const fresh = await Promise.race([

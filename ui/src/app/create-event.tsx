@@ -101,6 +101,8 @@ function serializeCreateFormBaseline(
     locationLinkable: boolean;
     locationName: string;
     locationAddress: string;
+    latitude: number | null;
+    longitude: number | null;
     minAttendees: string;
     maxAttendees: string;
     allowMaybe: boolean;
@@ -128,6 +130,8 @@ function serializeCreateFormBaseline(
     locationLinkable: f.locationLinkable,
     locationName: f.locationName,
     locationAddress: f.locationAddress,
+    latitude: f.latitude,
+    longitude: f.longitude,
     minAttendees: f.minAttendees,
     maxAttendees: f.maxAttendees,
     allowMaybe: f.allowMaybe,
@@ -264,6 +268,8 @@ export default function CreateEventScreen() {
       locationLinkable: false,
       locationName: '',
       locationAddress: '',
+      latitude: null as number | null,
+      longitude: null as number | null,
       minAttendees: '1',
       maxAttendees: '',
       allowMaybe: false,
@@ -359,6 +365,8 @@ export default function CreateEventScreen() {
       locationLinkable: !!editingEvent.locationLinkable,
       locationName: editingEvent.locationName ?? '',
       locationAddress: editingEvent.locationAddress ?? '',
+      latitude: editingEvent.latitude ?? null,
+      longitude: editingEvent.longitude ?? null,
       minAttendees:
         editingEvent.minAttendees != null && editingEvent.minAttendees > 0
           ? String(editingEvent.minAttendees)
@@ -722,6 +730,8 @@ export default function CreateEventScreen() {
             form.location.trim() && form.locationLinkable
               ? form.locationAddress.trim() || null
               : null,
+          latitude: form.location.trim() ? form.latitude : null,
+          longitude: form.location.trim() ? form.longitude : null,
           coverPhotos,
           attachments,
           start: finalStartIso,
@@ -770,6 +780,8 @@ export default function CreateEventScreen() {
           form.location.trim() && form.locationLinkable
             ? form.locationAddress.trim() || null
             : null,
+        latitude: form.location.trim() ? form.latitude : null,
+        longitude: form.location.trim() ? form.longitude : null,
         minAttendees: form.minAttendees.trim() ? parseInt(form.minAttendees, 10) : undefined,
         maxAttendees: form.maxAttendees.trim() ? parseInt(form.maxAttendees, 10) : undefined,
         enableWaitlist: form.maxAttendees.trim() ? form.enableWaitlist : undefined,
@@ -1598,6 +1610,8 @@ export default function CreateEventScreen() {
                   locationLinkable: false,
                   locationName: '',
                   locationAddress: '',
+                  latitude: null,
+                  longitude: null,
                 }));
               }}
               placeholder="e.g. Central Park"
@@ -1615,6 +1629,8 @@ export default function CreateEventScreen() {
                     locationLinkable: false,
                     locationName: '',
                     locationAddress: '',
+                    latitude: null,
+                    longitude: null,
                   }));
                   clearLocationSuggestions();
                 }}
@@ -1639,6 +1655,8 @@ export default function CreateEventScreen() {
                   locationLinkable: false,
                   locationName: '',
                   locationAddress: '',
+                  latitude: null,
+                  longitude: null,
                 }));
                 clearLocationSuggestions();
               }}
@@ -1651,6 +1669,8 @@ export default function CreateEventScreen() {
                     locationLinkable: true,
                     locationName: resolved.name,
                     locationAddress: resolved.address,
+                    latitude: resolved.latitude ?? null,
+                    longitude: resolved.longitude ?? null,
                   }));
                   clearLocationSuggestions();
                 })();

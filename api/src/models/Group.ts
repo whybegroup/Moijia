@@ -29,6 +29,12 @@ export interface Group {
   requireApprovalToJoin: boolean;
   /** Optional location shown under the group name. */
   location?: string | null;
+  /** Place name when chosen from Places; null for free-text. */
+  locationName?: string | null;
+  /** Full formatted address when chosen from Places; null for free-text. */
+  locationAddress?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /** Optional category, either from the suggested list or entered by the group. */
   category?: string | null;
   /** Up to 10 keywords associated with the group for search. */
@@ -80,6 +86,12 @@ export interface GroupScoped {
   requireApprovalToJoin: boolean;
   /** Optional location shown under the group name. */
   location?: string | null;
+  /** Place name when chosen from Places; null for free-text. */
+  locationName?: string | null;
+  /** Full formatted address when chosen from Places; null for free-text. */
+  locationAddress?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /** Optional category, either from the suggested list or entered by the group. */
   category?: string | null;
   /** Up to 10 keywords associated with the group for search. */
@@ -140,6 +152,12 @@ export interface GroupInput {
   requireApprovalToJoin?: boolean;
   /** Optional location shown under the group name. */
   location?: string | null;
+  /** Place name when chosen from Places; null for free-text. */
+  locationName?: string | null;
+  /** Full formatted address when chosen from Places; null for free-text. */
+  locationAddress?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /** Optional category, either from the suggested list or entered by the group. */
   category?: string | null;
   /** Up to 10 keywords associated with the group for search. */
@@ -170,6 +188,12 @@ export interface GroupUpdate {
   requireApprovalToJoin?: boolean;
   /** Optional location shown under the group name. */
   location?: string | null;
+  /** Place name when chosen from Places; null for free-text. */
+  locationName?: string | null;
+  /** Full formatted address when chosen from Places; null for free-text. */
+  locationAddress?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /** Optional category, either from the suggested list or entered by the group. */
   category?: string | null;
   /** Up to 10 keywords associated with the group for search. */

@@ -21,6 +21,16 @@ export type GroupUpdate = {
      */
     location?: string | null;
     /**
+     * Place name when chosen from Places; null for free-text.
+     */
+    locationName?: string | null;
+    /**
+     * Full formatted address when chosen from Places; null for free-text.
+     */
+    locationAddress?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    /**
      * Optional category, either from the suggested list or entered by the group.
      */
     category?: string | null;

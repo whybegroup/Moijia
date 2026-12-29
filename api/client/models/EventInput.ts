@@ -27,6 +27,8 @@ export type EventInput = {
     locationLinkable?: boolean;
     locationName?: string | null;
     locationAddress?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
     minAttendees?: number;
     maxAttendees?: number;
     enableWaitlist?: boolean;

@@ -35,6 +35,8 @@ export interface Event {
   locationName?: string | null;
   /** Full formatted address when chosen from Places; null for free-text. */
   locationAddress?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /** Minimum number of attendees required */
   minAttendees?: number | null;
   /** Maximum number of attendees allowed */
@@ -193,6 +195,8 @@ export interface EventInput {
   locationLinkable?: boolean;
   locationName?: string | null;
   locationAddress?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   minAttendees?: number;
   maxAttendees?: number;
   enableWaitlist?: boolean;
@@ -230,6 +234,8 @@ export interface EventUpdate {
   locationLinkable?: boolean;
   locationName?: string | null;
   locationAddress?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /** Omit to leave unchanged; `null` clears the cap. */
   minAttendees?: number | null;
   /** Omit to leave unchanged; `null` clears the cap. */

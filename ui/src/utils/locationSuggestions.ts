@@ -10,6 +10,8 @@ export type LocationSuggestion = {
   address: string;
   /** Straight-line distance from device when GPS origin was sent. */
   distanceMeters?: number;
+  latitude?: number;
+  longitude?: number;
 };
 
 export type GeoCoords = { lat: number; lon: number };
@@ -138,13 +140,14 @@ export async function resolvePlaceSuggestionDetails(
       signal: opts?.signal,
       headers: {
         'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'id,displayName,formattedAddress',
+        'X-Goog-FieldMask': 'id,displayName,formattedAddress,location',
       },
     });
     if (!res.ok) return suggestion;
     const data = (await res.json()) as {
       displayName?: { text?: string };
       formattedAddress?: string;
+      location?: { latitude?: number; longitude?: number };
       error?: { message?: string };
     };
     const name = (data.displayName?.text ?? '').trim() || suggestion.name;
@@ -155,11 +158,16 @@ export async function resolvePlaceSuggestionDetails(
       suggestion.label
     );
     const label = composeLocationLabel(name, address, suggestion.label);
+    const latitude = data.location?.latitude;
+    const longitude = data.location?.longitude;
     return {
       ...suggestion,
       name,
       address,
       label,
+      ...(typeof latitude === 'number' && typeof longitude === 'number'
+        ? { latitude, longitude }
+        : {}),
     };
   } catch {
     return suggestion;

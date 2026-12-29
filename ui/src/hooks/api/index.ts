@@ -10,3 +10,4 @@ export * from './useGroupPosts';
 export { useCreateUser } from './useUsers';
 export * from './useFavoriteGroups';
 export * from './useGroupUsers';
+export * from './useSearch';

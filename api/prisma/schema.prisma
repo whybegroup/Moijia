@@ -113,6 +113,12 @@ model Group {
   /// When true, new joins start as pending until an admin approves.
   requireApprovalToJoin Boolean @default(true)
   location   String?
+  /// Place display name when location came from Places (null for free-text).
+  locationName     String?
+  /// Full formatted address when location came from Places (null for free-text).
+  locationAddress  String?
+  latitude   Float?
+  longitude  Float?
   category   String?
   /// JSON string array of up to 10 search keywords.
   keywordsJson String?
@@ -154,6 +160,7 @@ model Group {
   parentRequestsTo   GroupParentRequest[] @relation("ParentRequestsTo")
 
   @@index([parentId])
+  @@index([isPublic])
   @@map("groups")
 }
 
@@ -343,6 +350,7 @@ model GroupMember {
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([groupId, userId])
+  @@index([userId])
   @@map("group_members")
 }
 
@@ -367,6 +375,8 @@ model Event {
   locationName     String?
   /// Full formatted address when location came from Places (null for free-text).
   locationAddress  String?
+  latitude   Float?
+  longitude  Float?
   minAttendees   Int?
   maxAttendees   Int?
   enableWaitlist Boolean?  @default(false)
@@ -396,6 +406,8 @@ model Event {
   tasks             EventTask[]
 
   @@index([recurrenceSeriesId])
+  @@index([groupId])
+  @@index([isPublic])
   @@map("events")
 }
 
@@ -587,6 +599,7 @@ model Poll {
   watches PollWatch[]
   optionSuggestions PollOptionSuggestion[]
 
+  @@index([groupId])
   @@map("polls")
 }
 
