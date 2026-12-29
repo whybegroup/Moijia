@@ -5,14 +5,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
 import { useGroups, useNotifications, useAllGroupMemberColors } from '../../hooks/api';
 import { useCurrentUserContext } from '../../contexts/CurrentUserContext';
-import { EventsTopHeader } from './EventsTopHeader';
+import { EventsTopHeader, EventsViewToggle } from './EventsTopHeader';
 import { GroupsTopHeader } from '../GroupsTopHeader';
 import { PollsTopHeader } from '../pollsScope/PollsTopHeader';
 import { PostsTopHeader } from '../PostsTopHeader';
+import { HomeSearchButton, HomeTopHeaderBar } from '../HomeTopHeaderBar';
+import { EventsCalendarGlyph } from '../TabScreenIcons';
+import { NotificationBellButton } from '../NotificationBellButton';
 import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { CreateOrJoinButton } from '../CreateOrJoinButton';
 import { HomeSubtabBar } from '../HomeSubtabBar';
+import { homeSearchHref } from '../../utils/homeSubtabs';
 import { useEventScopeBreadcrumbs } from './useEventScopeBreadcrumbs';
 import { useEventScopeHeaderSlot, useEventScopeNav } from './EventScopeNavContext';
 import type { EventSubpage } from './useEventSubpage';
@@ -152,6 +156,22 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             headerTheme={chromeTheme}
             title="Group Posts"
           />
+        ) : pageKind === 'events' ? (
+          <HomeTopHeaderBar
+            title="Events"
+            icon={<EventsCalendarGlyph size={22} color={Colors.text} />}
+            trailing={
+              <>
+                <EventsViewToggle viewMode={viewMode} onViewModeChange={setViewMode} />
+                <HomeSearchButton onPress={() => router.push(homeSearchHref('events'))} />
+                <NotificationBellButton
+                  showNotifs={showNotifs}
+                  onPress={() => setShowNotifs((p) => !p)}
+                  unreadCount={unreadNotifCount}
+                />
+              </>
+            }
+          />
         ) : (
           <EventsTopHeader
             showNotifs={showNotifs}
@@ -161,8 +181,8 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
             onViewModeChange={setViewMode}
             trailingActions={showDetailActions ? headerTrailing : undefined}
             headerTheme={chromeTheme}
-            showViewToggle={pageKind === 'events'}
-            title={pageKind === 'event' ? 'Event' : 'Events'}
+            showViewToggle={false}
+            title="Event"
           />
         )}
         <HomeSubtabBar />

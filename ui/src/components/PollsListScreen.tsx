@@ -493,7 +493,7 @@ export function PollsListScreen({ lockedGroupId, embedded }: PollsListScreenProp
         {sortedPolls.length === 0 ? (
           <>
             <View style={styles.emptyState}>
-              <Ionicons name="pie-chart-outline" size={56} color={Colors.textMuted} style={styles.emptyGlyph} />
+              <Ionicons name="bar-chart-outline" size={56} color={Colors.textMuted} style={styles.emptyGlyph} />
               <Text style={styles.emptyTitle}>No polls</Text>
               <Text style={styles.emptyDesc}>
                 Create a poll to get started or try adjusting your filters

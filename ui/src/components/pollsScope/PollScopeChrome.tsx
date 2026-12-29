@@ -8,7 +8,11 @@ import { useCurrentUserContext } from '../../contexts/CurrentUserContext';
 import { PollsTopHeader } from './PollsTopHeader';
 import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
+import { NotificationBellButton } from '../NotificationBellButton';
 import { HomeSubtabBar } from '../HomeSubtabBar';
+import { homeSearchHref } from '../../utils/homeSubtabs';
+import { HomeSearchButton, HomeTopHeaderBar } from '../HomeTopHeaderBar';
+import { Ionicons } from '@expo/vector-icons';
 import { usePollScopeBreadcrumbs } from './usePollScopeBreadcrumbs';
 import { usePollScopeHeaderSlot } from './PollScopeNavContext';
 import { createThemedStyles } from '../../constants/createThemedStyles';
@@ -55,14 +59,31 @@ export function PollScopeChrome({ pollId }: PollScopeChromeProps) {
           },
         ]}
       >
-        <PollsTopHeader
-          showNotifs={showNotifs}
-          onToggleNotifs={() => setShowNotifs((p) => !p)}
-          unreadCount={unreadNotifCount}
-          trailingActions={showDetailActions ? headerTrailing : undefined}
-          headerTheme={showDetailActions ? headerTheme : undefined}
-          title={pollId ? 'Poll' : 'Polls'}
-        />
+        {pollId ? (
+          <PollsTopHeader
+            showNotifs={showNotifs}
+            onToggleNotifs={() => setShowNotifs((p) => !p)}
+            unreadCount={unreadNotifCount}
+            trailingActions={showDetailActions ? headerTrailing : undefined}
+            headerTheme={showDetailActions ? headerTheme : undefined}
+            title="Poll"
+          />
+        ) : (
+          <HomeTopHeaderBar
+            title="Polls"
+            icon={<Ionicons name="bar-chart-outline" size={22} color={Colors.text} />}
+            trailing={
+              <>
+                <HomeSearchButton onPress={() => router.push(homeSearchHref('polls'))} />
+                <NotificationBellButton
+                  showNotifs={showNotifs}
+                  onPress={() => setShowNotifs((p) => !p)}
+                  unreadCount={unreadNotifCount}
+                />
+              </>
+            }
+          />
+        )}
         <HomeSubtabBar />
         {pollId ? <GroupsBreadcrumbTrail segments={segments} /> : null}
       </View>

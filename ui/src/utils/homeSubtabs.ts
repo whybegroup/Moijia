@@ -16,6 +16,15 @@ export const HOME_SUBTAB_HREF: Record<HomeSubtab, Href> = {
   posts: '/(tabs)/posts',
 };
 
+export function homeSearchHref(from: HomeSubtab): Href {
+  return `/(tabs)/search?from=${from}` as Href;
+}
+
+export function homeSubtabFromSearchParam(value: string | undefined): HomeSubtab | null {
+  if (value === 'groups' || value === 'events' || value === 'polls' || value === 'posts') return value;
+  return null;
+}
+
 export function normalizeTabPath(pathname: string): string {
   return pathname.replace(/^\/\(tabs\)/, '') || '/';
 }
@@ -29,8 +38,13 @@ export function homeSubtabFromPath(pathname: string): HomeSubtab | null {
   return null;
 }
 
+export function isSearchPath(pathname: string): boolean {
+  const normalized = normalizeTabPath(pathname);
+  return normalized === '/search' || normalized.startsWith('/search/');
+}
+
 export function isHomePath(pathname: string): boolean {
-  return homeSubtabFromPath(pathname) != null;
+  return homeSubtabFromPath(pathname) != null || isSearchPath(pathname);
 }
 
 export function isHomeSubtabRoot(pathname: string, tab: HomeSubtab): boolean {

@@ -165,6 +165,7 @@ export default function TabLayout() {
         <Tabs.Screen name="events" options={{ title: 'Events' }} />
         <Tabs.Screen name="polls" options={{ title: 'Polls' }} />
         <Tabs.Screen name="posts" options={{ title: 'Posts' }} />
+        <Tabs.Screen name="search" options={{ href: null, title: 'Search' }} />
         <Tabs.Screen
           name="create"
           listeners={{

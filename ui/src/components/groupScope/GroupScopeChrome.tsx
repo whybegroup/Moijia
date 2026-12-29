@@ -9,10 +9,14 @@ import { GroupsTopHeader } from '../GroupsTopHeader';
 import { EventsTopHeader } from '../eventsScope/EventsTopHeader';
 import { PollsTopHeader } from '../pollsScope/PollsTopHeader';
 import { PostsTopHeader } from '../PostsTopHeader';
+import { HomeSearchButton, HomeTopHeaderBar } from '../HomeTopHeaderBar';
+import { GroupsPeopleGlyph } from '../TabScreenIcons';
+import { NotificationBellButton } from '../NotificationBellButton';
 import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { CreateOrJoinButton } from '../CreateOrJoinButton';
 import { HomeSubtabBar } from '../HomeSubtabBar';
+import { homeSearchHref } from '../../utils/homeSubtabs';
 import { useGroupScopeHeaderSlot, useGroupScopeNav } from './GroupScopeNavContext';
 import { useGroupSubpage } from './useGroupSubpage';
 import { useGroupScopeBreadcrumbs } from './useGroupScopeBreadcrumbs';
@@ -175,6 +179,21 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             headerTheme={chromeTheme}
             title="Group Posts"
           />
+        ) : pageKind === 'groups' ? (
+          <HomeTopHeaderBar
+            title="Groups"
+            icon={<GroupsPeopleGlyph size={22} color={Colors.text} />}
+            trailing={
+              <>
+                <HomeSearchButton onPress={() => router.push(homeSearchHref('groups'))} />
+                <NotificationBellButton
+                  showNotifs={showNotifs}
+                  onPress={() => setShowNotifs((p) => !p)}
+                  unreadCount={unreadNotifCount}
+                />
+              </>
+            }
+          />
         ) : (
           <GroupsTopHeader
             showNotifs={showNotifs}
@@ -183,7 +202,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
             trailingActions={showDetailActions ? headerTrailing : undefined}
             createAction={headerCreateAction}
             headerTheme={chromeTheme}
-            title={pageKind === 'group' ? 'Group' : 'Groups'}
+            title="Group"
           />
         )}
         <HomeSubtabBar />

@@ -3,6 +3,6 @@ export function groupIdFromPathname(pathname: string): string | null {
   const match = pathname.match(/\/groups\/([^/]+)/);
   if (!match) return null;
   const segment = match[1];
-  if (segment === 'invite') return null;
+  if (segment === 'invite' || segment === 'search') return null;
   return segment;
 }

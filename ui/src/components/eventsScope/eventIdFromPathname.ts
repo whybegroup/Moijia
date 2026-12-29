@@ -8,6 +8,7 @@ export function eventIdFromEventsTabPathname(pathname: string): string | null {
   }
   const match = pathname.match(/\/events\/([^/]+)/);
   if (!match) return null;
+  if (match[1] === 'search') return null;
   return match[1];
 }
 

@@ -1,17 +1,21 @@
 import { useState, useMemo } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Fonts, Layout } from '../constants/theme';
+import { Colors } from '../constants/theme';
 import { useGroups, useNotifications, useAllGroupMemberColors } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { NotificationsPanelModal } from './NotificationsPanelModal';
 import { NotificationBellButton } from './NotificationBellButton';
 import { HomeSubtabBar } from './HomeSubtabBar';
+import { HomeSearchButton, HomeTopHeaderBar } from './HomeTopHeaderBar';
+import { homeSearchHref } from '../utils/homeSubtabs';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function PostsChrome() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { userId: currentUserId } = useCurrentUserContext();
 
   const { data: allGroups = [] } = useGroups(currentUserId ?? '', true);
@@ -24,21 +28,20 @@ export function PostsChrome() {
   return (
     <>
       <View style={[styles.chrome, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <View style={styles.headerTitleRow}>
-            <Ionicons name="newspaper-outline" size={22} color={Colors.text} />
-            <Text style={styles.title} numberOfLines={1}>
-              Posts
-            </Text>
-          </View>
-          <View style={styles.headerActions}>
-            <NotificationBellButton
-              showNotifs={showNotifs}
-              onPress={() => setShowNotifs(true)}
-              unreadCount={unreadNotifCount}
-            />
-          </View>
-        </View>
+        <HomeTopHeaderBar
+          title="Posts"
+          icon={<Ionicons name="newspaper-outline" size={22} color={Colors.text} />}
+          trailing={
+            <>
+              <HomeSearchButton onPress={() => router.push(homeSearchHref('posts'))} />
+              <NotificationBellButton
+                showNotifs={showNotifs}
+                onPress={() => setShowNotifs(true)}
+                unreadCount={unreadNotifCount}
+              />
+            </>
+          }
+        />
         <HomeSubtabBar />
       </View>
       <NotificationsPanelModal
@@ -60,34 +63,5 @@ const styles = createThemedStyles(() => ({
     flexShrink: 0,
     backgroundColor: Colors.bg,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: Layout.tabHeaderMinHeight,
-    backgroundColor: Colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  title: {
-    fontSize: 18,
-    fontFamily: Fonts.extraBold,
-    color: Colors.text,
-    flexShrink: 1,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 0,
-  },
 }));
+
