@@ -72,18 +72,19 @@ export function GroupDowngradeBanner({
 
 const styles = createThemedStyles(() => ({
   banner: {
-    marginHorizontal: 20,
-    marginTop: 10,
-    padding: 14,
-    borderRadius: Radius.lg,
+    alignSelf: 'stretch',
+    marginBottom: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
     backgroundColor: Colors.maybeBg,
-    borderWidth: 1,
+    borderBottomWidth: 1,
     borderColor: Colors.maybeBorder,
   },
   bannerCompact: {
-    marginHorizontal: 0,
-    marginTop: 0,
     marginBottom: 14,
+    paddingHorizontal: 14,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
   },
   bannerDanger: {
     backgroundColor: Colors.notGoingBg,

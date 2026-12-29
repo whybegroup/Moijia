@@ -259,6 +259,7 @@ export async function pickImageFromLibrary(opts?: UploadOpts & { userId?: string
 /** Opens the image library. Multiple selection by default. Photos are compressed. */
 export async function pickImagesFromLibrary(opts?: {
   multiple?: boolean;
+  imagesOnly?: boolean;
   userId?: string;
   groupId?: string;
 }): Promise<PickedImageAsset[]> {
@@ -278,7 +279,7 @@ export async function pickImagesFromLibrary(opts?: {
   if (!allowed) throw new Error('cancelled');
 
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images', 'videos'],
+    mediaTypes: opts?.imagesOnly ? ['images'] : ['images', 'videos'],
     quality: 1,
     allowsMultipleSelection: multiple,
     selectionLimit: multiple ? LIBRARY_SELECTION_LIMIT : 1,
@@ -308,7 +309,7 @@ async function androidCameraMediaType(): Promise<'images' | 'videos'> {
 }
 
 /** Opens the camera; throws `cancelled` if the user backs out. */
-export async function pickImageFromCamera(): Promise<PickedImageAsset> {
+export async function pickImageFromCamera(opts?: { imagesOnly?: boolean }): Promise<PickedImageAsset> {
   await settlePresentingModal();
   const cameraAllowed = await requestPermissionPrompt(
     () => ImagePicker.getCameraPermissionsAsync(),
@@ -319,8 +320,9 @@ export async function pickImageFromCamera(): Promise<PickedImageAsset> {
     },
   );
   if (!cameraAllowed) throw new Error('cancelled');
-  const mediaTypes: Array<'images' | 'videos'> =
-    Platform.OS === 'android' ? [await androidCameraMediaType()] : ['images', 'videos'];
+  const mediaTypes: Array<'images' | 'videos'> = opts?.imagesOnly
+    ? ['images']
+    : Platform.OS === 'android' ? [await androidCameraMediaType()] : ['images', 'videos'];
   if (mediaTypes.includes('videos')) {
     await requestPermissionPrompt(
       () => getRecordingPermissionsAsync(),
@@ -748,6 +750,35 @@ export async function takeAndUploadCoverPhoto(userId: string, opts?: UploadOpts)
   }
   try {
     return await pickAndUploadImageFromCamera(userId, opts);
+  } catch (e) {
+    if (isCancelled(e)) return undefined;
+    Alert.alert('Upload', e instanceof Error ? e.message : 'Upload failed');
+    return undefined;
+  }
+}
+
+/** Picks a single still image for a group cover. Returns undefined if cancelled / not signed in. */
+export async function pickAndUploadGroupCover(
+  userId: string,
+  source: 'library' | 'camera',
+  opts?: UploadOpts
+): Promise<string | undefined> {
+  if (!userId.trim()) {
+    Alert.alert('Upload', 'You must be signed in to upload photos.');
+    return undefined;
+  }
+  try {
+    let asset: PickedImageAsset;
+    if (source === 'camera') {
+      if (!(await ensureGroupCanUpload(userId, opts?.groupId))) return undefined;
+      asset = await convertPickedImage(await pickImageFromCamera({ imagesOnly: true }));
+    } else {
+      [asset] = await pickImagesFromLibrary({ multiple: false, imagesOnly: true, userId, groupId: opts?.groupId });
+    }
+    if (isVideoMedia(asset.contentType, asset.fileName, asset.uri)) {
+      throw new Error('Please choose an image for the cover photo.');
+    }
+    return await uploadPickedImageAsset(userId, asset, opts);
   } catch (e) {
     if (isCancelled(e)) return undefined;
     Alert.alert('Upload', e instanceof Error ? e.message : 'Upload failed');

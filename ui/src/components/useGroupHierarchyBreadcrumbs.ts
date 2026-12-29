@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { BreadcrumbSegment } from './GroupsBreadcrumbTrail';
-import { useGroup, useGroupBreadcrumb } from '../hooks/api';
+import { useGroup, useGroupBreadcrumb, useRelatedGroupHierarchy } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 
 export function useGroupHierarchyBreadcrumbs(
@@ -10,14 +10,23 @@ export function useGroupHierarchyBreadcrumbs(
 ): { segments: BreadcrumbSegment[] } {
   const { userId: currentUserId } = useCurrentUserContext();
   const enabled = !!groupId && !!currentUserId;
-  const { data: trail } = useGroupBreadcrumb(groupId ?? '', currentUserId ?? '', { enabled });
   const { data: group } = useGroup(groupId ?? '', currentUserId ?? '', { enabled });
+  const isOutsider = group?.membershipStatus === 'none';
+  const { data: trail } = useGroupBreadcrumb(groupId ?? '', currentUserId ?? '', {
+    enabled: enabled && !isOutsider,
+  });
+  const { data: related } = useRelatedGroupHierarchy(groupId ?? '', currentUserId ?? '', enabled && isOutsider);
+  const relatedParentId = related?.parent?.groupId;
+  const relatedParentName = related?.parent?.name;
 
   const path = useMemo(() => {
     if (trail?.path?.length) return trail.path;
     if (!groupId) return [];
-    return [{ groupId, name: group?.name?.trim() || 'Group', siblings: [] }];
-  }, [trail?.path, groupId, group?.name]);
+    const self = { groupId, name: group?.name?.trim() || 'Group', siblings: [] };
+    return relatedParentId
+      ? [{ groupId: relatedParentId, name: relatedParentName ?? 'Group', siblings: [] }, self]
+      : [self];
+  }, [trail?.path, groupId, group?.name, relatedParentId, relatedParentName]);
 
   const segments: BreadcrumbSegment[] = useMemo(
     () =>

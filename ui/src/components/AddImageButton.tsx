@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Platform,
   Pressable,
@@ -20,6 +21,12 @@ type AddImageButtonProps = {
   busy?: boolean;
   iconOnly?: boolean;
   tile?: boolean;
+  /** Dark pill for sitting on top of a photo. */
+  overlay?: boolean;
+  /** Still images only; drops video wording from the options. */
+  photoOnly?: boolean;
+  /** Adds a "Remove photo" entry to the options sheet. */
+  onRemove?: () => void;
   label?: string;
   triggerIconName?: 'camera-outline' | 'image-outline';
   /** Title for the camera/library/link option sheet */
@@ -38,6 +45,9 @@ export function AddImageButton({
   busy = false,
   iconOnly = false,
   tile = false,
+  overlay = false,
+  photoOnly = false,
+  onRemove,
   label = 'Add photo',
   triggerIconName = 'camera-outline',
   optionsModalTitle = 'Add photo or video',
@@ -68,15 +78,20 @@ export function AddImageButton({
     <>
       <TouchableOpacity
         style={[
-          tile ? styles.tileBtn : iconOnly ? styles.iconBtn : styles.labelBtn,
-          isDisabled && styles.disabled,
+          overlay ? styles.overlayBtn : tile ? styles.tileBtn : iconOnly ? styles.iconBtn : styles.labelBtn,
+          isDisabled && !(overlay && busy) && styles.disabled,
         ]}
         onPress={openOptions}
         disabled={isDisabled}
+        accessibilityRole="button"
         accessibilityLabel={label}
       >
-        <Ionicons name={triggerIconName} size={tile ? 20 : 16} color={Colors.textSub} />
-        {tile ? <Text style={styles.tileLabel}>{label}</Text> : !iconOnly ? <Text style={styles.label}>{label}</Text> : null}
+        {overlay && busy ? (
+          <ActivityIndicator size="small" color="#fff" />
+        ) : (
+          <Ionicons name={triggerIconName} size={tile ? 20 : 16} color={overlay ? '#fff' : Colors.textSub} />
+        )}
+        {tile ? <Text style={styles.tileLabel}>{label}</Text> : !iconOnly ? <Text style={overlay ? styles.overlayLabel : styles.label}>{label}</Text> : null}
       </TouchableOpacity>
 
       {showOptions ? (
@@ -110,7 +125,7 @@ export function AddImageButton({
                 }}
               >
                 <Ionicons name="camera-outline" size={16} color={Colors.textSub} />
-                <Text style={styles.optionText}>Take photo or video</Text>
+                <Text style={styles.optionText}>{photoOnly ? 'Take photo' : 'Take photo or video'}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.optionBtn}
@@ -132,6 +147,18 @@ export function AddImageButton({
                 <Ionicons name="link-outline" size={16} color={Colors.textSub} />
                 <Text style={styles.optionText}>Insert link</Text>
               </TouchableOpacity>
+              {onRemove ? (
+                <TouchableOpacity
+                  style={styles.optionBtn}
+                  onPress={() => {
+                    closeAll();
+                    onRemove();
+                  }}
+                >
+                  <Ionicons name="trash-outline" size={16} color={Colors.notGoing} />
+                  <Text style={[styles.optionText, { color: Colors.notGoing }]}>Remove photo</Text>
+                </TouchableOpacity>
+              ) : null}
             </Pressable>
           </Pressable>
         </Modal>
@@ -163,7 +190,7 @@ export function AddImageButton({
               <TextInput
                 value={linkUrl}
                 onChangeText={setLinkUrl}
-                placeholder="https://example.com/image.gif or video.mp4"
+                placeholder={photoOnly ? 'https://example.com/image.jpg' : 'https://example.com/image.gif or video.mp4'}
                 placeholderTextColor={Colors.textMuted}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -218,6 +245,17 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.border,
     backgroundColor: Colors.bg,
   },
+  overlayBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  overlayLabel: { fontSize: 13, color: '#fff', fontFamily: Fonts.semiBold },
   label: { fontSize: 12, color: Colors.textSub, fontFamily: Fonts.medium },
   tileBtn: {
     width: 80,

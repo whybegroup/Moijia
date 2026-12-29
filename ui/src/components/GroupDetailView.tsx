@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback, type ComponentProps } from 'react';
 import {
   View,
   Text,
@@ -18,7 +18,7 @@ import { usePathname, useLocalSearchParams, type Href } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
-import { getGroupColor, getDefaultGroupThemeFromName, groupAvatarBorderRadius } from '../utils/helpers';
+import { getGroupColor, getDefaultGroupThemeFromName } from '../utils/helpers';
 import { formSectionTitleStyle, Sheet } from './ui';
 import {
   useGroup,
@@ -31,8 +31,8 @@ import {
   useLeaveGroup,
   useDeleteGroup,
   useEvents,
-  useGroupStorageBreakdown,
   useGroupHierarchy,
+  useRelatedGroupHierarchy,
   useOwnedGroupQuota,
   useFavoriteGroups,
 } from '../hooks/api';
@@ -44,24 +44,21 @@ import {
   useMissingGroupRedirect,
 } from '../hooks/useMissingResourceAlert';
 import { Ionicons } from '@expo/vector-icons';
-import { GroupAvatar } from './GroupAvatar';
+import { GroupCoverHeader } from './GroupCoverHeader';
 import { AvatarPickerModal } from './AvatarPickerModal';
 import { UserAvatar } from './UserAvatar';
 import { deleteManagedUploadFireAndForget } from '../services/managedUploadDelete';
 import { confirmDestructive } from '../utils/confirmDestructive';
 import { ResolvableImage } from './ResolvableImage';
-import { pickAndUploadCoverPhoto, takeAndUploadCoverPhoto } from '../services/pickAndUploadImage';
 import Toast from 'react-native-toast-message';
 import { ImageLightboxModal } from './ImageLightboxModal';
 import { dropLightboxItem } from './ForumPostMarkdownBody';
-import { GroupStorageUsageBar } from './GroupStorageUsageBar';
 import { GroupAnnouncements } from './GroupAnnouncements';
 import { GroupDowngradeBanner } from './GroupDowngradeBanner';
 import { GroupParentSection } from './GroupParentSection';
 import { groupSubpageFromPathname } from './groupScope/useGroupSubpage';
 import { groupsTabParentHref, navigateGroupsTabTo } from '../utils/tabBreadcrumbNav';
 import { useGroupScopeNav } from './groupScope/GroupScopeNavContext';
-import { AddImageButton } from './AddImageButton';
 import {
   parseFromEventId,
   buildGroupEventsUrl,
@@ -74,11 +71,9 @@ import {
 import { withReturnTo } from '../utils/navigationReturn';
 import { groupInviteLink } from '../utils/inviteLink';
 import { shareGroupInvite } from '../utils/shareContent';
-import { groupStorageCategoryUsages } from '../utils/groupStorageCategories';
+import { formatStorageBytes } from '../utils/groupStorage';
 import { ChromeHeaderTrailingRow, DetailActionIcon, RegisterChromeHeader } from './chromeHeaderSlot';
 import { createThemedStyles } from '../constants/createThemedStyles';
-
-const AVATAR_SIZE = 56;
 
 /** Heuristic + newline check so long single-line copy still gets Read more. */
 function descriptionExceedsTwoLines(raw: string): boolean {
@@ -145,12 +140,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
       enabled: group?.membershipStatus === 'admin',
     }
   );
-  const { data: storageBreakdown, refetch: refetchStorageBreakdown } = useGroupStorageBreakdown(
-    groupId,
-    currentUserId ?? '',
-    !!currentUserId &&
-      (group?.membershipStatus === 'member' || group?.membershipStatus === 'admin')
-  );
   const { refetch: refetchHierarchy } = useGroupHierarchy(groupId, currentUserId ?? '', {
     enabled:
       !!currentUserId &&
@@ -208,7 +197,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     refetchPendingRequests,
     refetchGroupEvents,
     refetchMemberColor,
-    refetchStorageBreakdown,
     refetchHierarchy,
   ]);
     const groupEventsSummaryButtonLine = useMemo(() => {
@@ -221,23 +209,13 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const [draftName, setDraftName] = useState('');
   const [draftDesc, setDraftDesc] = useState('');
   const [editingGroupProfile, setEditingGroupProfile] = useState(false);
-  const [coverPhotoBusy, setCoverPhotoBusy] = useState(false);
-  const [localCoverPhotos, setLocalCoverPhotos] = useState<string[]>([]);
   const [groupPhotoLightbox, setGroupPhotoLightbox] = useState<{ urls: string[]; index: number } | null>(null);
-  const coverHydratedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!group) return;
     setDraftName(group.name);
     setDraftDesc(group.desc ?? '');
   }, [group?.id, group?.name, group?.desc]);
-
-  useEffect(() => {
-    if (!group) return;
-    if (coverHydratedRef.current === group.id) return;
-    coverHydratedRef.current = group.id;
-    setLocalCoverPhotos(group.coverPhotos ?? []);
-  }, [group]);
 
   const profileDirty = useMemo(() => {
     if (!group || group.membershipStatus !== 'admin' || !editingGroupProfile) return false;
@@ -263,7 +241,16 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     ]);
   }, [profileDirty]);
 
-  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, '/(tabs)/groups');
+  const isOutsider = group?.membershipStatus === 'none';
+  const relatedGroup = useRelatedGroupHierarchy(groupId, currentUserId ?? '', isOutsider);
+  const canPreviewGroup = isOutsider && relatedGroup.isRelated;
+  useMissingGroupRedirect(
+    groupId,
+    isError,
+    groupError,
+    canPreviewGroup || relatedGroup.isLoading ? undefined : group?.membershipStatus,
+    '/(tabs)/groups'
+  );
   const [showLeave,   setShowLeave]   = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
@@ -338,7 +325,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     return descriptionExceedsTwoLines(src);
   }, [editingGroupProfile, isAdminForDesc, draftDesc, group?.desc]);
 
-  if (!group) {
+  if (!group || (isOutsider && !canPreviewGroup)) {
     return null;
   }
 
@@ -360,7 +347,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     (group.membershipStatus === 'member' || group.membershipStatus === 'admin');
   const canEditAnnouncement = !isPending && (isAdmin || isOwner);
   const visiblePendingMembers = (isAdmin || isOwner) ? pendingRequestUsers : [];
-  const membersCount = (group.memberIds ?? []).length;
+  const membersCount = isOutsider ? (group.memberCount ?? 0) : (group.memberIds ?? []).length;
   const membersPreviewLabel = `${membersCount} member${membersCount === 1 ? '' : 's'}`;
   const pendingPreviewLabel =
     visiblePendingMembers.length > 0 ? ` · ${visiblePendingMembers.length} pending` : '';
@@ -412,44 +399,90 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     await shareGroupInvite(inviteCode, { name: group.name, description: group.desc });
   };
 
-  const palette = getGroupColor(memberColorData?.colorHex || getDefaultGroupThemeFromName(group.name));
+  const themeHex = memberColorData?.colorHex || getDefaultGroupThemeFromName(group.name);
+  const palette = getGroupColor(themeHex);
+  const navCtx = { isInEventsTab, fromEventId };
+  const groupActions: {
+    label: string;
+    icon: ComponentProps<typeof Ionicons>['name'];
+    accessibilityLabel: string;
+    badge?: number;
+    danger?: boolean;
+    busy?: boolean;
+    onPress: () => void;
+  }[] = [];
+  if (!isPending && inviteCode) {
+    groupActions.push({
+      label: 'Share',
+      icon: 'share-outline',
+      accessibilityLabel: 'Share group',
+      onPress: () => setInviteSheetOpen(true),
+    });
+  }
+  if (canEditMain) {
+    groupActions.push({
+      label: 'Edit',
+      icon: 'create-outline',
+      accessibilityLabel: 'Edit group',
+      onPress: () =>
+        router.push(withReturnTo(`/create-group?editId=${encodeURIComponent(groupId)}`, pathname)),
+    });
+  }
+  if (fetchGroupWeekEvents) {
+    groupActions.push(
+      {
+        label: 'Events',
+        icon: 'calendar-outline',
+        badge: groupEventsSummary.inProgressCount + groupEventsSummary.upcomingCount,
+        accessibilityLabel: groupEventsSummaryButtonLine
+          ? `Open events timeline, ${groupEventsSummaryButtonLine}`
+          : 'Open events timeline',
+        onPress: () => router.push(buildGroupEventsUrl(groupId, navCtx)),
+      },
+      {
+        label: 'Polls',
+        icon: 'bar-chart-outline',
+        accessibilityLabel: 'Open group polls',
+        onPress: () => router.push(buildGroupPollsUrl(groupId, navCtx)),
+      },
+      {
+        label: 'Posts',
+        icon: 'newspaper-outline',
+        accessibilityLabel: 'Open group posts',
+        onPress: () => router.push(buildGroupForumUrl(groupId, navCtx)),
+      }
+    );
+    if (typeof group.usedStorageBytes === 'number') {
+      groupActions.push({
+        label: 'Media',
+        icon: 'folder-outline',
+        accessibilityLabel: `Open group media, ${formatStorageBytes(group.usedStorageBytes)} used`,
+        onPress: () => router.push(buildGroupStorageUrl(groupId, navCtx)),
+      });
+    }
+  }
+  if (!isPending && !isOutsider) {
+    groupActions.push(
+      isOwner
+        ? {
+            label: 'Delete',
+            icon: 'trash-outline',
+            accessibilityLabel: 'Delete group',
+            danger: true,
+            busy: hardDeleteMutation.isPending,
+            onPress: () => setShowDeleteConfirm(true),
+          }
+        : {
+            label: 'Leave',
+            icon: 'log-out-outline',
+            accessibilityLabel: 'Leave group',
+            danger: true,
+            onPress: () => setShowLeave(true),
+          }
+    );
+  }
   const groupToolbar = (
     <>
-      {(canSeeInviteCode || isPending) && !group.deletedAt ? (
-        <DetailActionIcon
-          placement="chrome"
-          onPress={() => toggleFavorite(groupId)}
-          accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-        >
-          <Ionicons
-            name={isFavorite ? 'star' : 'star-outline'}
-            size={18}
-            color={isFavorite ? '#EAB308' : Colors.text}
-          />
-        </DetailActionIcon>
-      ) : null}
-      {!isPending && inviteCode ? (
-        <DetailActionIcon
-          placement="chrome"
-          onPress={() => setInviteSheetOpen(true)}
-          accessibilityLabel="Share group"
-        >
-          <Ionicons name="share-outline" size={18} color={Colors.text} />
-        </DetailActionIcon>
-      ) : null}
-      {canEditMain ? (
-        <DetailActionIcon
-          placement="chrome"
-          onPress={() =>
-            router.push(
-              withReturnTo(`/create-group?editId=${encodeURIComponent(groupId)}`, pathname)
-            )
-          }
-          accessibilityLabel="Edit group"
-        >
-          <Ionicons name="create-outline" size={18} color={Colors.text} />
-        </DetailActionIcon>
-      ) : null}
       {canOpenGroupSettings ? (
         <DetailActionIcon
           placement="chrome"
@@ -509,11 +542,13 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   };
 
   const canEditPhotos = isAdmin && !isPending;
-  const coverPhotosForDisplay = isAdmin ? localCoverPhotos : (group.coverPhotos ?? []);
-  const showGroupCoverSection = true;
+  const coverPhotosForDisplay = group.coverPhotos ?? [];
+  const coverUrl = coverPhotosForDisplay[0] ?? null;
+  // Groups created with several photos keep the extras reachable here.
+  const extraPhotos = coverPhotosForDisplay.slice(1);
 
   const removeCoverPhotoAt = (index: number) => {
-    const removed = localCoverPhotos[index];
+    const removed = extraPhotos[index];
     if (!removed) return;
     confirmDestructive(
       'Delete photo?',
@@ -525,10 +560,9 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const confirmRemoveGroupCoverPhoto = (url: string) => {
     if (!currentUserId || !canEditPhotos) return;
     void (async () => {
-      const prev = localCoverPhotos;
+      const prev = coverPhotosForDisplay;
       const next = prev.filter((u) => u !== url);
       if (next.length === prev.length) return;
-      setLocalCoverPhotos(next);
       setGroupPhotoLightbox((cur) => (cur ? dropLightboxItem(cur, url) : cur));
       try {
         await updateGroup.mutateAsync({
@@ -537,320 +571,280 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
         });
         deleteManagedUploadFireAndForget(currentUserId, url);
       } catch {
-        setLocalCoverPhotos(prev);
         if (Platform.OS === 'web') window.alert('Failed to remove photo');
         else Alert.alert('Error', 'Failed to remove photo');
       }
     })();
   };
 
-  const addCoverPhoto = async (url: string | string[]) => {
-    if (!currentUserId || !canEditPhotos) return;
-    const urls = Array.isArray(url) ? url : [url];
-    if (!urls.length) return;
-    const prev = localCoverPhotos;
-    const next = [...prev, ...urls];
-    setLocalCoverPhotos(next);
-    try {
-      await updateGroup.mutateAsync({
-        coverPhotos: next,
-        updatedBy: currentUserId,
-      });
-    } catch {
-      setLocalCoverPhotos(prev);
-      if (Platform.OS === 'web') window.alert('Failed to add photo');
-      else Alert.alert('Error', 'Failed to add photo');
-    }
-  };
-
-  const addCoverPhotoFromPicker = async () => {
-    if (!currentUserId || !canEditPhotos || coverPhotoBusy) return;
-    setCoverPhotoBusy(true);
-    try {
-      const urls = await pickAndUploadCoverPhoto(currentUserId, { groupId });
-      if (urls?.length) await addCoverPhoto(urls);
-    } finally {
-      setCoverPhotoBusy(false);
-    }
-  };
-
-  const addCoverPhotoFromCamera = async () => {
-    if (!currentUserId || !canEditPhotos || coverPhotoBusy) return;
-    setCoverPhotoBusy(true);
-    try {
-      const url = await takeAndUploadCoverPhoto(currentUserId, { groupId });
-      if (url) await addCoverPhoto(url);
-    } finally {
-      setCoverPhotoBusy(false);
-    }
-  };
-
-  const groupPhotosBlock = showGroupCoverSection ? (
+  const groupPhotosBlock = extraPhotos.length > 0 ? (
     <View style={styles.groupPhotosSectionWrap}>
-      <Text style={styles.sectionLabel}>
-        PHOTOS{coverPhotosForDisplay.length > 0 ? ` · ${coverPhotosForDisplay.length}` : ''}
-      </Text>
+      <Text style={styles.sectionLabel}>PHOTOS · {extraPhotos.length}</Text>
       <View style={styles.card}>
-        {coverPhotosForDisplay.length > 0 || canEditPhotos ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{
-              borderBottomWidth: canEditPhotos ? StyleSheet.hairlineWidth : 0,
-              borderBottomColor: Colors.border,
-            }}
-            contentContainerStyle={{ gap: 4, paddingVertical: 10, paddingHorizontal: 16 }}
-          >
-            {canEditPhotos ? (
-              <AddImageButton
-                tile
-                triggerIconName="camera-outline"
-                label="Add photo"
-                busy={coverPhotoBusy}
-                disabled={coverPhotoBusy}
-                onTakePhoto={addCoverPhotoFromCamera}
-                onChooseFromLibrary={addCoverPhotoFromPicker}
-                onInsertLink={async (url) => {
-                  await addCoverPhoto(url);
-                }}
-              />
-            ) : null}
-            {coverPhotosForDisplay.map((uri, i) => (
-              <View key={`${uri}-${i}`} style={{ position: 'relative' }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 4, paddingVertical: 10, paddingHorizontal: 16 }}
+        >
+          {extraPhotos.map((uri, i) => (
+            <View key={`${uri}-${i}`} style={{ position: 'relative' }}>
+              <TouchableOpacity
+                onPress={() =>
+                  setGroupPhotoLightbox({
+                    urls: extraPhotos,
+                    index: i,
+                  })
+                }
+                activeOpacity={0.9}
+              >
+                <ResolvableImage
+                  storedUrl={uri}
+                  style={{
+                    width: 80,
+                    height: 80,
+                    borderRadius: Radius.lg,
+                    backgroundColor: Colors.bg,
+                    borderWidth: StyleSheet.hairlineWidth,
+                    borderColor: Colors.border,
+                  }}
+                  resizeMode="cover"
+                />
+              </TouchableOpacity>
+              {canEditPhotos && (
                 <TouchableOpacity
-                  onPress={() =>
-                    setGroupPhotoLightbox({
-                      urls: coverPhotosForDisplay,
-                      index: i,
-                    })
-                  }
-                  activeOpacity={0.9}
+                  onPress={() => void removeCoverPhotoAt(i)}
+                  style={styles.coverRemoveThumb}
                 >
-                  <ResolvableImage
-                    storedUrl={uri}
-                    style={{
-                      width: 80,
-                      height: 80,
-                      borderRadius: Radius.lg,
-                      backgroundColor: Colors.bg,
-                      borderWidth: StyleSheet.hairlineWidth,
-                      borderColor: Colors.border,
-                    }}
-                    resizeMode="cover"
-                  />
+                  <Ionicons name="close" size={11} color={Colors.accentFg} />
                 </TouchableOpacity>
-                {canEditPhotos && (
-                  <TouchableOpacity
-                    onPress={() => void removeCoverPhotoAt(i)}
-                    style={styles.coverRemoveThumb}
-                  >
-                    <Ionicons name="close" size={11} color={Colors.accentFg} />
-                  </TouchableOpacity>
-                )}
-              </View>
-            ))}
-          </ScrollView>
-        ) : (
-          <View style={styles.photosEmptyBody}>
-            <Text style={styles.photosEmptyText}>No photos</Text>
-          </View>
-        )}
+              )}
+            </View>
+          ))}
+        </ScrollView>
       </View>
     </View>
   ) : null;
 
   const scrollAndOverlays = (
     <>
-      {!isPending ? <GroupDowngradeBanner group={group} quota={quota} userId={currentUserId} /> : null}
       <KeyboardSafeScrollView
         style={styles.groupScrollView}
         contentContainerStyle={styles.groupScrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
       >
-        <GroupAnnouncements
-          key={group.id}
-          group={group}
-          userId={currentUserId ?? ''}
-          canEdit={canEditAnnouncement}
-        />
-        <View style={styles.groupMainCardWrap}>
-          <View style={styles.groupMainCard}>
-          <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
-            <View style={styles.groupProfileTopRow}>
-              {canEditMain && editingGroupProfile ? (
-                <TouchableOpacity
-                  onPress={() => {
+        {!isPending && !isOutsider ? <GroupDowngradeBanner group={group} quota={quota} userId={currentUserId} /> : null}
+        <View style={styles.groupInfo}>
+          <GroupCoverHeader
+            coverUrl={coverUrl}
+            themeHex={themeHex}
+            name={group.name}
+            seed={group.avatarSeed}
+            thumbnail={group.thumbnail}
+            onPressCover={coverUrl ? () => setGroupPhotoLightbox({ urls: [coverUrl], index: 0 }) : undefined}
+            onPressAvatar={
+              canEditMain && editingGroupProfile
+                ? () => {
                     thumbnailAtPickerOpenRef.current = group.thumbnail ?? null;
                     setShowAvatarPicker(true);
-                  }}
-                  style={[
-                    styles.groupThumb,
-                    {
-                      backgroundColor: getGroupColor(memberColorData?.colorHex || getDefaultGroupThemeFromName(group.name)).row,
-                      borderColor: getGroupColor(memberColorData?.colorHex || getDefaultGroupThemeFromName(group.name)).cal,
-                      borderRadius: groupAvatarBorderRadius(AVATAR_SIZE),
-                    },
-                  ]}
-                  activeOpacity={0.8}
-                >
-                  <GroupAvatar
-                    seed={group.avatarSeed}
-                    thumbnail={group.thumbnail}
-                    name={group.name}
-                    size={AVATAR_SIZE}
-                    style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
-                  />
-                </TouchableOpacity>
-              ) : (
-                <View
-                  style={[
-                    styles.groupThumb,
-                    {
-                      backgroundColor: getGroupColor(memberColorData?.colorHex || getDefaultGroupThemeFromName(group.name)).row,
-                      borderColor: getGroupColor(memberColorData?.colorHex || getDefaultGroupThemeFromName(group.name)).cal,
-                      borderRadius: groupAvatarBorderRadius(AVATAR_SIZE),
-                    },
-                  ]}
-                >
-                  <GroupAvatar
-                    seed={group.avatarSeed}
-                    thumbnail={group.thumbnail}
-                    name={group.name}
-                    size={AVATAR_SIZE}
-                    style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
-                  />
-                </View>
-              )}
-            </View>
-            {canEditMain && editingGroupProfile ? (
-              <View style={styles.groupEditFieldBlock}>
-                <Text style={formSectionTitleStyle}>Group name</Text>
-                <View style={styles.groupEditInputShell}>
-                  <TextInput
-                    value={draftName}
-                    onChangeText={setDraftName}
-                    placeholder="Group name"
-                    placeholderTextColor={Colors.textMuted}
-                    style={styles.groupTitleInputEdit}
-                    autoCapitalize="words"
-                    autoCorrect={false}
-                  />
-                </View>
+                  }
+                : undefined
+            }
+          />
+          <View style={styles.groupInfoBody}>
+          {canEditMain && editingGroupProfile ? (
+            <View style={styles.groupEditFieldBlock}>
+              <Text style={formSectionTitleStyle}>Group name</Text>
+              <View style={styles.groupEditInputShell}>
+                <TextInput
+                  value={draftName}
+                  onChangeText={setDraftName}
+                  placeholder="Group name"
+                  placeholderTextColor={Colors.textMuted}
+                  style={styles.groupTitleInputEdit}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                />
               </View>
-            ) : (
+            </View>
+          ) : (
+            <View style={styles.groupTitleRow}>
               <Text
                 style={[styles.groupTitleReadOnly, !group.name.trim() && styles.readOnlyPlaceholder]}
                 numberOfLines={3}
               >
                 {group.name.trim() ? group.name : 'No name'}
               </Text>
-            )}
-            {!isPending &&
-            (group.membershipStatus === 'member' || group.membershipStatus === 'admin') &&
-            !(canEditMain && editingGroupProfile) ? (
-              <TouchableOpacity
-                onPress={() =>
-                  router.push(buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId }))
-                }
-                style={styles.membersPreviewBtn}
-                activeOpacity={0.65}
-                accessibilityRole="button"
-                accessibilityLabel={membersPreviewSubLabel}
-              >
-                <View style={styles.membersPreviewAvatars}>
-                  {(group.memberIds ?? []).slice(0, 3).map((memberId, i) => {
-                    const u = getUser(memberId);
-                    return (
-                      <View
-                        key={u.id}
-                        style={[styles.membersPreviewAvatarRing, i > 0 && styles.membersPreviewAvatarOverlap]}
-                      >
-                        <UserAvatar
-                          seed={u.displayName || u.name}
-                          backgroundColor={[u.avatarSeed]}
-                          thumbnail={u.thumbnail}
-                          size={22}
-                        />
-                      </View>
-                    );
-                  })}
-                </View>
-                <Text style={styles.membersPreviewCount}>
-                  {membersPreviewSubLabel}
-                </Text>
-              </TouchableOpacity>
-            ) : null}
-            {canEditMain && editingGroupProfile ? (
-              <View style={[styles.groupEditFieldBlock, styles.groupDescEditFieldBlock]}>
-                <Text style={formSectionTitleStyle}>Description</Text>
-                <View style={[styles.groupEditInputShell, styles.groupEditDescShell]}>
-                  <TextInput
-                    value={draftDesc}
-                    onChangeText={setDraftDesc}
-                    placeholder="Optional description for your group"
-                    placeholderTextColor={Colors.textMuted}
-                    style={styles.groupDescInputEdit}
-                    multiline
-                    scrollEnabled
-                    textAlignVertical="top"
-                    underlineColorAndroid="transparent"
+              {(canSeeInviteCode || isPending) && !group.deletedAt ? (
+                <TouchableOpacity
+                  onPress={() => toggleFavorite(groupId)}
+                  style={styles.favoriteBtn}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                >
+                  <Ionicons
+                    name={isFavorite ? 'star' : 'star-outline'}
+                    size={24}
+                    color={isFavorite ? '#EAB308' : Colors.text}
                   />
-                </View>
-              </View>
-            ) : (
-              <View style={styles.groupDescField}>
-                <View style={styles.groupDescBoxReadOnly}>
-                  <Text
-                    style={[
-                      styles.groupDescText,
-                      !group.desc?.trim() && styles.readOnlyPlaceholder,
-                    ]}
-                    numberOfLines={descNeedsReadMore && !descExpanded ? 2 : undefined}
-                  >
-                    {group.desc?.trim() ? group.desc : 'No description'}
-                  </Text>
-                  {descNeedsReadMore ? (
-                    <TouchableOpacity
-                      onPress={() => setDescExpanded((v) => !v)}
-                      accessibilityRole="button"
-                      accessibilityLabel={descExpanded ? 'Read less' : 'Read more'}
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          )}
+          {!isPending &&
+          (group.membershipStatus === 'member' || group.membershipStatus === 'admin') &&
+          !(canEditMain && editingGroupProfile) ? (
+            <TouchableOpacity
+              onPress={() =>
+                router.push(buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId }))
+              }
+              style={styles.membersPreviewBtn}
+              activeOpacity={0.65}
+              accessibilityRole="button"
+              accessibilityLabel={membersPreviewSubLabel}
+            >
+              <View style={styles.membersPreviewAvatars}>
+                {(group.memberIds ?? []).slice(0, 3).map((memberId, i) => {
+                  const u = getUser(memberId);
+                  return (
+                    <View
+                      key={u.id}
+                      style={[styles.membersPreviewAvatarRing, i > 0 && styles.membersPreviewAvatarOverlap]}
                     >
-                      <Text style={styles.readMoreLink}>{descExpanded ? 'Read less' : 'Read more'}</Text>
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
+                      <UserAvatar
+                        seed={u.displayName || u.name}
+                        backgroundColor={[u.avatarSeed]}
+                        thumbnail={u.thumbnail}
+                        size={22}
+                      />
+                    </View>
+                  );
+                })}
               </View>
-            )}
-          </View>
-
-          </View>
+              <Text style={styles.membersPreviewCount}>
+                {membersPreviewSubLabel}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+          {isOutsider ? (
+            <View style={styles.membersPreviewBtn}>
+              <Ionicons name="people-outline" size={18} color={Colors.textSub} />
+              <Text style={styles.membersPreviewCount}>{membersPreviewLabel}</Text>
+            </View>
+          ) : null}
+          {canEditMain && editingGroupProfile ? (
+            <View style={[styles.groupEditFieldBlock, styles.groupDescEditFieldBlock]}>
+              <Text style={formSectionTitleStyle}>Description</Text>
+              <View style={[styles.groupEditInputShell, styles.groupEditDescShell]}>
+                <TextInput
+                  value={draftDesc}
+                  onChangeText={setDraftDesc}
+                  placeholder="Optional description for your group"
+                  placeholderTextColor={Colors.textMuted}
+                  style={styles.groupDescInputEdit}
+                  multiline
+                  scrollEnabled
+                  textAlignVertical="top"
+                  underlineColorAndroid="transparent"
+                />
+              </View>
+            </View>
+          ) : (
+            <View style={styles.groupDescField}>
+              <View style={styles.groupDescBoxReadOnly}>
+                <Text
+                  style={[
+                    styles.groupDescText,
+                    !group.desc?.trim() && styles.readOnlyPlaceholder,
+                  ]}
+                  numberOfLines={descNeedsReadMore && !descExpanded ? 2 : undefined}
+                >
+                  {group.desc?.trim() ? group.desc : 'No description'}
+                </Text>
+                {descNeedsReadMore ? (
+                  <TouchableOpacity
+                    onPress={() => setDescExpanded((v) => !v)}
+                    accessibilityRole="button"
+                    accessibilityLabel={descExpanded ? 'Read less' : 'Read more'}
+                  >
+                    <Text style={styles.readMoreLink}>{descExpanded ? 'Read less' : 'Read more'}</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+          )}
+          {groupActions.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={Platform.OS === 'web'}
+              style={styles.groupActionsScroll}
+              contentContainerStyle={styles.groupActionsRow}
+            >
+              {groupActions.map((action) => (
+                <TouchableOpacity
+                  key={action.label}
+                  onPress={action.onPress}
+                  disabled={action.busy}
+                  style={styles.groupAction}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={action.accessibilityLabel}
+                >
+                  <View style={[styles.groupActionCircle, action.danger && styles.groupActionCircleDanger]}>
+                    {action.busy ? (
+                      <ActivityIndicator size="small" color={Colors.notGoing} />
+                    ) : (
+                      <Ionicons name={action.icon} size={24} color={action.danger ? Colors.notGoing : Colors.text} />
+                    )}
+                    {action.badge ? (
+                      <View style={styles.groupActionBadge}>
+                        <Text style={styles.groupActionBadgeText}>{action.badge > 99 ? '99+' : action.badge}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text
+                    style={[styles.groupActionLabel, action.danger && { color: Colors.notGoing }]}
+                    numberOfLines={1}
+                  >
+                    {action.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
         </View>
 
-        {!isPending &&
-        currentUserId &&
-        (group.membershipStatus === 'member' || group.membershipStatus === 'admin') ? (
-          <GroupParentSection groupId={groupId} userId={currentUserId} isAdmin={isAdmin} />
-        ) : null}
+        {!isOutsider ? (
+          <GroupAnnouncements
+            key={group.id}
+            group={group}
+            userId={currentUserId ?? ''}
+            canEdit={canEditAnnouncement}
+          />
+        ) : (
+          <View style={styles.groupPhotosSectionWrap}>
+            <View style={[styles.card, styles.memberRow]}>
+              <Ionicons name="lock-closed-outline" size={22} color={Colors.textSub} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.memberName}>You're not a member of this group</Text>
+                <Text style={styles.memberHandle}>Join with an invite code to see its events, polls, and posts.</Text>
+              </View>
+            </View>
+          </View>
+        )}
 
-        {!isPending &&
-        (group.membershipStatus === 'member' || group.membershipStatus === 'admin') &&
-        typeof group.usedStorageBytes === 'number' ? (
-          <GroupStorageUsageBar
-            usedBytes={group.usedStorageBytes}
-            maxBytes={group.maxStorageBytes}
-            categories={
-              storageBreakdown
-                ? groupStorageCategoryUsages(storageBreakdown.categories)
-                : undefined
-            }
-            onPress={() =>
-              router.push(buildGroupStorageUrl(groupId, { isInEventsTab, fromEventId }))
-            }
+        {!isPending && currentUserId ? (
+          <GroupParentSection
+            groupId={groupId}
+            userId={currentUserId}
+            isAdmin={isAdmin}
+            preview={isOutsider}
           />
         ) : null}
 
-        {groupPhotosBlock}
+        {!isOutsider ? groupPhotosBlock : null}
 
         {isPending ? (
           <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 100 }}>
@@ -879,98 +873,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
             </View>
           </View>
         ) : (
-        <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 100 }}>
-          {fetchGroupWeekEvents ? (
-            <>
-              <Text style={styles.sectionLabel}>ACTIVITIES</Text>
-              <View style={[styles.card, { marginBottom: 16 }]}>
-                <TouchableOpacity
-                  onPress={() =>
-                    router.push(buildGroupEventsUrl(groupId, { isInEventsTab, fromEventId }))
-                  }
-                  style={[styles.memberRow, styles.rowBorder]}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open events timeline"
-                >
-                  <Ionicons name="calendar-outline" size={22} color={Colors.textSub} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.memberName}>Events</Text>
-                    <Text style={styles.memberHandle}>
-                      {groupEventsSummaryButtonLine
-                        ? groupEventsSummaryButtonLine
-                        : 'Events for this group'}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() =>
-                    router.push(buildGroupPollsUrl(groupId, { isInEventsTab, fromEventId }))
-                  }
-                  style={[styles.memberRow, styles.rowBorder]}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open group polls"
-                >
-                  <Ionicons name="bar-chart-outline" size={22} color={Colors.textSub} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.memberName}>Polls</Text>
-                    <Text style={styles.memberHandle}>
-                      Polls for this group; vote and view results
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() =>
-                    router.push(buildGroupForumUrl(groupId, { isInEventsTab, fromEventId }))
-                  }
-                  style={styles.memberRow}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open group posts"
-                >
-                  <Ionicons name="chatbubbles-outline" size={22} color={Colors.textSub} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.memberName}>Posts</Text>
-                    <Text style={styles.memberHandle}>
-                      Posts, reactions, comments, and threaded replies
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
-                </TouchableOpacity>
-              </View>
-            </>
-          ) : null}
-          {group.membershipStatus !== 'none' && (
-          <>
-            <Text style={[styles.sectionLabel, styles.sectionLabelSpaced]}>DANGER ZONE</Text>
-              <View style={[styles.card, styles.cardDanger]}>
-                {isOwner ? (
-                  <TouchableOpacity onPress={() => setShowDeleteConfirm(true)} style={styles.memberRow} activeOpacity={0.8} disabled={hardDeleteMutation.isPending}>
-                    <View style={styles.dangerIconWrap}><Ionicons name="trash-outline" size={22} color={Colors.notGoing} /></View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.leaveTitle}>Delete Group</Text>
-                      <Text style={styles.leaveDesc}>
-                        Permanently remove the group and all members
-                      </Text>
-                    </View>
-                    {hardDeleteMutation.isPending && <ActivityIndicator size="small" color={Colors.text} />}
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity onPress={() => setShowLeave(true)} style={styles.memberRow} activeOpacity={0.8}>
-                    <Ionicons name="log-out-outline" size={22} color={Colors.textSub} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.leaveTitle}>Leave Group</Text>
-                      <Text style={styles.leaveDesc}>You'll need an invite to rejoin</Text>
-                    </View>
-                  </TouchableOpacity>
-                )}
-              </View>
-          </>
-          )}
-        </View>
+        <View style={{ height: 100 }} />
         )}
       </KeyboardSafeScrollView>
 
@@ -982,12 +885,16 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
           setGroupPhotoLightbox((prev) => (prev ? { ...prev, index: nextIndex } : prev))
         }
         onClose={() => setGroupPhotoLightbox(null)}
-        onDelete={canEditPhotos ? confirmRemoveGroupCoverPhoto : undefined}
+        onDelete={
+          canEditPhotos && groupPhotoLightbox && !groupPhotoLightbox.urls.includes(coverUrl ?? '')
+            ? confirmRemoveGroupCoverPhoto
+            : undefined
+        }
         subtitle={
           groupPhotoLightbox
-            ? groupPhotoLightbox.urls.length > 1
-              ? `Cover photos · ${groupPhotoLightbox.index + 1} of ${groupPhotoLightbox.urls.length}`
-              : 'Cover photo'
+            ? groupPhotoLightbox.urls.includes(coverUrl ?? '')
+              ? 'Cover photo'
+              : `Photos · ${groupPhotoLightbox.index + 1} of ${groupPhotoLightbox.urls.length}`
             : undefined
         }
       />
@@ -1168,20 +1075,9 @@ const styles = createThemedStyles(() => ({
   page:             { flex: 1, backgroundColor: Colors.bg },
   groupScrollView:  { flex: 1, backgroundColor: Colors.bg },
   groupScrollContent: { flexGrow: 1, backgroundColor: Colors.bg, paddingBottom: 8 },
-  groupMainCardWrap:{ marginHorizontal: 20, marginTop: 10, marginBottom: 4 },
+  groupInfo:        { marginBottom: 4 },
+  groupInfoBody:    { paddingHorizontal: 20, paddingTop: 14 },
   groupPhotosSectionWrap: { marginHorizontal: 20, marginTop: 12, marginBottom: 4 },
-  groupMainCard:    {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius['2xl'],
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.borderStrong,
-    overflow: 'hidden',
-  },
-  groupProfileTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
   requiredMark: { color: Colors.todayRed, fontFamily: Fonts.semiBold },
   groupEditFieldBlock: { marginBottom: 12 },
   groupDescEditFieldBlock: { marginTop: 10 },
@@ -1225,24 +1121,54 @@ const styles = createThemedStyles(() => ({
     textAlignVertical: 'top',
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as any) : null),
   },
+  groupTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 4 },
   groupTitleReadOnly: {
-    fontSize: 21,
+    flex: 1,
+    fontSize: 26,
     fontFamily: Fonts.extraBold,
     color: Colors.text,
-    lineHeight: 28,
-    marginBottom: 4,
+    lineHeight: 32,
   },
+  favoriteBtn: { width: 32, height: 32, marginRight: -4, alignItems: 'center', justifyContent: 'center' },
   readOnlyPlaceholder: {
     color: Colors.textMuted,
     fontFamily: Fonts.regular,
   },
-  groupDescField: { marginTop: 10 },
+  groupActionsScroll: { flexGrow: 0, marginHorizontal: -20 },
+  groupActionsRow: { gap: 14, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
+  groupAction: { minWidth: 60, alignItems: 'center', gap: 8 },
+  groupActionCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  groupActionCircleDanger: { backgroundColor: Colors.notGoingBg },
+  groupActionBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 5,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: Colors.bg,
+    backgroundColor: Colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  groupActionBadgeText: { fontSize: 11, fontFamily: Fonts.bold, color: Colors.accentFg },
+  groupActionLabel: { fontSize: 13, fontFamily: Fonts.medium, color: Colors.text },
+  groupDescField: { marginTop: 4 },
   groupDescBoxReadOnly: {
     backgroundColor: 'transparent',
     paddingVertical: 4,
     paddingHorizontal: 0,
     marginTop: 4,
-    marginBottom: 16,
+    marginBottom: 4,
   },
   readMoreLink: {
     marginTop: 6,
@@ -1251,30 +1177,6 @@ const styles = createThemedStyles(() => ({
     color: Colors.accent,
   },
   groupDescText:    { fontSize: 14, color: Colors.text, fontFamily: Fonts.regular, lineHeight: 22 },
-  groupPhotosAddCard: {
-    backgroundColor: Colors.bg,
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  groupPhotosAddCardNested: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
-  },
-  groupPhotosAddBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    alignItems: 'flex-start',
-  },
-  photosEmptyBody: {
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-  },
-  photosEmptyText: {
-    fontSize: 14,
-    fontFamily: Fonts.regular,
-    color: Colors.textMuted,
-  },
   coverRemoveThumb: {
     position: 'absolute',
     top: -5,
@@ -1288,7 +1190,6 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  groupThumb:       { width: AVATAR_SIZE, height: AVATAR_SIZE, borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   inviteSheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1525,12 +1426,11 @@ const styles = createThemedStyles(() => ({
   membersPreviewBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 8,
     alignSelf: 'flex-start',
-    marginTop: 8,
+    marginTop: 6,
     marginBottom: 4,
     paddingVertical: 3,
-    paddingHorizontal: 8,
     borderRadius: Radius.full,
     backgroundColor: 'transparent',
     maxWidth: '100%',
@@ -1539,11 +1439,11 @@ const styles = createThemedStyles(() => ({
   membersPreviewAvatarRing: {
     borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: Colors.surface,
+    borderColor: Colors.bg,
     overflow: 'hidden',
   },
   membersPreviewAvatarOverlap: { marginLeft: -9 },
-  membersPreviewCount: { fontSize: 12, fontFamily: Fonts.semiBold, color: Colors.textSub },
+  membersPreviewCount: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.textSub },
   membersModalWrap: { flex: 1, backgroundColor: Colors.bg },
   membersModalHeader: {
     flexDirection: 'row',

@@ -15,6 +15,7 @@ import {
   useClearParentGroup,
   useDecideChildGroupRequest,
   useGroupHierarchy,
+  useRelatedGroupHierarchy,
   useRemoveChildGroup,
 } from '../hooks/api';
 import { GroupAvatar } from './GroupAvatar';
@@ -26,20 +27,20 @@ type Props = {
   groupId: string;
   userId: string;
   isAdmin: boolean;
+  /** Viewer isn't a member of this group; only links back to their own groups are shown. */
+  preview?: boolean;
 };
-
-function canOpenGroup(item: GroupRelationSummary): boolean {
-  return item.membershipStatus === 'member' || item.membershipStatus === 'admin';
-}
 
 function memberLine(item: GroupRelationSummary): string {
   const n = item.memberCount;
   return n === 1 ? '1 member' : `${n} members`;
 }
 
-export function GroupParentSection({ groupId, userId, isAdmin }: Props) {
+export function GroupParentSection({ groupId, userId, isAdmin, preview = false }: Props) {
   const router = useRouter();
-  const { data: hierarchy, isLoading } = useGroupHierarchy(groupId, userId);
+  const ownHierarchy = useGroupHierarchy(groupId, userId, { enabled: !preview });
+  const relatedHierarchy = useRelatedGroupHierarchy(groupId, userId, preview);
+  const { data: hierarchy, isLoading } = preview ? relatedHierarchy : ownHierarchy;
   const decideChild = useDecideChildGroupRequest(groupId, userId);
   const clearParent = useClearParentGroup(groupId, userId);
   const removeChild = useRemoveChildGroup(groupId, userId);
@@ -106,11 +107,7 @@ export function GroupParentSection({ groupId, userId, isAdmin }: Props) {
                 item={parent}
                 meta={memberLine(parent)}
                 last={!pendingParent}
-                onOpen={
-                  canOpenGroup(parent)
-                    ? () => router.push(`/(tabs)/groups/${parent.groupId}` as Href)
-                    : undefined
-                }
+                onOpen={() => router.push(`/(tabs)/groups/${parent.groupId}` as Href)}
                 trailing={
                   isAdmin ? (
                     <TouchableOpacity
@@ -189,11 +186,7 @@ export function GroupParentSection({ groupId, userId, isAdmin }: Props) {
                 item={item}
                 meta={memberLine(item)}
                 last={index === children.length - 1}
-                onOpen={
-                  canOpenGroup(item)
-                    ? () => router.push(`/(tabs)/groups/${item.groupId}` as Href)
-                    : undefined
-                }
+                onOpen={() => router.push(`/(tabs)/groups/${item.groupId}` as Href)}
                 trailing={
                   isAdmin ? (
                     <TouchableOpacity

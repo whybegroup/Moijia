@@ -275,6 +275,9 @@ export function GroupAnnouncements({
 
   return (
     <View style={styles.section}>
+      <Text style={styles.sectionLabel} accessibilityRole="header">
+        Announcements
+      </Text>
       {canEdit ? (
         <TouchableOpacity
           style={[styles.card, styles.addBtn]}
@@ -357,7 +360,15 @@ export function GroupAnnouncements({
 const webNoOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as any) : null;
 
 const styles = createThemedStyles(() => ({
-  section: { marginHorizontal: 20, marginTop: 10, marginBottom: 2, gap: 8 },
+  section: { marginHorizontal: 20, marginTop: 12, gap: 8 },
+  sectionLabel: {
+    fontSize: 11,
+    fontFamily: Fonts.semiBold,
+    color: Colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    marginBottom: 2,
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'flex-start',

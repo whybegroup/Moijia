@@ -50,7 +50,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
 
   const groupBreadcrumbs = useGroupScopeBreadcrumbs(groupId ?? '', onSwitchGroup, {
     enabled: !!groupId,
-    pressCurrentGroup: ['event', 'poll', 'events', 'polls', 'posts'].includes(subpage.kind),
+    pressCurrentGroup: subpage.kind !== 'overview',
   });
 
   const segments = groupId ? groupBreadcrumbs.segments : [];

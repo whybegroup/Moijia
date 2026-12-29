@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   keepPreviousData,
@@ -9,6 +10,8 @@ import {
 import {
   GroupsService,
   type GroupAnnouncement,
+  type GroupHierarchy,
+  type GroupRelationSummary,
   type GroupInput,
   type GroupUpdate,
   type GroupScoped,
@@ -321,6 +324,69 @@ export function useGroupHierarchy(groupId: string, userId: string, opts?: { enab
     enabled: (opts?.enabled ?? true) && !!groupId && !!userId,
     retry: retryUnlessNotFound,
   });
+}
+
+function relationSummary(group: GroupScoped): GroupRelationSummary {
+  return {
+    groupId: group.id,
+    name: group.name,
+    thumbnail: group.thumbnail,
+    avatarSeed: group.avatarSeed,
+    membershipStatus: group.membershipStatus,
+    memberCount: group.memberCount,
+  };
+}
+
+/**
+ * The hierarchy endpoint is members-only, so for a group the user hasn't joined this
+ * rebuilds its links to the user's own groups from those groups' hierarchies.
+ */
+export function useRelatedGroupHierarchy(
+  groupId: string,
+  userId: string,
+  enabled: boolean
+): { data: GroupHierarchy | undefined; isLoading: boolean; isRelated: boolean } {
+  const active = enabled && !!groupId && !!userId;
+  const groupsQuery = useGroups(active ? userId : '');
+  const myGroups = useMemo(
+    () =>
+      active
+        ? (groupsQuery.data ?? []).filter(
+            (g) =>
+              g.id !== groupId &&
+              !g.deletedAt &&
+              (g.membershipStatus === 'member' || g.membershipStatus === 'admin')
+          )
+        : [],
+    [active, groupsQuery.data, groupId]
+  );
+  const results = useQueries({
+    queries: myGroups.map((g) => ({
+      queryKey: queryKeys.groups.hierarchy(g.id, userId),
+      queryFn: () => GroupsService.getGroupHierarchy(g.id, userId),
+      retry: retryUnlessNotFound,
+    })),
+  });
+
+  let parent: GroupRelationSummary | null = null;
+  const children: GroupRelationSummary[] = [];
+  results.forEach((result, i) => {
+    const hierarchy = result.data;
+    if (!hierarchy) return;
+    if (hierarchy.parent?.groupId === groupId) children.push(relationSummary(myGroups[i]));
+    if (hierarchy.children?.some((child) => child.groupId === groupId)) {
+      parent = relationSummary(myGroups[i]);
+    }
+  });
+
+  const isRelated = !!parent || children.length > 0;
+  const isLoading =
+    active && !isRelated && (groupsQuery.isLoading || results.some((result) => result.isLoading));
+  return {
+    data: isRelated ? { parent, pendingParent: null, children, pendingChildren: [] } : undefined,
+    isLoading,
+    isRelated,
+  };
 }
 
 export function useGroupBreadcrumb(groupId: string, userId: string, opts?: { enabled?: boolean }) {

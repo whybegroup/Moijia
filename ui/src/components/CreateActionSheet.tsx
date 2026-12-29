@@ -4,6 +4,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -168,18 +169,17 @@ export function CreateActionSheet({ visible, onClose }: Props) {
         onRequestClose={close}
         {...edgeToEdgeModalProps}
       >
-        <Pressable
-          style={styles.menuOverlay}
-          onPress={close}
-          accessibilityRole="none"
-          accessible={false}
-        >
+        <View style={styles.menuOverlay}>
+          {/* Sibling backdrop so clicks inside the card (e.g. the text input on web) don't dismiss. */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={close}
+            accessibilityRole="none"
+            accessible={false}
+          />
           <KeyboardFormRoot style={styles.menuRoot} pointerEvents="box-none">
             <View style={styles.menuCardOuter} pointerEvents="box-none">
-              <View
-                style={styles.menuCard}
-                onStartShouldSetResponder={() => true}
-              >
+              <View style={styles.menuCard}>
               <View style={styles.menuHeader}>
                 <View style={styles.menuHeaderLeft}>
                   {canGoBack ? (
@@ -286,7 +286,7 @@ export function CreateActionSheet({ visible, onClose }: Props) {
               </View>
             </View>
           </KeyboardFormRoot>
-        </Pressable>
+        </View>
       </Modal>
 
       <NoGroupForActionModal

@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  StyleSheet,
   ActivityIndicator,
   Alert,
   Platform,
@@ -17,33 +16,35 @@ import { useGuardedPress } from '../hooks/useGuardedPress';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { Colors, Fonts, Radius } from '../constants/theme';
-import { getGroupColor, getDefaultGroupThemeFromName, groupAvatarBorderRadius } from '../utils/helpers';
+import { getDefaultGroupThemeFromName } from '../utils/helpers';
 import { NavBar, Field, formSectionTitleStyle, Toggle } from '../components/ui';
-import { UserAvatar } from '../components/UserAvatar';
 import { EventFormPopoverChrome } from '../components/EventFormPopoverChrome';
 import { KeyboardSafeScrollView } from '../components/KeyboardSafeScrollView';
-import { useClearParentGroup, useCreateGroup, useGroup, useGroupHierarchy, useUpdateGroup } from '../hooks/api/useGroups';
+import { useClearParentGroup, useCreateGroup, useGroup, useGroupHierarchy, useGroupMemberColor, useUpdateGroup } from '../hooks/api/useGroups';
 import { useOwnedGroupQuota } from '../hooks/api/useUsers';
 import { useAuth } from '../contexts/AuthContext';
 import { GROUP_TIERS, type GroupSizeTier } from '../utils/groupTiers';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
-import { GroupAvatar } from '../components/GroupAvatar';
+import { GroupCoverHeader } from '../components/GroupCoverHeader';
 import { AvatarPickerModal } from '../components/AvatarPickerModal';
 import type { PendingAvatarFile } from '../services/pickAndUploadImage';
 import { uploadPendingAvatarFile } from '../services/pickAndUploadImage';
-import { pickAndUploadCoverPhoto, takeAndUploadCoverPhoto } from '../services/pickAndUploadImage';
+import { pickAndUploadGroupCover } from '../services/pickAndUploadImage';
+import { isVideoFileUrl } from '../utils/fileKind';
 import { AddImageButton } from '../components/AddImageButton';
-import { ImageLightboxModal } from '../components/ImageLightboxModal';
-import { dropLightboxItem } from '../components/ForumPostMarkdownBody';
 import { ResolvableImage } from '../components/ResolvableImage';
 import { firstSearchParam, parseReturnToParam } from '../utils/navigationReturn';
 import { ApiError, GroupInput, GroupUpdate } from '@moijia/client';
-import { deleteManagedUploadFireAndForget } from '../services/managedUploadDelete';
+import {
+  clearTrackedUploads,
+  deleteTrackedUploadIfNeeded,
+  discardTrackedUploads,
+  trackManagedUploadUrl,
+} from '../services/managedUploadDelete';
 import { confirmDestructive } from '../utils/confirmDestructive';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
 const DEFAULT_AVATAR_SEED = 'auto';
-const AVATAR_SIZE = 56;
 const DEFAULT_REQUIRE_APPROVAL = true;
 const DESC_MAX_LENGTH = 500;
 
@@ -84,7 +85,7 @@ export default function CreateGroupScreen() {
   const isEditing = !!editId;
   const groupReturnTo = parseReturnToParam(firstSearchParam(params.returnTo));
   const { user } = useAuth();
-  const { userId: currentUserId, user: currentUser } = useCurrentUserContext();
+  const { userId: currentUserId } = useCurrentUserContext();
   const createGroup = useCreateGroup();
   const updateGroup = useUpdateGroup(editId ?? '', currentUserId ?? '');
   const clearParent = useClearParentGroup(editId ?? '', currentUserId ?? '');
@@ -105,15 +106,15 @@ export default function CreateGroupScreen() {
   const [draftThumbnail, setDraftThumbnail] = useState<string | null>(null);
   const [draftCoverPhotos, setDraftCoverPhotos] = useState<string[]>([]);
   const [coverPhotoBusy, setCoverPhotoBusy] = useState(false);
-  const [groupPhotoLightbox, setGroupPhotoLightbox] = useState<{ urls: string[]; index: number } | null>(
-    null,
-  );
+  const sessionUploadsRef = useRef(new Set<string>());
+  const { data: memberColorData } = useGroupMemberColor(editId ?? '', currentUserId ?? '');
   const [requireApprovalToJoin, setRequireApprovalToJoin] = useState(DEFAULT_REQUIRE_APPROVAL);
   const [draftSize, setDraftSize] = useState<GroupSizeTier>('medium');
   const [draftParentInviteCode, setDraftParentInviteCode] = useState('');
   const [formBaselineSerialized, setFormBaselineSerialized] = useState<string | null>(null);
   const valid = !!draftName.trim();
   const savePending = createGroup.isPending || updateGroup.isPending;
+  const saveBlocked = !valid || savePending || coverPhotoBusy;
 
   useEffect(() => {
     if (!isEditing || !editingGroup || hydratedEditRef.current) return;
@@ -195,39 +196,40 @@ export default function CreateGroupScreen() {
     setShowAvatarPicker(false);
   };
 
-  const addCoverPhotoFromPicker = async () => {
+  // The first photo is the cover; any others are kept from groups that had several.
+  const replaceCover = (url: string) => {
+    const prev = draftCoverPhotos[0];
+    if (prev && prev !== url) deleteTrackedUploadIfNeeded(user?.uid, sessionUploadsRef.current, prev);
+    setDraftCoverPhotos((list) => [url, ...list.slice(1).filter((u) => u !== url)]);
+  };
+
+  const uploadCover = async (source: 'library' | 'camera') => {
     if (!user?.uid || coverPhotoBusy) return;
     setCoverPhotoBusy(true);
     try {
-      const urls = await pickAndUploadCoverPhoto(user.uid, { groupId });
-      if (urls?.length) setDraftCoverPhotos((prev) => [...prev, ...urls]);
+      const url = await pickAndUploadGroupCover(user.uid, source, { groupId });
+      if (url) {
+        trackManagedUploadUrl(sessionUploadsRef.current, url);
+        replaceCover(url);
+      }
     } finally {
       setCoverPhotoBusy(false);
     }
   };
 
-  const addCoverPhotoFromCamera = async () => {
-    if (!user?.uid || coverPhotoBusy) return;
-    setCoverPhotoBusy(true);
-    try {
-      const url = await takeAndUploadCoverPhoto(user.uid, { groupId });
-      if (url) setDraftCoverPhotos((prev) => [...prev, url]);
-    } finally {
-      setCoverPhotoBusy(false);
-    }
-  };
-
-  const addCoverPhotoFromLink = async (url: string) => {
+  const setCoverFromLink = (url: string) => {
     const clean = url.trim();
     if (!clean) return;
-    setDraftCoverPhotos((prev) => [...prev, clean]);
+    if (isVideoFileUrl(clean)) {
+      Toast.show({ type: 'error', text1: 'Please use an image link for the cover photo' });
+      return;
+    }
+    replaceCover(clean);
   };
 
   const removeDraftCoverPhoto = (url: string) => {
     setDraftCoverPhotos((prev) => prev.filter((u) => u !== url));
-    const uid = (currentUserId ?? user?.uid ?? '').trim();
-    if (uid) deleteManagedUploadFireAndForget(uid, url);
-    setGroupPhotoLightbox((cur) => (cur ? dropLightboxItem(cur, url) : cur));
+    deleteTrackedUploadIfNeeded(user?.uid, sessionUploadsRef.current, url);
   };
 
   const handleBack = useCallback(() => {
@@ -243,20 +245,24 @@ export default function CreateGroupScreen() {
   }, [router, groupReturnTo]);
 
   const requestClose = useCallback(() => {
-    if (!createFormDirty) {
+    const leave = () => {
+      discardTrackedUploads(user?.uid, sessionUploadsRef.current);
       handleBack();
+    };
+    if (!createFormDirty) {
+      leave();
       return;
     }
     const message = 'Discard your changes?';
     if (Platform.OS === 'web') {
-      if (window.confirm(message)) handleBack();
+      if (window.confirm(message)) leave();
       return;
     }
     Alert.alert('Discard changes?', message, [
       { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: handleBack },
+      { text: 'Discard', style: 'destructive', onPress: leave },
     ]);
-  }, [createFormDirty, handleBack]);
+  }, [createFormDirty, handleBack, user?.uid]);
 
   const guardedRequestClose = useGuardedPress(requestClose);
 
@@ -292,6 +298,7 @@ export default function CreateGroupScreen() {
             : {}),
           updatedBy: actorId,
         });
+        clearTrackedUploads(sessionUploadsRef.current);
         Toast.show({ type: 'success', text1: 'Group updated' });
         handleBack();
         return;
@@ -321,6 +328,7 @@ export default function CreateGroupScreen() {
           : {}),
       });
 
+      clearTrackedUploads(sessionUploadsRef.current);
       handleBack();
     } catch (e) {
       let message = isEditing
@@ -334,11 +342,13 @@ export default function CreateGroupScreen() {
       }
       Alert.alert('Error', message);
     }
-  }, { disabled: !valid || savePending || !user });
+  }, { disabled: saveBlocked || !user });
 
-  const coverPhotosForDisplay = draftCoverPhotos;
+  const coverUrl = draftCoverPhotos[0] ?? null;
+  const extraPhotos = draftCoverPhotos.slice(1);
+  const canEditCover = !isEditing || editingGroup?.membershipStatus === 'admin';
   const themeName = draftName.trim() || 'Group';
-  const avatarTheme = getGroupColor(getDefaultGroupThemeFromName(themeName));
+  const themeHex = memberColorData?.colorHex || getDefaultGroupThemeFromName(themeName);
   const navTitle = isEditing ? 'Edit Group' : 'New Group';
 
   return (
@@ -351,8 +361,8 @@ export default function CreateGroupScreen() {
             right={
               <TouchableOpacity
                 onPress={() => void handleSubmit()}
-                disabled={!valid || savePending}
-                style={[styles.headerBtn, (!valid || savePending) && styles.headerBtnDis]}
+                disabled={saveBlocked}
+                style={[styles.headerBtn, saveBlocked && styles.headerBtnDis]}
               >
                 {savePending ? (
                   <ActivityIndicator size="small" color={Colors.accentFg} />
@@ -366,105 +376,94 @@ export default function CreateGroupScreen() {
           />
 
           <KeyboardSafeScrollView
-            contentContainerStyle={{ padding: 20, paddingBottom: 100, width: '100%', alignSelf: 'stretch' }}
+            contentContainerStyle={{ paddingBottom: 100, width: '100%', alignSelf: 'stretch' }}
             showsVerticalScrollIndicator={false}
           >
-            <Field label="Avatar">
-              <TouchableOpacity
-                onPress={openAvatarPicker}
-                style={[
-                  styles.avatarRow,
-                  {
-                    backgroundColor: avatarTheme.row,
-                    borderColor: avatarTheme.dot,
-                  },
-                ]}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Choose group avatar"
-              >
-                <View
-                  style={[
-                    styles.avatarWrap,
-                    {
-                      backgroundColor: avatarTheme.cal,
-                      borderRadius: groupAvatarBorderRadius(AVATAR_SIZE),
-                    },
-                  ]}
-                >
-                  <GroupAvatar
-                    seed={draftSeed || DEFAULT_AVATAR_SEED}
-                    thumbnail={draftThumbnail}
-                    name={themeName}
-                    size={AVATAR_SIZE}
-                    style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
+            <GroupCoverHeader
+              coverUrl={coverUrl}
+              themeHex={themeHex}
+              name={themeName}
+              seed={draftSeed || DEFAULT_AVATAR_SEED}
+              thumbnail={draftThumbnail}
+              onPressAvatar={openAvatarPicker}
+              coverActions={
+                canEditCover ? (
+                  <AddImageButton
+                    overlay
+                    photoOnly
+                    label={coverPhotoBusy ? 'Uploading…' : coverUrl ? 'Change cover' : 'Add cover photo'}
+                    optionsModalTitle="Cover photo"
+                    linkModalTitle="Insert image link"
+                    busy={coverPhotoBusy}
+                    disabled={savePending}
+                    onTakePhoto={() => uploadCover('camera')}
+                    onChooseFromLibrary={() => uploadCover('library')}
+                    onInsertLink={setCoverFromLink}
+                    onRemove={coverUrl ? () => removeDraftCoverPhoto(coverUrl) : undefined}
                   />
-                </View>
-                <View style={styles.avatarTextCol}>
-                  <Text style={[styles.avatarTitle, { color: avatarTheme.text }]}>Group avatar</Text>
-                  <Text style={styles.avatarHint}>Tap to choose a photo or pattern</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
-              </TouchableOpacity>
-            </Field>
+                ) : undefined
+              }
+            />
 
-            <Field label="Group name" required>
-              <TextInput
-                value={draftName}
-                onChangeText={(text) => {
-                  setDraftName(text);
-                  if (text) {
-                    setDraftSeed(text);
-                  } else {
-                    setDraftSeed(DEFAULT_AVATAR_SEED);
-                  }
-                }}
-                placeholder="e.g. Weekend hikers"
-                placeholderTextColor={Colors.textMuted}
-                style={styles.input}
-                autoCapitalize="words"
-                autoCorrect={false}
-              />
-            </Field>
-
-            <Field label="Description">
-              <View style={styles.descBox}>
+            <View style={styles.formBody}>
+              <Field label="Group name" required>
                 <TextInput
-                  value={draftDesc}
-                  onChangeText={setDraftDesc}
-                  placeholder="What is this group about?"
+                  value={draftName}
+                  onChangeText={(text) => {
+                    setDraftName(text);
+                    if (text) {
+                      setDraftSeed(text);
+                    } else {
+                      setDraftSeed(DEFAULT_AVATAR_SEED);
+                    }
+                  }}
+                  placeholder="e.g. Weekend hikers"
                   placeholderTextColor={Colors.textMuted}
-                  multiline
-                  numberOfLines={5}
-                  maxLength={DESC_MAX_LENGTH}
-                  style={styles.descInput}
+                  style={styles.input}
+                  autoCapitalize="words"
+                  autoCorrect={false}
                 />
-                <View style={styles.descToolbar}>
-                  <Text style={{ fontSize: 11, color: Colors.textMuted }}>
-                    {draftDesc.length}/{DESC_MAX_LENGTH}
-                  </Text>
-                </View>
-              </View>
-            </Field>
+              </Field>
 
-            {!isEditing ? (
-              <View style={styles.photosSection}>
-                <Text style={formSectionTitleStyle}>
-                  Photos{coverPhotosForDisplay.length > 0 ? ` · ${coverPhotosForDisplay.length}` : ''}
-                </Text>
-                <View style={styles.photosCard}>
-                  {coverPhotosForDisplay.length > 0 ? (
+              <Field label="Description">
+                <View style={styles.descBox}>
+                  <TextInput
+                    value={draftDesc}
+                    onChangeText={setDraftDesc}
+                    placeholder="What is this group about?"
+                    placeholderTextColor={Colors.textMuted}
+                    multiline
+                    numberOfLines={5}
+                    maxLength={DESC_MAX_LENGTH}
+                    style={styles.descInput}
+                  />
+                  <View style={styles.descToolbar}>
+                    <Text style={{ fontSize: 11, color: Colors.textMuted }}>
+                      {draftDesc.length}/{DESC_MAX_LENGTH}
+                    </Text>
+                  </View>
+                </View>
+              </Field>
+
+              {canEditCover && extraPhotos.length > 0 ? (
+                <View style={styles.photosSection}>
+                  <Text style={formSectionTitleStyle}>Other photos · {extraPhotos.length}</Text>
+                  <Text style={styles.photosHint}>Tap a photo to use it as the cover.</Text>
+                  <View style={styles.photosCard}>
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
-                      style={{ borderBottomWidth: 1, borderBottomColor: Colors.border }}
-                      contentContainerStyle={{ gap: 4, padding: 10 }}
+                      contentContainerStyle={{ gap: 8, padding: 10 }}
                     >
-                      {coverPhotosForDisplay.map((uri, i) => (
+                      {extraPhotos.map((uri, i) => (
                         <View key={`${uri}-${i}`} style={{ position: 'relative' }}>
                           <TouchableOpacity
-                            onPress={() => setGroupPhotoLightbox({ urls: coverPhotosForDisplay, index: i })}
+                            onPress={() =>
+                              setDraftCoverPhotos((prev) => prev.map((u, idx) => (idx === 0 ? uri : idx === i + 1 ? prev[0] : u)))
+                            }
                             activeOpacity={0.9}
+                            accessibilityRole="button"
+                            accessibilityLabel="Use as cover photo"
                           >
                             <ResolvableImage
                               storedUrl={uri}
@@ -474,158 +473,119 @@ export default function CreateGroupScreen() {
                           </TouchableOpacity>
                           <TouchableOpacity
                             onPress={() =>
-                              confirmDestructive(
-                                'Delete photo?',
-                                'This photo will be permanently deleted.',
-                                () => removeDraftCoverPhoto(uri)
+                              confirmDestructive('Delete photo?', 'This photo will be deleted when you save.', () =>
+                                removeDraftCoverPhoto(uri)
                               )
                             }
                             style={styles.removeThumb}
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete photo"
                           >
                             <Ionicons name="close" size={11} color={Colors.accentFg} />
                           </TouchableOpacity>
                         </View>
                       ))}
                     </ScrollView>
-                  ) : null}
-                  <View style={[styles.photosToolbar, coverPhotosForDisplay.length === 0 && { borderTopWidth: 0 }]}>
-                    <AddImageButton
-                      label="Add photo"
-                      busy={coverPhotoBusy}
-                      disabled={coverPhotoBusy}
-                      onTakePhoto={addCoverPhotoFromCamera}
-                      onChooseFromLibrary={addCoverPhotoFromPicker}
-                      onInsertLink={addCoverPhotoFromLink}
-                    />
                   </View>
                 </View>
-              </View>
-            ) : null}
+              ) : null}
 
-            {isEnterprise ? (
-              <Field label="Group size">
-                <View style={styles.sizeRow}>
-                  {SIZE_OPTIONS.map((tier) => {
-                    const selected = draftSize === tier;
-                    return (
-                      <TouchableOpacity
-                        key={tier}
-                        onPress={() => setDraftSize(tier)}
-                        style={[styles.sizeChip, selected && styles.sizeChipSelected]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                      >
-                        <Text style={[styles.sizeChipText, selected && styles.sizeChipTextSelected]}>
-                          {GROUP_TIERS[tier].label} · {GROUP_TIERS[tier].gb} GB
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+              {isEnterprise ? (
+                <Field label="Group size">
+                  <View style={styles.sizeRow}>
+                    {SIZE_OPTIONS.map((tier) => {
+                      const selected = draftSize === tier;
+                      return (
+                        <TouchableOpacity
+                          key={tier}
+                          onPress={() => setDraftSize(tier)}
+                          style={[styles.sizeChip, selected && styles.sizeChipSelected]}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                        >
+                          <Text style={[styles.sizeChipText, selected && styles.sizeChipTextSelected]}>
+                            {GROUP_TIERS[tier].label} · {GROUP_TIERS[tier].gb} GB
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </Field>
+              ) : null}
+
+              <Field label="Parent group">
+                {isEditing && (hierarchy?.parent || hierarchy?.pendingParent) ? (
+                  <View style={styles.parentStatus}>
+                    <Text style={styles.parentStatusText}>
+                      {hierarchy.parent
+                        ? `Current parent: ${hierarchy.parent.name}`
+                        : `Pending parent: ${hierarchy.pendingParent?.name}`}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => {
+                        clearParent.mutate(undefined, {
+                          onSuccess: () => {
+                            setDraftParentInviteCode('');
+                            Toast.show({
+                              type: 'success',
+                              text1: hierarchy.parent ? 'Parent group removed' : 'Parent request cancelled',
+                            });
+                          },
+                          onError: () => {
+                            Toast.show({ type: 'error', text1: 'Could not update parent group' });
+                          },
+                        });
+                      }}
+                      disabled={clearParent.isPending}
+                    >
+                      <Text style={styles.parentClearText}>
+                        {hierarchy.parent ? 'Remove' : 'Cancel'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+                <TextInput
+                  value={draftParentInviteCode}
+                  onChangeText={setDraftParentInviteCode}
+                  placeholder="Parent group invite code"
+                  placeholderTextColor={Colors.textMuted}
+                  style={styles.input}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                />
+                <Text style={styles.parentHint}>
+                  The parent group’s owner or admins must approve this request.
+                </Text>
+              </Field>
+
+              <Field label="Settings">
+                <View style={styles.settingsCard}>
+                  <Toggle
+                    value={requireApprovalToJoin}
+                    onChange={setRequireApprovalToJoin}
+                    label="Require approval to join"
+                    style={{ borderBottomWidth: 0 }}
+                  />
                 </View>
               </Field>
-            ) : null}
 
-            <Field label="Parent group">
-              {isEditing && (hierarchy?.parent || hierarchy?.pendingParent) ? (
-                <View style={styles.parentStatus}>
-                  <Text style={styles.parentStatusText}>
-                    {hierarchy.parent
-                      ? `Current parent: ${hierarchy.parent.name}`
-                      : `Pending parent: ${hierarchy.pendingParent?.name}`}
+              <TouchableOpacity
+                onPress={() => void handleSubmit()}
+                style={[styles.submitBtn, saveBlocked && { backgroundColor: Colors.border }]}
+                disabled={saveBlocked}
+              >
+                {savePending ? (
+                  <ActivityIndicator color={Colors.accentFg} />
+                ) : (
+                  <Text style={[styles.submitBtnText, !valid && { color: Colors.textMuted }]} numberOfLines={1}>
+                    {isEditing ? 'Save group' : 'Create group'}
                   </Text>
-                  <TouchableOpacity
-                    onPress={() => {
-                      clearParent.mutate(undefined, {
-                        onSuccess: () => {
-                          setDraftParentInviteCode('');
-                          Toast.show({
-                            type: 'success',
-                            text1: hierarchy.parent ? 'Parent group removed' : 'Parent request cancelled',
-                          });
-                        },
-                        onError: () => {
-                          Toast.show({ type: 'error', text1: 'Could not update parent group' });
-                        },
-                      });
-                    }}
-                    disabled={clearParent.isPending}
-                  >
-                    <Text style={styles.parentClearText}>
-                      {hierarchy.parent ? 'Remove' : 'Cancel'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              ) : null}
-              <TextInput
-                value={draftParentInviteCode}
-                onChangeText={setDraftParentInviteCode}
-                placeholder="Parent group invite code"
-                placeholderTextColor={Colors.textMuted}
-                style={styles.input}
-                autoCapitalize="characters"
-                autoCorrect={false}
-              />
-              <Text style={styles.parentHint}>
-                The parent group’s owner or admins must approve this request.
-              </Text>
-            </Field>
-
-            <Field label="Settings">
-              <View style={styles.settingsCard}>
-                <Toggle
-                  value={requireApprovalToJoin}
-                  onChange={setRequireApprovalToJoin}
-                  label="Require approval to join"
-                  style={{ borderBottomWidth: 0 }}
-                />
-              </View>
-            </Field>
-
-            <TouchableOpacity
-              onPress={() => void handleSubmit()}
-              style={[styles.submitBtn, (!valid || savePending) && { backgroundColor: Colors.border }]}
-              disabled={!valid || savePending}
-            >
-              {savePending ? (
-                <ActivityIndicator color={Colors.accentFg} />
-              ) : (
-                <Text style={[styles.submitBtnText, !valid && { color: Colors.textMuted }]} numberOfLines={1}>
-                  {isEditing ? 'Save group' : 'Create group'}
-                </Text>
-              )}
-            </TouchableOpacity>
+                )}
+              </TouchableOpacity>
+            </View>
           </KeyboardSafeScrollView>
         </View>
       </EventFormPopoverChrome>
-
-      <ImageLightboxModal
-        visible={groupPhotoLightbox !== null}
-        urls={groupPhotoLightbox?.urls ?? []}
-        index={groupPhotoLightbox?.index ?? 0}
-        onChangeIndex={(nextIndex) =>
-          setGroupPhotoLightbox((prev) => (prev ? { ...prev, index: nextIndex } : prev))
-        }
-        onClose={() => setGroupPhotoLightbox(null)}
-        onDelete={removeDraftCoverPhoto}
-        headerAvatar={
-          currentUser ? (
-            <UserAvatar
-              seed={currentUser.displayName || currentUser.name}
-              backgroundColor={[currentUser.avatarSeed ?? '']}
-              thumbnail={currentUser.thumbnail ?? null}
-              size={28}
-            />
-          ) : undefined
-        }
-        title={(currentUser?.displayName || currentUser?.name || '').trim() || undefined}
-        subtitle={
-          groupPhotoLightbox
-            ? groupPhotoLightbox.urls.length > 1
-              ? `Cover photos · ${groupPhotoLightbox.index + 1} of ${groupPhotoLightbox.urls.length}`
-              : 'Cover photo'
-            : undefined
-        }
-      />
 
       <AvatarPickerModal
         variant="group"
@@ -659,26 +619,7 @@ const styles = createThemedStyles(() => ({
   },
   headerBtnDis: { backgroundColor: Colors.border },
   headerBtnText: { fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.accentFg },
-  avatarRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.surface,
-  },
-  avatarWrap: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  avatarTextCol: { flex: 1, minWidth: 0 },
-  avatarTitle: { fontSize: 15, fontFamily: Fonts.semiBold, color: Colors.text },
-  avatarHint: { fontSize: 13, fontFamily: Fonts.regular, color: Colors.textMuted, marginTop: 2 },
+  formBody: { padding: 20 },
   input: {
     padding: 10,
     paddingHorizontal: 14,
@@ -737,14 +678,7 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.border,
     overflow: 'hidden',
   },
-  photosToolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 8,
-    paddingHorizontal: 12,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
+  photosHint: { marginBottom: 8, fontSize: 12, fontFamily: Fonts.regular, color: Colors.textMuted },
   removeThumb: {
     position: 'absolute',
     top: -5,
