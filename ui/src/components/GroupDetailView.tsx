@@ -62,6 +62,7 @@ import { GroupAnnouncements } from './GroupAnnouncements';
 import { GroupDowngradeBanner } from './GroupDowngradeBanner';
 import { GroupParentSection } from './GroupParentSection';
 import { GroupActivitySection } from './GroupActivitySection';
+import { groupAnnouncements } from '../utils/groupAnnouncements';
 import { groupSubpageFromPathname } from './groupScope/useGroupSubpage';
 import { groupsTabParentHref, navigateGroupsTabTo } from '../utils/tabBreadcrumbNav';
 import { useGroupScopeNav } from './groupScope/GroupScopeNavContext';
@@ -921,6 +922,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                 animated: true,
               })
             }
+            announcements={group ? groupAnnouncements(group) : []}
           />
         ) : null}
 

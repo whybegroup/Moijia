@@ -53,6 +53,7 @@ import {
   storageBytesToDb,
   storageCapForTier,
 } from '../utils/groupStorageLimits';
+import { GROUP_TIERS } from '../utils/groupTiers';
 import { parseSubscriptionTier, subscriptionRank } from '../utils/subscriptionTiers';
 import { httpError } from '../utils/httpError';
 
@@ -737,7 +738,18 @@ export class GroupService {
         if (clean(before.category) !== clean(after.category)) fields.push('category');
         if (!!before.isPublic !== !!after.isPublic) fields.push('visibility');
         if (before.sizeTier !== after.sizeTier) fields.push('size');
-        await recordGroupInfoUpdate(id, updatedBy, fields, after.name);
+        const values: Record<string, string> = {};
+        const snippet = (text: string) => (text.length > 140 ? `${text.slice(0, 139)}…` : text);
+        if (fields.includes('name')) values.name = after.name;
+        if (fields.includes('description')) values.description = snippet(clean(after.desc));
+        if (fields.includes('join_approval')) {
+          values.join_approval = after.requireApprovalToJoin ? 'required' : 'not required';
+        }
+        if (fields.includes('location')) values.location = snippet(clean(after.location));
+        if (fields.includes('category')) values.category = clean(after.category);
+        if (fields.includes('visibility')) values.visibility = after.isPublic ? 'Public' : 'Private';
+        if (fields.includes('size')) values.size = GROUP_TIERS[parseSizeTier(after.sizeTier)].label;
+        await recordGroupInfoUpdate(id, updatedBy, fields, after.name, values);
       }
     }
 

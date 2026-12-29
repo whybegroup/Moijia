@@ -329,7 +329,9 @@ export class GroupParentService {
       }),
     ]);
 
-    await recordGroupInfoUpdate(childGroupId, row.requestedBy, ['parent_group']);
+    await recordGroupInfoUpdate(childGroupId, row.requestedBy, ['parent_group'], undefined, {
+      parent_group: parent.name,
+    });
 
     const admins = (await groupAdmins(childGroupId)).filter((id) => id !== userId);
     await notificationService
@@ -357,7 +359,9 @@ export class GroupParentService {
       where: { id: childGroupId, parentId: { not: null } },
       data: { parentId: null },
     });
-    if (count > 0) await recordGroupInfoUpdate(childGroupId, userId, ['parent_group']);
+    if (count > 0) {
+      await recordGroupInfoUpdate(childGroupId, userId, ['parent_group'], undefined, { parent_group: '' });
+    }
   }
 
   public async removeChild(parentGroupId: string, childGroupId: string, userId: string): Promise<void> {
@@ -373,6 +377,7 @@ export class GroupParentService {
       where: { id: childGroupId },
       data: { parentId: null },
     });
+    await recordGroupInfoUpdate(childGroupId, userId, ['parent_group'], undefined, { parent_group: '' });
   }
 
   public async removeAllForGroup(groupId: string): Promise<void> {

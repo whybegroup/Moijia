@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, type ComponentProps, type React
 import { ActivityIndicator, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, type Href } from 'expo-router';
-import type { GroupActivity } from '@moijia/client';
+import type { GroupActivity, GroupAnnouncement } from '@moijia/client';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { createThemedStyles } from '../constants/createThemedStyles';
 import { useGroupActivity } from '../hooks/api';
@@ -72,6 +72,94 @@ function joinList(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
+function snippetValue(value: string): string {
+  const raw = value.replace(/\s+/g, ' ').trim();
+  return raw.length > 80 ? `${raw.slice(0, 79)}…` : raw;
+}
+
+const PREVIEW_MAX = 140;
+const POST_ATTACHMENT_MARKER = '[[MOIJIA_POST_ATTACHMENTS]]';
+
+function compactText(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+function previewText(value: string): string {
+  const raw = compactText(value);
+  return raw.length > PREVIEW_MAX ? `${raw.slice(0, PREVIEW_MAX - 1)}…` : raw;
+}
+
+function isLongerThanPreview(full: string, preview: string): boolean {
+  const fullCompact = compactText(full);
+  const previewCompact = compactText(preview.replace(/…$/, ''));
+  return fullCompact.length > previewCompact.length || preview.trim().endsWith('…');
+}
+
+function postBodyText(body: string): string {
+  const markerSep = `\n${POST_ATTACHMENT_MARKER}\n`;
+  if (body.startsWith(`${POST_ATTACHMENT_MARKER}\n`)) return '';
+  const idx = body.indexOf(markerSep);
+  return (idx === -1 ? body : body.slice(0, idx)).trim();
+}
+
+function announcementFullText(item: GroupActivity, announcements: GroupAnnouncement[]): string {
+  if (item.id.startsWith('announcement:')) {
+    const entryId = item.id.slice('announcement:'.length);
+    for (const thread of announcements) {
+      const entry = thread.entries.find((e) => e.id === entryId);
+      if (entry?.body) return entry.body;
+    }
+  }
+  const thread = announcements.find((a) => a.id === item.targetId);
+  if (thread) {
+    const preview = compactText((item.detail ?? '').replace(/…$/, ''));
+    const match = preview
+      ? thread.entries.find((e) => compactText(e.body).startsWith(preview))
+      : undefined;
+    if (match?.body) return match.body;
+    if (thread.entries[0]?.body) return thread.entries[0].body;
+  }
+  return item.detail ?? '';
+}
+
+function updatedFieldsLabel(labels: string[]): string {
+  if (labels.length === 1 && labels[0] === 'parent group') return 'parent group';
+  return `group ${joinList(labels)}`;
+}
+
+function updateClause(field: string, values?: Record<string, string> | null): string {
+  const stored = values && Object.prototype.hasOwnProperty.call(values, field) ? values[field] : undefined;
+  if (stored === undefined) {
+    const label = FIELD_LABELS[field];
+    if (field === 'cover_photo' || field === 'avatar') return label ? `updated the ${label}` : '';
+    if (field === 'parent_group') return 'updated parent group';
+    return label ? `updated group ${label}` : '';
+  }
+  const value = snippetValue(stored);
+  switch (field) {
+    case 'visibility':
+      return value ? `changed visibility to ${value}` : 'updated group visibility';
+    case 'category':
+      return value ? `changed category to ${value}` : 'removed the category';
+    case 'location':
+      return value ? `changed location to ${value}` : 'removed the location';
+    case 'parent_group':
+      return value ? `set the parent group to ${value}` : 'removed the parent group';
+    case 'join_approval':
+      return value ? `changed join approval to ${value}` : 'updated group join approval setting';
+    case 'size':
+      return value ? `changed size to ${value}` : 'updated group size';
+    case 'description':
+      return value ? `changed description to ${value}` : 'removed the description';
+    case 'cover_photo':
+      return 'updated the cover photo';
+    case 'avatar':
+      return 'updated the avatar';
+    default:
+      return FIELD_LABELS[field] ? `updated group ${FIELD_LABELS[field]}` : '';
+  }
+}
+
 function relativeTime(iso: string): string {
   const d = new Date(iso);
   if (Date.now() - d.getTime() < 7 * 24 * 60 * 60 * 1000) return timeAgo(d);
@@ -86,11 +174,13 @@ function ActivityRow({
   item,
   parts,
   onPressUser,
+  expandedBody,
   children,
 }: {
   item: GroupActivity;
   parts: Part[];
   onPressUser?: () => void;
+  expandedBody?: ReactNode;
   children?: ReactNode;
 }) {
   const [showFullTime, setShowFullTime] = useState(false);
@@ -145,6 +235,7 @@ function ActivityRow({
           </Text>
         </View>
       </View>
+      {expandedBody}
       {children}
     </View>
   );
@@ -161,6 +252,7 @@ export function GroupActivitySection({
   focusCommentId,
   onShowGroup,
   onShowAnnouncement,
+  announcements = [],
 }: {
   groupId: string;
   userId: string;
@@ -172,9 +264,11 @@ export function GroupActivitySection({
   focusCommentId?: string;
   onShowGroup: () => void;
   onShowAnnouncement: (announcementId: string) => void;
+  announcements?: GroupAnnouncement[];
 }) {
   const router = useRouter();
   const isFocused = useIsFocused();
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const { data, error, isLoading, isFetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useGroupActivity(groupId, userId);
 
@@ -212,11 +306,39 @@ export function GroupActivitySection({
   const memberLink = (id?: string) =>
     id && memberIds.includes(id) ? go(`${membersHref}${sep}memberId=${encodeURIComponent(id)}` as Href) : undefined;
 
+  const toggleExpanded = (id: string) => setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const expandableFor = (item: GroupActivity): { preview: string; title?: string; body: string } | null => {
+    const type = item.type as string;
+    if (type === 'post_created') {
+      if (!item.thread) return null;
+      const title = item.thread.title?.trim() || '';
+      const body = postBodyText(item.thread.body ?? '');
+      const previewSource = title || body;
+      if (!previewSource) return null;
+      const preview = previewText(previewSource);
+      const titleTruncated = isLongerThanPreview(previewSource, preview);
+      const hasHiddenBody = !!body && compactText(body) !== compactText(title || previewSource);
+      if (!titleTruncated && !hasHiddenBody) return null;
+      return { preview, title: title || undefined, body: body || title };
+    }
+    if (type === 'announcement_created' || type === 'announcement_updated') {
+      const full = announcementFullText(item, announcements);
+      if (!full.trim()) return null;
+      const preview = previewText(full);
+      if (!isLongerThanPreview(full, preview) && !full.includes('\n')) return null;
+      return { preview, body: full };
+    }
+    return null;
+  };
+
   const partsFor = (item: GroupActivity): Part[] => {
     const id = item.targetId ?? '';
     const detail = item.detail ?? '';
     const groupLink = { text: 'the group', onPress: onShowGroup };
     const target = { text: item.targetUser?.name || 'a former member', onPress: memberLink(item.targetUser?.id) };
+    const expandable = expandableFor(item);
+    const expanded = !!expandedIds[item.id];
     switch (item.type as string) {
       case 'group_created':
         return ['created ', groupLink];
@@ -237,24 +359,62 @@ export function GroupActivitySection({
       case 'poll_created':
         return ['created poll ', { text: detail || 'Untitled', onPress: go(`/(tabs)/groups/${groupId}/polls/${id}` as Href) }];
       case 'post_created':
+        if (expandable) {
+          return [
+            'posted ',
+            {
+              text: expanded ? expandable.title || expandable.preview : expandable.preview || 'a post',
+              onPress: () => toggleExpanded(item.id),
+            },
+          ];
+        }
         return ['posted ', { text: detail || 'a post', onPress: go(groupForumHref(groupId, { postId: id })) }];
       case 'announcement_created':
+        if (expandable) {
+          return [
+            'announced ',
+            {
+              text: expanded ? expandable.body : expandable.preview || 'an announcement',
+              onPress: () => toggleExpanded(item.id),
+            },
+          ];
+        }
         return ['announced ', { text: detail || 'an announcement', onPress: () => onShowAnnouncement(id) }];
       case 'announcement_updated':
+        if (expandable) {
+          return [
+            'updated announcement ',
+            {
+              text: expanded ? expandable.body : expandable.preview || 'Announcement',
+              onPress: () => toggleExpanded(item.id),
+            },
+          ];
+        }
         return ['updated announcement ', { text: detail || 'Announcement', onPress: () => onShowAnnouncement(id) }];
       case 'group_updated': {
-        const fields = (item.fields ?? [])
-          .filter((f) => (f as string) !== 'keywords')
-          .map((f) => FIELD_LABELS[f])
-          .filter(Boolean);
-        if (fields.length === 1 && fields[0] === 'name' && detail) {
-          return ['renamed the group to ', { text: detail, onPress: onShowGroup }];
+        const fields = (item.fields ?? []).filter((f) => (f as string) !== 'keywords');
+        const values = item.values;
+        const labels = fields.map((f) => FIELD_LABELS[f]).filter(Boolean);
+        if (!values || Object.keys(values).length === 0) {
+          if (labels.length === 1 && labels[0] === 'name' && detail) {
+            return ['renamed the group to ', { text: detail, onPress: onShowGroup }];
+          }
+          const others = detail ? labels.filter((f) => f !== 'name') : labels;
+          if (detail) {
+            return ['renamed the group to ', { text: detail, onPress: onShowGroup }, ` and updated its ${joinList(others)}`];
+          }
+          return ['updated ', { text: others.length ? updatedFieldsLabel(others) : 'group info', onPress: onShowGroup }];
         }
-        const others = detail ? fields.filter((f) => f !== 'name') : fields;
-        if (detail) {
-          return ['renamed the group to ', { text: detail, onPress: onShowGroup }, ` and updated its ${joinList(others)}`];
+        const others = fields.filter((f) => (f as string) !== 'name');
+        const clauses = others.map((f) => updateClause(f, values)).filter(Boolean);
+        if (fields.some((f) => (f as string) === 'name') && detail) {
+          if (clauses.length === 0) {
+            return ['renamed the group to ', { text: detail, onPress: onShowGroup }];
+          }
+          return ['renamed the group to ', { text: detail, onPress: onShowGroup }, ` and ${joinList(clauses)}`];
         }
-        return ['updated ', { text: others.length ? `group ${joinList(others)}` : 'group info', onPress: onShowGroup }];
+        if (clauses.length) return [joinList(clauses)];
+        return ['updated ', { text: 'group info', onPress: onShowGroup }];
       }
       default:
         return ['updated ', groupLink];
@@ -277,12 +437,23 @@ export function GroupActivitySection({
       ) : (
         <View style={styles.list}>
           {items.map((item) => {
+            const expandable = expandableFor(item);
+            const expanded = !!expandedIds[item.id] && !!expandable;
+            const showPostBody =
+              expanded && (item.type as string) === 'post_created' && !!expandable?.body && expandable.body !== expandable.title;
             return (
               <ActivityRow
                 key={item.id}
                 item={item}
                 parts={partsFor(item)}
                 onPressUser={memberLink(item.actor?.id)}
+                expandedBody={
+                  showPostBody ? (
+                    <Text style={styles.expandedBody} onPress={() => toggleExpanded(item.id)}>
+                      {expandable.body}
+                    </Text>
+                  ) : null
+                }
               >
                 {threadsEnabled && !NO_THREAD_TYPES.includes(item.type) ? (
                   <GroupActivityThread
@@ -345,6 +516,14 @@ const styles = createThemedStyles(() => ({
   text: { flexShrink: 1, fontSize: 13, lineHeight: LINE_HEIGHT, fontFamily: Fonts.regular, color: Colors.textSub },
   link: { fontFamily: Fonts.semiBold, color: Colors.text },
   time: { color: Colors.textMuted },
+  expandedBody: {
+    marginTop: 8,
+    marginLeft: 28,
+    fontSize: 13,
+    lineHeight: LINE_HEIGHT,
+    fontFamily: Fonts.regular,
+    color: Colors.textSub,
+  },
   moreBtn: { alignSelf: 'center', marginTop: 12, paddingVertical: 4 },
   more: { fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.textSub },
 }));

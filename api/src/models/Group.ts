@@ -496,6 +496,8 @@ export interface GroupActivity {
   targetUser?: GroupActivityActor;
   /** Fields changed by a group_updated activity. */
   fields?: GroupInfoField[];
+  /** Resulting field values after a group_updated activity. Empty string means the field was cleared. */
+  values?: Record<string, string>;
   /** Reactions and comments, managed through the post endpoints. Absent until someone interacts. */
   thread?: GroupPost;
 }

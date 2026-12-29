@@ -27,11 +27,6 @@ function toActor(u: { id: string; name: string; displayName: string | null; avat
   return { id: u.id, name: u.displayName?.trim() || u.name, avatarSeed: u.avatarSeed, thumbnail: u.thumbnail };
 }
 
-function snippet(text: string): string {
-  const raw = text.replace(/\s+/g, ' ').trim();
-  return raw.length > 140 ? `${raw.slice(0, 139)}…` : raw;
-}
-
 /** Best-effort: a failed log write must not fail the change it describes. */
 async function record(data: {
   groupId: string;
@@ -51,14 +46,19 @@ export async function recordGroupInfoUpdate(
   groupId: string,
   actorId: string,
   fields: GroupInfoField[],
-  newName?: string
+  newName?: string,
+  values?: Record<string, string>
 ): Promise<void> {
   if (fields.length === 0) return;
   await record({
     groupId,
     actorId,
     type: 'group_updated',
-    detail: JSON.stringify({ fields, name: fields.includes('name') ? newName : undefined }),
+    detail: JSON.stringify({
+      fields,
+      name: fields.includes('name') ? newName : undefined,
+      values: values && Object.keys(values).length ? values : undefined,
+    }),
   });
 }
 
@@ -68,7 +68,7 @@ export async function recordAnnouncementEdit(
   announcementId: string,
   body: string
 ): Promise<void> {
-  await record({ groupId, actorId, type: 'announcement_updated', targetId: announcementId, detail: snippet(body) });
+  await record({ groupId, actorId, type: 'announcement_updated', targetId: announcementId, detail: body });
 }
 
 export async function recordMembershipChange(
@@ -98,7 +98,7 @@ function fromLog(row: {
 }): Entry | null {
   const base = { id: `log:${row.id}`, actorId: row.actorId, createdAt: row.createdAt };
   if (row.type === 'group_updated') {
-    let parsed: { fields?: GroupInfoField[]; name?: string } = {};
+    let parsed: { fields?: GroupInfoField[]; name?: string; values?: Record<string, string> } = {};
     try {
       parsed = JSON.parse(row.detail ?? '{}');
     } catch {
@@ -107,7 +107,21 @@ function fromLog(row: {
     const rawFields = parsed.fields ?? [];
     const fields = rawFields.filter((field) => (field as string) !== 'keywords');
     if (rawFields.length > 0 && fields.length === 0) return null;
-    return { ...base, type: 'group_updated', fields, detail: parsed.name };
+    const values =
+      parsed.values && typeof parsed.values === 'object' && !Array.isArray(parsed.values)
+        ? Object.fromEntries(
+            Object.entries(parsed.values).filter(
+              (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[0] !== 'keywords'
+            )
+          )
+        : undefined;
+    return {
+      ...base,
+      type: 'group_updated',
+      fields,
+      detail: parsed.name,
+      ...(values && Object.keys(values).length ? { values } : {}),
+    };
   }
   if (MEMBERSHIP_TYPES.includes(row.type)) {
     const target = row.targetId ?? undefined;
@@ -342,7 +356,7 @@ async function loadEntries(groupId: string, userId: string, take?: number): Prom
       actorId: p.userId,
       createdAt: p.createdAt,
       targetId: p.id,
-      detail: snippet(p.title || p.body),
+      detail: (p.title || p.body).replace(/\s+/g, ' ').trim(),
     })),
     ...members.map((m): Entry => ({
       id: `member:${m.id}`,
@@ -356,7 +370,7 @@ async function loadEntries(groupId: string, userId: string, take?: number): Prom
       actorId: a.createdBy,
       createdAt: a.createdAt,
       targetId: a.announcementId,
-      detail: snippet(a.body),
+      detail: a.body,
     })),
     ...logs.map(fromLog).filter((entry): entry is Entry => !!entry),
   ];
