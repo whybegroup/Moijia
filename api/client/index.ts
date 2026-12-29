@@ -26,6 +26,7 @@ export { EventTimeSuggestion } from './models/EventTimeSuggestion';
 export type { EventTimeSuggestionInput } from './models/EventTimeSuggestionInput';
 export { EventUpdate } from './models/EventUpdate';
 export type { EventWatchInput } from './models/EventWatchInput';
+export type { FavoriteGroupInput } from './models/FavoriteGroupInput';
 export { Group } from './models/Group';
 export type { GroupBreadcrumbNode } from './models/GroupBreadcrumbNode';
 export type { GroupBreadcrumbTrail } from './models/GroupBreadcrumbTrail';

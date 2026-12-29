@@ -27,7 +27,7 @@ import {
 } from 'react-native-reorderable-list';
 import { Colors, Fonts, Radius, Shadows } from '../../../constants/theme';
 import { getGroupColor, getDefaultGroupThemeFromName, groupAvatarBorderRadius } from '../../../utils/helpers';
-import { useEvents, useAllGroupMemberColors, useOwnedGroupQuota, useUpdateGroupOrder } from '../../../hooks/api';
+import { useEvents, useAllGroupMemberColors, useOwnedGroupQuota, useUpdateGroupOrder, useFavoriteGroups } from '../../../hooks/api';
 import { useCurrentUserContext } from '../../../contexts/CurrentUserContext';
 import { GroupAvatar } from '../../../components/GroupAvatar';
 import { useListGroups } from '../../../hooks/useListGroups';
@@ -47,6 +47,8 @@ type ActiveGroupRowProps = {
   upcomingWeekEnd: Date;
   currentUserId: string | undefined;
   onOpenGroup: (groupId: string) => void;
+  isFavorite: boolean;
+  onToggleFavorite: (groupId: string) => void;
   warningNote?: string;
 };
 
@@ -58,6 +60,8 @@ function GroupCard({
   upcomingWeekEnd,
   currentUserId,
   onOpenGroup,
+  isFavorite,
+  onToggleFavorite,
   onLongPress,
   isActive = false,
   showHandle,
@@ -76,66 +80,81 @@ function GroupCard({
   }).length;
 
   return (
-    <Pressable
-      onPress={isActive ? undefined : () => onOpenGroup(g.id)}
-      onLongPress={isActive ? undefined : onLongPress}
-      delayLongPress={120}
-      style={[styles.groupItemCard, isActive && styles.groupItemCardDragging, isActive && Shadows.sm]}
-      accessibilityRole="button"
-      accessibilityLabel={g.name}
-      accessibilityHint={showHandle ? 'Hold and drag to reorder' : undefined}
-    >
+    <View style={[styles.groupItemCard, isActive && styles.groupItemCardDragging, isActive && Shadows.sm]}>
       <View style={styles.row}>
-        {showHandle ? (
-          <View style={styles.dragHandle} pointerEvents="none">
-            <Ionicons name="reorder-three" size={22} color={Colors.textMuted} />
-          </View>
-        ) : (
-          <View style={styles.dragHandleSpacer} />
-        )}
-        <View style={styles.rowBody}>
-          <View style={[styles.groupIconOuter, { backgroundColor: p.cal }]}>
-            <View style={styles.groupIconInner}>
-              <GroupAvatar seed={g.avatarSeed} thumbnail={g.thumbnail} name={g.name} size={44} />
+        <Pressable
+          onPress={isActive ? undefined : () => onOpenGroup(g.id)}
+          onLongPress={isActive ? undefined : onLongPress}
+          delayLongPress={120}
+          style={styles.rowPress}
+          accessibilityRole="button"
+          accessibilityLabel={g.name}
+          accessibilityHint={showHandle ? 'Hold and drag to reorder' : undefined}
+        >
+          {showHandle ? (
+            <View style={styles.dragHandle} pointerEvents="none">
+              <Ionicons name="reorder-three" size={22} color={Colors.textMuted} />
+            </View>
+          ) : (
+            <View style={styles.dragHandleSpacer} />
+          )}
+          <View style={styles.rowBody}>
+            <View style={[styles.groupIconOuter, { backgroundColor: p.cal }]}>
+              <View style={styles.groupIconInner}>
+                <GroupAvatar seed={g.avatarSeed} thumbnail={g.thumbnail} name={g.name} size={44} />
+              </View>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.groupName}>{g.name}</Text>
+              <Text style={styles.groupMeta}>
+                {g.memberCount} members
+                {evCount > 0 ? ` · ${evCount} upcoming events` : ''}
+              </Text>
+              {announcementTrim ? (
+                <View style={styles.groupAnnouncementRow}>
+                  <Ionicons name="megaphone-outline" size={14} color={Colors.maybe} style={{ flexShrink: 0 }} />
+                  <Text style={styles.groupAnnouncementText} numberOfLines={1} ellipsizeMode="tail">
+                    {announcementTrim}
+                  </Text>
+                </View>
+              ) : null}
+              {warningNote ? <Text style={styles.warningNote}>{warningNote}</Text> : null}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {g.membershipStatus === 'pending' && (
+                <View style={[styles.adminBadge, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
+                  <Text style={[styles.adminBadgeText, { color: '#B45309' }]}>Pending</Text>
+                </View>
+              )}
+              {g.ownerId === currentUserId && (
+                <View style={[styles.adminBadge, { backgroundColor: '#FEF9C3', borderColor: '#EAB308' }]}>
+                  <Text style={[styles.adminBadgeText, { color: '#854D0E' }]}>Owner</Text>
+                </View>
+              )}
+              {g.membershipStatus === 'admin' && g.ownerId !== currentUserId && (
+                <View style={styles.adminBadge}>
+                  <Text style={styles.adminBadgeText}>Admin</Text>
+                </View>
+              )}
             </View>
           </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.groupName}>{g.name}</Text>
-            <Text style={styles.groupMeta}>
-              {g.memberCount} members
-              {evCount > 0 ? ` · ${evCount} upcoming events` : ''}
-            </Text>
-            {announcementTrim ? (
-              <View style={styles.groupAnnouncementRow}>
-                <Ionicons name="megaphone-outline" size={14} color={Colors.maybe} style={{ flexShrink: 0 }} />
-                <Text style={styles.groupAnnouncementText} numberOfLines={1} ellipsizeMode="tail">
-                  {announcementTrim}
-                </Text>
-              </View>
-            ) : null}
-            {warningNote ? <Text style={styles.warningNote}>{warningNote}</Text> : null}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {g.membershipStatus === 'pending' && (
-              <View style={[styles.adminBadge, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
-                <Text style={[styles.adminBadgeText, { color: '#B45309' }]}>Pending</Text>
-              </View>
-            )}
-            {g.ownerId === currentUserId && (
-              <View style={[styles.adminBadge, { backgroundColor: '#FEF9C3', borderColor: '#EAB308' }]}>
-                <Text style={[styles.adminBadgeText, { color: '#854D0E' }]}>Owner</Text>
-              </View>
-            )}
-            {g.membershipStatus === 'admin' && g.ownerId !== currentUserId && (
-              <View style={styles.adminBadge}>
-                <Text style={styles.adminBadgeText}>Admin</Text>
-              </View>
-            )}
-            <Text style={{ color: Colors.textMuted, fontSize: 18 }}>›</Text>
-          </View>
-        </View>
+        </Pressable>
+        <Pressable
+          onPress={isActive ? undefined : () => onToggleFavorite(g.id)}
+          hitSlop={6}
+          style={styles.favoriteButton}
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? `Remove ${g.name} from favorites` : `Add ${g.name} to favorites`}
+          accessibilityState={{ selected: isFavorite }}
+        >
+          <Ionicons
+            name={isFavorite ? 'star' : 'star-outline'}
+            size={20}
+            color={isFavorite ? '#EAB308' : Colors.textMuted}
+          />
+        </Pressable>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -333,6 +352,11 @@ export default function GroupsScreen() {
   const updateGroupOrder = useUpdateGroupOrder(currentUserId ?? '');
   const myPanGesture = useMemo(() => Gesture.Pan().activateAfterLongPress(520), []);
   const otherPanGesture = useMemo(() => Gesture.Pan().activateAfterLongPress(520), []);
+  const favoritePanGesture = useMemo(() => Gesture.Pan().activateAfterLongPress(520), []);
+  const { favoriteGroupIds, toggleFavorite, refetch: refetchFavorites } = useFavoriteGroups(
+    currentUserId ?? ''
+  );
+  const favoriteIds = useMemo(() => new Set(favoriteGroupIds), [favoriteGroupIds]);
   const { data: events = [], refetch: refetchEvents } = useEvents({
     userId: currentUserId ?? '',
     groupId: undefined,
@@ -341,7 +365,7 @@ export default function GroupsScreen() {
     currentUserId || ''
   );
   const { refreshControl } = usePullToRefresh(
-    [refetchGroups, refetchEvents, refetchGroupColors, refetchQuota],
+    [refetchGroups, refetchEvents, refetchGroupColors, refetchQuota, refetchFavorites],
     { enabled: !isDragging }
   );
 
@@ -363,66 +387,41 @@ export default function GroupsScreen() {
     runOnJS(setIsDragging)(false);
   }, []);
 
-  const myGroups = useMemo(
-    () => orderedActiveGroups.filter((g) => g.ownerId === currentUserId),
-    [orderedActiveGroups, currentUserId]
-  );
-  const otherGroups = useMemo(
-    () => orderedActiveGroups.filter((g) => g.ownerId !== currentUserId),
-    [orderedActiveGroups, currentUserId]
-  );
+  const downgradePending = quota?.downgradePending === true;
+  const keepCount = quota?.ownershipKeepCount ?? null;
+  const choosingKeepers = quota?.choosingKeepers === true && keepCount != null;
+  const downgradeWhen = quota?.plannedDowngradeAt ?? null;
 
-  const commitOrder = useCallback(
-    (prev: GroupScoped[], nextMine: GroupScoped[], nextOthers: GroupScoped[]) => {
-      const isOwned = (g: GroupScoped) => g.ownerId === currentUserId;
-      let mineIndex = 0;
-      let otherIndex = 0;
-      const data = prev.map((g) => (isOwned(g) ? nextMine[mineIndex++] : nextOthers[otherIndex++]));
+  // While choosing which owned groups to keep, they all stay in the Kept / Will be deleted split.
+  const { myGroups, favoriteGroups, otherGroups } = useMemo(() => {
+    const mine: GroupScoped[] = [];
+    const favorites: GroupScoped[] = [];
+    const rest: GroupScoped[] = [];
+    for (const g of orderedActiveGroups) {
+      if (choosingKeepers && g.ownerId === currentUserId) mine.push(g);
+      else if (favoriteIds.has(g.id)) favorites.push(g);
+      else rest.push(g);
+    }
+    return { myGroups: mine, favoriteGroups: favorites, otherGroups: rest };
+  }, [orderedActiveGroups, choosingKeepers, currentUserId, favoriteIds]);
+  const keptGroups = choosingKeepers ? myGroups.slice(0, keepCount) : [];
+  const removedGroups = choosingKeepers ? myGroups.slice(keepCount) : [];
+
+  /** Reorders one section within the slots it already holds in the overall order. */
+  const handleReorder = useCallback(
+    (section: GroupScoped[], { from, to }: ReorderableListReorderEvent) => {
+      if (from === to || section.length < 2) return;
+      const reordered = reorderItems(section, from, to);
+      const sectionIds = new Set(section.map((g) => g.id));
+      let index = 0;
+      const data = orderedActiveGroups.map((g) => (sectionIds.has(g.id) ? reordered[index++] : g));
+      setOrderedActiveGroups(data);
       if (currentUserId && data.length >= 2) {
         updateGroupOrder.mutate(data.map((g) => g.id));
       }
-      return data;
     },
-    [currentUserId, updateGroupOrder]
+    [currentUserId, orderedActiveGroups, updateGroupOrder]
   );
-
-  const handleReorder = useCallback(
-    (section: 'mine' | 'other', from: number, to: number) => {
-      if (from === to) return;
-      setOrderedActiveGroups((prev) => {
-        const isOwned = (g: GroupScoped) => g.ownerId === currentUserId;
-        const mine = prev.filter(isOwned);
-        const others = prev.filter((g) => !isOwned(g));
-        let nextMine = mine;
-        let nextOthers = others;
-        if (section === 'other') {
-          if (others.length < 2) return prev;
-          nextOthers = reorderItems(others, from, to);
-        } else {
-          if (mine.length < 2) return prev;
-          nextMine = reorderItems(mine, from, to);
-        }
-        return commitOrder(prev, nextMine, nextOthers);
-      });
-    },
-    [commitOrder, currentUserId]
-  );
-
-  const handleReorderMine = useCallback(
-    ({ from, to }: ReorderableListReorderEvent) => handleReorder('mine', from, to),
-    [handleReorder]
-  );
-  const handleReorderOther = useCallback(
-    ({ from, to }: ReorderableListReorderEvent) => handleReorder('other', from, to),
-    [handleReorder]
-  );
-
-  const ownedCountLabel =
-    quota == null
-      ? String(myGroups.length)
-      : quota.groupCapacity == null
-        ? `${myGroups.length}/∞`
-        : `${myGroups.length}/${quota.groupCapacity}`;
 
   const now = new Date();
   const upcomingWeekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -443,20 +442,17 @@ export default function GroupsScreen() {
     onOpenGroup: openGroup,
   };
 
-  const downgradePending = quota?.downgradePending === true;
-  const keepCount = quota?.ownershipKeepCount ?? null;
-  const choosingKeepers = quota?.choosingKeepers === true && keepCount != null;
-  const keptGroups = choosingKeepers ? myGroups.slice(0, keepCount) : [];
-  const removedGroups = choosingKeepers ? myGroups.slice(keepCount) : [];
-  const downgradeWhen = quota?.plannedDowngradeAt ?? null;
-
   const renderActiveGroupRow = useCallback<ReorderableListRenderItem<GroupScoped>>(
-    ({ item: g }) => <ActiveGroupRow group={g} {...rowProps} />,
-    [rowProps]
-  );
-  const renderOtherGroupRow = useCallback<ReorderableListRenderItem<GroupScoped>>(
-    ({ item: g }) => <ActiveGroupRow group={g} {...rowProps} warningNote={deletionWarning(g)} />,
-    [rowProps]
+    ({ item: g }) => (
+      <ActiveGroupRow
+        group={g}
+        {...rowProps}
+        isFavorite={favoriteIds.has(g.id)}
+        onToggleFavorite={toggleFavorite}
+        warningNote={g.ownerId === currentUserId ? undefined : deletionWarning(g)}
+      />
+    ),
+    [rowProps, favoriteIds, toggleFavorite, currentUserId]
   );
 
   return (
@@ -482,7 +478,6 @@ export default function GroupsScreen() {
               <ListAdCard />
             </View>
           ) : null}
-          {downgradePending ? <SectionHeader title="My Groups" count={ownedCountLabel} /> : null}
           {downgradePending ? (
             <DowngradeNotice
               choosing={choosingKeepers}
@@ -505,39 +500,42 @@ export default function GroupsScreen() {
               data={myGroups}
               panGesture={myPanGesture}
               renderItem={renderActiveGroupRow}
-              onReorder={handleReorderMine}
+              onReorder={(event) => handleReorder(myGroups, event)}
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
               dragLocked={isDragging}
             />
-          ) : (
+          ) : null}
+          {favoriteGroups.length > 0 ? (
             <GroupSectionList
-              title="My Groups"
-              count={ownedCountLabel}
-              hideHeader={downgradePending}
-              empty="Groups you create show up here."
-              data={myGroups}
-              panGesture={myPanGesture}
+              title="Favorite Groups"
+              count={String(favoriteGroups.length)}
+              empty=""
+              spaced={choosingKeepers}
+              data={favoriteGroups}
+              panGesture={favoritePanGesture}
               renderItem={renderActiveGroupRow}
-              onReorder={handleReorderMine}
+              onReorder={(event) => handleReorder(favoriteGroups, event)}
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
               dragLocked={isDragging}
             />
-          )}
-          <GroupSectionList
-            title="Other groups"
-            count={String(otherGroups.length)}
-            empty="You are not in any other groups."
-            spaced
-            data={otherGroups}
-            panGesture={otherPanGesture}
-            renderItem={renderOtherGroupRow}
-            onReorder={handleReorderOther}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-            dragLocked={isDragging}
-          />
+          ) : null}
+          {otherGroups.length > 0 ? (
+            <GroupSectionList
+              title="All Groups"
+              count={String(otherGroups.length)}
+              empty=""
+              spaced={choosingKeepers || favoriteGroups.length > 0}
+              data={otherGroups}
+              panGesture={otherPanGesture}
+              renderItem={renderActiveGroupRow}
+              onReorder={(event) => handleReorder(otherGroups, event)}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+              dragLocked={isDragging}
+            />
+          ) : null}
           <View style={styles.listBottomPad} />
         </ScrollViewContainer>
       )}
@@ -562,7 +560,17 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.textMuted,
   },
   groupItemGap: { height: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, paddingRight: 14, paddingLeft: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 },
+  rowPress: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 14,
+    paddingLeft: 8,
+  },
+  favoriteButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   dragHandle: { paddingHorizontal: 6, justifyContent: 'center', alignItems: 'center' },
   dragHandleSpacer: { width: 34 },

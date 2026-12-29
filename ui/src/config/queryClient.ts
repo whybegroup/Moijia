@@ -23,6 +23,7 @@ export const queryKeys = {
     all: ['users'] as const,
     detail: (id: string) => ['users', id] as const,
     quota: (id: string) => ['users', id, 'owned-group-quota'] as const,
+    favoriteGroups: (id: string) => ['users', id, 'favorite-groups'] as const,
     purchases: (id: string) => ['users', id, 'purchase-history'] as const,
   },
   groups: {

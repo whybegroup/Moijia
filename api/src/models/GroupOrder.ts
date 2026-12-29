@@ -2,3 +2,8 @@
 export interface GroupOrderInput {
   groupIds: string[];
 }
+
+/** Add or remove one group from the user's favorites. */
+export interface FavoriteGroupInput {
+  favorite: boolean;
+}

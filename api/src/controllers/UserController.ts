@@ -12,7 +12,7 @@ import {
   SuccessResponse,
   Response,
 } from 'tsoa';
-import { User, UserInput, UserUpdate, GroupOrderInput, OwnedGroupQuota, PurchaseHistoryEntry, SubscriptionCancelCheck } from '../models';
+import { User, UserInput, UserUpdate, GroupOrderInput, FavoriteGroupInput, OwnedGroupQuota, PurchaseHistoryEntry, SubscriptionCancelCheck } from '../models';
 import type { PushTokenInput } from '../models/PushToken';
 import { UserService } from '../services/UserService';
 import { PushTokenService } from '../services/PushTokenService';
@@ -120,6 +120,27 @@ export class UserController extends Controller {
       this.setStatus(400);
       throw new Error(e?.message ?? 'Invalid group order');
     }
+  }
+
+  /**
+   * List the groups this user has favorited
+   */
+  @Get('{id}/favorite-groups')
+  @Response(404, 'User not found')
+  public async getFavoriteGroups(@Path() id: string): Promise<string[]> {
+    return this.userService.getFavoriteGroups(id);
+  }
+
+  /**
+   * Add or remove one group from this user's favorites
+   */
+  @Put('{id}/favorite-groups/{groupId}')
+  public async setFavoriteGroup(
+    @Path() id: string,
+    @Path() groupId: string,
+    @Body() body: FavoriteGroupInput
+  ): Promise<string[]> {
+    return this.userService.setFavoriteGroup(id, groupId, body);
   }
 
   /**

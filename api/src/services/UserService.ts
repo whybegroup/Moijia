@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { User, UserInput, UserUpdate } from '../models';
 import { mergeNotifPrefs, parseNotifPrefsJson } from '../utils/notifPrefsCore';
 import { parseGroupOrderJson, serializeGroupOrderJson } from '../utils/groupOrder';
-import type { GroupOrderInput } from '../models/GroupOrder';
+import type { FavoriteGroupInput, GroupOrderInput } from '../models/GroupOrder';
 import { S3UploadService } from './S3UploadService';
 import { deleteRevenueCatSubscriber, setRevenueCatEmail } from './RevenueCatService';
 import { groupBilling } from './GroupBillingService';
@@ -18,6 +18,7 @@ export class UserService {
   private mapUser(row: any): User {
     const { notifPrefsJson, ...rest } = row;
     const {
+      favoriteGroupsJson: _favorites,
       extraGroupSlots: _slots,
       ownedGroupLimit: _limit,
       email: _email,
@@ -174,6 +175,56 @@ export class UserService {
       select: { groupOrderJson: true },
     });
     return parseGroupOrderJson(row?.groupOrderJson);
+  }
+
+  /** Favorite group ids, limited to groups the user still belongs to. */
+  public async getFavoriteGroups(userId: string): Promise<string[]> {
+    const row = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { favoriteGroupsJson: true },
+    });
+    if (!row) throw httpError(404, 'User not found');
+    const ids = parseGroupOrderJson(row.favoriteGroupsJson);
+    if (ids.length === 0) return [];
+    const memberships = await prisma.groupMember.findMany({
+      where: { userId, status: { in: ['active', 'pending'] }, groupId: { in: ids } },
+      select: { groupId: true },
+    });
+    const allowed = new Set(memberships.map((m) => m.groupId));
+    return ids.filter((id) => allowed.has(id));
+  }
+
+  public async setFavoriteGroup(
+    userId: string,
+    groupId: string,
+    input: FavoriteGroupInput
+  ): Promise<string[]> {
+    return prisma.$transaction(async (tx) => {
+      const row = await tx.user.findUnique({
+        where: { id: userId },
+        select: {
+          favoriteGroupsJson: true,
+          groupMemberships: {
+            where: { status: { in: ['active', 'pending'] } },
+            select: { groupId: true },
+          },
+        },
+      });
+      if (!row) throw httpError(404, 'User not found');
+      const allowed = new Set(row.groupMemberships.map((m) => m.groupId));
+      if (input.favorite && !allowed.has(groupId)) {
+        throw httpError(400, 'You can only favorite groups you belong to');
+      }
+      const next = parseGroupOrderJson(row.favoriteGroupsJson).filter(
+        (id) => allowed.has(id) && (input.favorite || id !== groupId)
+      );
+      if (input.favorite && !next.includes(groupId)) next.push(groupId);
+      await tx.user.update({
+        where: { id: userId },
+        data: { favoriteGroupsJson: serializeGroupOrderJson(next) },
+      });
+      return next;
+    });
   }
 
   /**

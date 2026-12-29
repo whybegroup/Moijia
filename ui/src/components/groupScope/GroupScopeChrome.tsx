@@ -39,7 +39,10 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
     : ({ kind: 'overview' as const });
   const onSwitchGroup = useCallback(
     (nextId: string) => {
-      if (nextId === groupId && subpage.kind === 'overview') return;
+      if (nextId === groupId) {
+        if (subpage.kind !== 'overview') router.dismissTo(`/(tabs)/groups/${nextId}` as never);
+        return;
+      }
       router.replace(`/(tabs)/groups/${nextId}` as never);
     },
     [groupId, router, subpage.kind]
@@ -47,7 +50,7 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
 
   const groupBreadcrumbs = useGroupScopeBreadcrumbs(groupId ?? '', onSwitchGroup, {
     enabled: !!groupId,
-    pressCurrentGroup: subpage.kind === 'event' || subpage.kind === 'poll',
+    pressCurrentGroup: ['event', 'poll', 'events', 'polls', 'posts'].includes(subpage.kind),
   });
 
   const segments = groupId ? groupBreadcrumbs.segments : [];

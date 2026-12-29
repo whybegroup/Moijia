@@ -88,7 +88,7 @@ function downgradeNotice(
   const kept = keep.map((group) => group.name).join(', ') || 'none';
   const removed = deleting.map((group) => group.name).join(', ');
   const lines = [
-    `${ended} On ${when}, only the top two groups in My Groups are kept (${kept}).`,
+    `${ended} On ${when}, only the top two groups you own in your group list are kept (${kept}).`,
   ];
   if (removed) {
     lines.push(`These groups will be permanently deleted: ${removed}.`);
@@ -331,7 +331,7 @@ export class GroupBillingService {
   /**
    * Store Pro onto the user. Enterprise is assigned outside the app and is left alone.
    * Dates come from the provider. After that period ends, groups stay for half of it.
-   * Then the top two in My Groups are kept and become Small, and the rest are permanently deleted.
+   * Then the top two owned groups are kept and become Small, and the rest are permanently deleted.
    */
   public async syncSubscription(userId: string, input: ProSubscriptionSnapshot): Promise<OwnedGroupQuota> {
     const user = await prisma.user.findUnique({
@@ -877,7 +877,7 @@ export class GroupBillingService {
     return { kind: 'default' };
   }
 
-  /** Groups past the top two in My Groups, plus already-deleted owned groups, are removed on this date. */
+  /** Groups past the top two owned groups, plus already-deleted owned groups, are removed on this date. */
   public async scheduledDeletionByGroup(groupIds: string[]): Promise<Map<string, Date>> {
     const result = new Map<string, Date>();
     const unique = [...new Set(groupIds.filter(Boolean))];

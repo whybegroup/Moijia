@@ -35,6 +35,7 @@ import {
   useGroupStorageBreakdown,
   useGroupHierarchy,
   useOwnedGroupQuota,
+  useFavoriteGroups,
 } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
@@ -216,6 +217,8 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const { data: group, isError, error: groupError, refetch: refetchGroup } = useGroup(groupId, currentUserId ?? '');
   const deletionScheduledAt = group?.deletionScheduledAt;
   const { data: quota } = useOwnedGroupQuota(currentUserId ?? '');
+  const { favoriteGroupIds, toggleFavorite } = useFavoriteGroups(currentUserId ?? '');
+  const isFavorite = favoriteGroupIds.includes(groupId);
   const { data: memberColorData, refetch: refetchMemberColor } = useGroupMemberColor(
     groupId,
     currentUserId ?? ''
@@ -510,6 +513,19 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const palette = getGroupColor(memberColorData?.colorHex || getDefaultGroupThemeFromName(group.name));
   const groupToolbar = (
     <>
+      {(canSeeInviteCode || isPending) && !group.deletedAt ? (
+        <DetailActionIcon
+          placement="chrome"
+          onPress={() => toggleFavorite(groupId)}
+          accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+        >
+          <Ionicons
+            name={isFavorite ? 'star' : 'star-outline'}
+            size={18}
+            color={isFavorite ? '#EAB308' : Colors.text}
+          />
+        </DetailActionIcon>
+      ) : null}
       {!isPending && inviteCode ? (
         <DetailActionIcon
           placement="chrome"

@@ -42,8 +42,14 @@ export function useEventScopeBreadcrumbs(
   const { data: event } = useEvent(eventId ?? '', currentUserId ?? '');
   const groupId = groupIdFromEventSubpage(subpage) ?? event?.groupId ?? null;
   const showHierarchy = enabled && subpage.kind !== 'all-events' && !!groupId;
-  const pressCurrentGroup =
-    subpage.kind === 'event-detail' || subpage.kind === 'group-event-detail';
+  const pressCurrentGroup = [
+    'event-detail',
+    'group-event-detail',
+    'group-poll-detail',
+    'group-events',
+    'group-polls',
+    'group-forum',
+  ].includes(subpage.kind);
   const hierarchy = useGroupHierarchyBreadcrumbs(
     showHierarchy ? groupId : null,
     onSelectGroup ?? (() => undefined),

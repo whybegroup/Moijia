@@ -8,3 +8,4 @@ export * from './useNotifications';
 export * from './usePolls';
 export * from './useGroupPosts';
 export { useCreateUser } from './useUsers';
+export * from './useFavoriteGroups';

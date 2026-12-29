@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { FavoriteGroupInput } from '../models/FavoriteGroupInput';
 import type { GroupOrderInput } from '../models/GroupOrderInput';
 import type { OwnedGroupQuota } from '../models/OwnedGroupQuota';
 import type { PurchaseHistoryEntry } from '../models/PurchaseHistoryEntry';
@@ -208,6 +209,50 @@ export class UsersService {
             url: '/users/{id}/group-order',
             path: {
                 'id': id,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+    /**
+     * List the groups this user has favorited
+     * @param id
+     * @returns string Ok
+     * @throws ApiError
+     */
+    public static getFavoriteGroups(
+        id: string,
+    ): CancelablePromise<Array<string>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/users/{id}/favorite-groups',
+            path: {
+                'id': id,
+            },
+            errors: {
+                404: `User not found`,
+            },
+        });
+    }
+    /**
+     * Add or remove one group from this user's favorites
+     * @param id
+     * @param groupId
+     * @param requestBody
+     * @returns string Ok
+     * @throws ApiError
+     */
+    public static setFavoriteGroup(
+        id: string,
+        groupId: string,
+        requestBody: FavoriteGroupInput,
+    ): CancelablePromise<Array<string>> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/users/{id}/favorite-groups/{groupId}',
+            path: {
+                'id': id,
+                'groupId': groupId,
             },
             body: requestBody,
             mediaType: 'application/json',

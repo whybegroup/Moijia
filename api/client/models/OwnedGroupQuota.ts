@@ -60,7 +60,7 @@ export type OwnedGroupQuota = {
      */
     plannedDowngradeAt: string | null;
     /**
-     * Split My Groups at this index while the owner is choosing which groups stay.
+     * Split owned groups at this index while the owner is choosing which groups stay.
      */
     ownershipKeepCount: number | null;
     /**

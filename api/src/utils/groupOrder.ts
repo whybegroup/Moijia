@@ -14,7 +14,7 @@ export function serializeGroupOrderJson(groupIds: string[]): string {
   return JSON.stringify(groupIds);
 }
 
-/** First `keepCount` groups in My Groups order are kept. The rest are removed. */
+/** First `keepCount` groups in group list order are kept. The rest are removed. */
 export function partitionByOrder<T extends { id: string; name: string }>(
   groups: T[],
   orderIds: string[],
