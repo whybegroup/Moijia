@@ -39,6 +39,7 @@ import {
   timeSuggestionNotificationBody,
 } from '../utils/formatNotificationEventWhen';
 import { defaultEventWatch } from '../utils/eventWatch';
+import { keywordsJsonFromInput, parseKeywords } from '../utils/keywords';
 
 const prisma = new PrismaClient();
 
@@ -640,6 +641,7 @@ export class EventService {
       enableWaitlist: eventData.enableWaitlist ?? false,
       allowMaybe: eventData.allowMaybe ?? true,
       isPublic,
+      keywordsJson: keywordsJsonFromInput(eventData.keywords, 'event'),
       isAllDay: eventData.isAllDay ?? false,
     };
 
@@ -798,6 +800,11 @@ export class EventService {
       eventData.isPublic = false;
     } else if (eventData.isPublic !== undefined) {
       eventData.isPublic = !!eventData.isPublic;
+    }
+
+    let keywordsJson: string | null | undefined;
+    if (eventData.keywords !== undefined) {
+      keywordsJson = keywordsJsonFromInput(eventData.keywords, 'event');
     }
 
     const seriesId = existing.recurrenceSeriesId;
@@ -968,6 +975,10 @@ export class EventService {
           ? null
           : String(s).trim();
     }
+    if (keywordsJson !== undefined) {
+      updateData.keywordsJson = keywordsJson;
+      delete updateData.keywords;
+    }
 
     if (rsvpDeadline !== undefined) {
       if (appliesSeriesBulk && seriesId) {
@@ -1033,6 +1044,7 @@ export class EventService {
       if (eventData.enableWaitlist !== undefined) seriesPatch.enableWaitlist = eventData.enableWaitlist;
       if (eventData.allowMaybe !== undefined) seriesPatch.allowMaybe = eventData.allowMaybe;
       if (eventData.isPublic !== undefined) seriesPatch.isPublic = eventData.isPublic;
+      if (keywordsJson !== undefined) seriesPatch.keywordsJson = keywordsJson;
       if (eventData.isAllDay !== undefined) seriesPatch.isAllDay = eventData.isAllDay;
       if (Object.keys(seriesPatch).length > 1) {
         const canPatchThisAndFollowing = scope !== 'this_and_following' || !!subsetIdsThisAndFollowing?.length;
@@ -1059,6 +1071,8 @@ export class EventService {
         'enableWaitlist',
         'allowMaybe',
         'isPublic',
+        'keywords',
+        'keywordsJson',
         'isAllDay',
         'rsvpDeadline',
       ] as const) {
@@ -2349,6 +2363,7 @@ export class EventService {
       enableWaitlist: event.enableWaitlist,
       allowMaybe: event.allowMaybe,
       isPublic: !!event.isPublic,
+      keywords: parseKeywords(event.keywordsJson),
       rsvpDeadline: event.rsvpDeadline ?? null,
       recurrenceRule: event.recurrenceRule ?? null,
       recurrenceSeriesId: event.recurrenceSeriesId ?? null,

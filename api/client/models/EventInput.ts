@@ -37,6 +37,10 @@ export type EventInput = {
      */
     isPublic?: boolean;
     /**
+     * Up to 10 keywords associated with the event for search.
+     */
+    keywords?: Array<string> | null;
+    /**
      * ISO instant; omit for no deadline on create.
      */
     rsvpDeadline?: string | null;

@@ -48,6 +48,8 @@ export interface Event {
    * Private groups may only have private events.
    */
   isPublic: boolean;
+  /** Up to 10 keywords associated with the event for search. */
+  keywords?: string[];
   /**
    * When set, RSVPs cannot be created or updated after this instant (server time).
    * Null means no RSVP deadline.
@@ -200,6 +202,8 @@ export interface EventInput {
    * private groups create private events. Private groups reject `true`.
    */
   isPublic?: boolean;
+  /** Up to 10 keywords associated with the event for search. */
+  keywords?: string[] | null;
   /** ISO instant; omit for no deadline on create. */
   rsvpDeadline?: string | null;
   recurrenceRule?: string | null;
@@ -236,6 +240,8 @@ export interface EventUpdate {
    * Omit to leave unchanged. Private groups reject `true` and keep events private.
    */
   isPublic?: boolean;
+  /** Up to 10 keywords. Omit to leave unchanged; `null` or `[]` clears them. */
+  keywords?: string[] | null;
   /** ISO instant, or null to clear the deadline. Omit to leave unchanged. */
   rsvpDeadline?: string | null;
   updatedBy: string;

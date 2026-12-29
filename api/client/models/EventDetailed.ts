@@ -94,6 +94,10 @@ export type EventDetailed = {
      */
     isPublic: boolean;
     /**
+     * Up to 10 keywords associated with the event for search.
+     */
+    keywords?: Array<string>;
+    /**
      * When set, RSVPs cannot be created or updated after this instant (server time).
      * Null means no RSVP deadline.
      */

@@ -73,6 +73,7 @@ import { buildGroupEventDetailUrl } from '../utils/breadcrumbUrl';
 import { EventUpdate } from '@moijia/client';
 import Toast from 'react-native-toast-message';
 import { SERIES_SCOPE_OPTIONS, type SeriesUpdateScope } from '../utils/seriesUpdateScopeOptions';
+import { KEYWORD_LEN, KEYWORD_MAX, addKeywords } from '../utils/keywords';
 import { useLocationSuggestions } from '../hooks/useLocationSuggestions';
 import { LocationSuggestionCard } from '../components/LocationSuggestionCard';
 import { resolvePlaceSuggestionDetails } from '../utils/locationSuggestions';
@@ -105,6 +106,8 @@ function serializeCreateFormBaseline(
     allowMaybe: boolean;
     enableWaitlist: boolean;
     isPublic: boolean;
+    keywords: string[];
+    keywordInput: string;
     coverPhotoDrafts: CoverPhotoDraft[];
     recurrence: RecurrenceFormState;
   }
@@ -130,6 +133,8 @@ function serializeCreateFormBaseline(
     allowMaybe: f.allowMaybe,
     enableWaitlist: f.enableWaitlist,
     isPublic: f.isPublic,
+    keywords: f.keywords,
+    keywordInput: f.keywordInput,
     coverKey,
     recurrence: f.recurrence,
   });
@@ -264,6 +269,8 @@ export default function CreateEventScreen() {
       allowMaybe: false,
       enableWaitlist: false,
       isPublic: false,
+      keywords: [] as string[],
+      keywordInput: '',
       coverPhotoDrafts: [] as CoverPhotoDraft[],
       pendingFiles: [] as PendingEventFile[],
       recurrence: defaultRecurrenceFormState() as RecurrenceFormState,
@@ -363,6 +370,8 @@ export default function CreateEventScreen() {
       allowMaybe: !!editingEvent.allowMaybe,
       enableWaitlist: !!editingEvent.enableWaitlist,
       isPublic: !!editingEvent.isPublic,
+      keywords: editingEvent.keywords ?? [],
+      keywordInput: '',
       coverPhotoDrafts: (editingEvent.coverPhotos ?? []).map((url) => ({
         kind: 'remote' as const,
         url,
@@ -660,6 +669,8 @@ export default function CreateEventScreen() {
         }
       }
 
+      const keywords = addKeywords(form.keywords, form.keywordInput);
+
       if (isEditing && editId) {
         const inSeries = !!(editingEvent as { recurrenceSeriesId?: string } | undefined)
           ?.recurrenceSeriesId?.trim();
@@ -721,6 +732,7 @@ export default function CreateEventScreen() {
           enableWaitlist: hasMaxCap ? form.enableWaitlist : false,
           allowMaybe: form.allowMaybe,
           isPublic: groupAllowsPublicEvents ? form.isPublic : false,
+          keywords,
           updatedBy: currentUserId,
           viewerTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           ...(inSeries && seriesScope ? { seriesUpdateScope: seriesScope } : {}),
@@ -763,6 +775,7 @@ export default function CreateEventScreen() {
         enableWaitlist: form.maxAttendees.trim() ? form.enableWaitlist : undefined,
         allowMaybe: form.allowMaybe,
         isPublic: groupAllowsPublicEvents ? form.isPublic : false,
+        keywords,
         ...(recurrenceRule
           ? { recurrenceRule, viewerTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }
           : {}),
@@ -1388,6 +1401,65 @@ export default function CreateEventScreen() {
               <Text style={{ fontSize: 11, color: Colors.textMuted }}>{form.description.length}/500</Text>
             </View>
           </View>
+        </Field>
+
+        <Field label="Keywords">
+          {form.keywords.length > 0 ? (
+            <View style={styles.keywordChips}>
+              {form.keywords.map((keyword) => (
+                <View key={keyword.toLowerCase()} style={styles.keywordChip}>
+                  <Text style={styles.keywordChipText}>{keyword}</Text>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setForm((p) => ({
+                        ...p,
+                        keywords: p.keywords.filter((item) => item.toLowerCase() !== keyword.toLowerCase()),
+                      }))
+                    }
+                    hitSlop={{ top: 8, bottom: 8, left: 6, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove keyword ${keyword}`}
+                  >
+                    <Ionicons name="close" size={14} color={Colors.textSub} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {form.keywords.length < KEYWORD_MAX ? (
+            <TextInput
+              value={form.keywordInput}
+              onChangeText={(text) => {
+                if (text.includes(',')) {
+                  setForm((p) => ({
+                    ...p,
+                    keywords: addKeywords(p.keywords, text),
+                    keywordInput: '',
+                  }));
+                  return;
+                }
+                set('keywordInput', text.slice(0, KEYWORD_LEN));
+              }}
+              onSubmitEditing={() => {
+                setForm((p) => ({
+                  ...p,
+                  keywords: addKeywords(p.keywords, p.keywordInput),
+                  keywordInput: '',
+                }));
+              }}
+              placeholder="Add a keyword"
+              placeholderTextColor={Colors.textMuted}
+              style={styles.input}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              blurOnSubmit={false}
+            />
+          ) : null}
+          <Text style={styles.visibilityHint}>
+            Up to {KEYWORD_MAX} keywords to help people find this event. {form.keywords.length}/
+            {KEYWORD_MAX}
+          </Text>
         </Field>
 
         <View
@@ -2164,6 +2236,19 @@ const styles = createThemedStyles(() => ({
   },
   settingsCard:  { backgroundColor: Colors.surface, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 16 },
   visibilityHint: { marginTop: 6, fontSize: 12, fontFamily: Fonts.regular, color: Colors.textMuted },
+  keywordChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  keywordChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  keywordChipText: { fontSize: 13, fontFamily: Fonts.medium, color: Colors.text },
   descBox:       { backgroundColor: Colors.surface, borderRadius: Radius.xl, borderWidth: 1.5, borderColor: Colors.border, overflow: 'hidden' },
   descInput:     {
     padding: 12,

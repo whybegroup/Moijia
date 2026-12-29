@@ -31,6 +31,7 @@ import {
   GROUP_KEYWORD_MAX,
   GROUP_LOCATION_MAX,
 } from '../constants/groupCategories';
+import { addKeywords } from '../utils/keywords';
 import { useLocationSuggestions } from '../hooks/useLocationSuggestions';
 import { LocationSuggestionCard } from '../components/LocationSuggestionCard';
 import { resolvePlaceSuggestionDetails } from '../utils/locationSuggestions';
@@ -98,23 +99,6 @@ function serializeGroupForm(args: {
   });
 }
 
-function normalizeKeyword(value: string): string {
-  return value.replace(/\s+/g, ' ').trim().slice(0, GROUP_KEYWORD_LEN);
-}
-
-function addKeywords(current: string[], raw: string): string[] {
-  const next = [...current];
-  const seen = new Set(current.map((keyword) => keyword.toLowerCase()));
-  for (const part of raw.split(',')) {
-    const value = normalizeKeyword(part);
-    if (!value) continue;
-    const key = value.toLowerCase();
-    if (seen.has(key) || next.length >= GROUP_KEYWORD_MAX) continue;
-    seen.add(key);
-    next.push(value);
-  }
-  return next;
-}
 
 export default function CreateGroupScreen() {
   const router = useRouter();

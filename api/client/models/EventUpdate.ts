@@ -39,6 +39,10 @@ export type EventUpdate = {
      */
     isPublic?: boolean;
     /**
+     * Up to 10 keywords. Omit to leave unchanged; `null` or `[]` clears them.
+     */
+    keywords?: Array<string> | null;
+    /**
      * ISO instant, or null to clear the deadline. Omit to leave unchanged.
      */
     rsvpDeadline?: string | null;

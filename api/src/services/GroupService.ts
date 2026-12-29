@@ -56,44 +56,9 @@ import {
 import { GROUP_TIERS } from '../utils/groupTiers';
 import { parseSubscriptionTier, subscriptionRank } from '../utils/subscriptionTiers';
 import { httpError } from '../utils/httpError';
+import { keywordsJsonFromInput, parseKeywords as parseGroupKeywords } from '../utils/keywords';
 
 /** Trims optional profile text (empty clears it) and enforces length limits. */
-const GROUP_KEYWORD_MAX = 10;
-const GROUP_KEYWORD_LEN = 40;
-
-function parseGroupKeywords(raw: string | null | undefined): string[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === 'string' && !!item.trim());
-  } catch {
-    return [];
-  }
-}
-
-function normalizeGroupKeywords(input: unknown): string[] {
-  if (input == null) return [];
-  if (!Array.isArray(input)) {
-    throw httpError(400, 'Keywords must be a list');
-  }
-  const keywords: string[] = [];
-  const seen = new Set<string>();
-  for (const item of input) {
-    if (typeof item !== 'string') throw httpError(400, 'Keywords must be text');
-    const value = item.replace(/\s+/g, ' ').trim();
-    if (!value) continue;
-    if (value.length > GROUP_KEYWORD_LEN) throw httpError(400, 'Keyword is too long');
-    const key = value.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    keywords.push(value);
-  }
-  if (keywords.length > GROUP_KEYWORD_MAX) {
-    throw httpError(400, 'A group can have at most 10 keywords');
-  }
-  return keywords;
-}
 
 function normalizeGroupProfileFields(data: {
   location?: string | null;
@@ -114,8 +79,7 @@ function normalizeGroupProfileFields(data: {
     data[key] = value || null;
   }
   if (data.keywords !== undefined) {
-    const keywords = normalizeGroupKeywords(data.keywords);
-    data.keywordsJson = keywords.length ? JSON.stringify(keywords) : null;
+    data.keywordsJson = keywordsJsonFromInput(data.keywords, 'group');
     delete data.keywords;
   }
   if (data.isPublic !== undefined) data.isPublic = !!data.isPublic;

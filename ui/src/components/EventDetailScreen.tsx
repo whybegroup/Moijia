@@ -2430,6 +2430,18 @@ export function EventDetailScreen({
                 </View>
               </View>
             ) : null}
+            {(displayEv.keywords ?? []).length > 0 ? (
+              <View style={styles.eventKeywordsField}>
+                <Text style={formSectionTitleStyle}>Keywords</Text>
+                <View style={styles.eventKeywordChips}>
+                  {(displayEv.keywords ?? []).map((keyword) => (
+                    <View key={keyword.toLowerCase()} style={styles.eventKeywordChip}>
+                      <Text style={styles.eventKeywordChipText}>{keyword}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </View>
 
           <View style={{ paddingHorizontal: 16 }}>
@@ -4643,6 +4655,17 @@ const styles = createThemedStyles(() => ({
     height: '80%',
   },
   eventTitleBlock: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10 },
+  eventKeywordsField: { marginTop: 10 },
+  eventKeywordChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  eventKeywordChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  eventKeywordChipText: { fontSize: 13, fontFamily: Fonts.medium, color: Colors.text },
   eventNameField: { marginBottom: 2 },
   requiredMark: { color: Colors.todayRed, fontFamily: Fonts.semiBold },
   eventName:       { fontSize: 21, fontFamily: Fonts.extraBold, color: Colors.text, lineHeight: 28, marginBottom: 4 },
