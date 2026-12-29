@@ -60,7 +60,7 @@ function forumSnippet(text: string, fallback: string): string {
 
 const GROUP_COVER_PHOTOS_INCLUDE = { orderBy: { id: 'asc' as const } };
 const GROUP_ANNOUNCEMENTS_INCLUDE = {
-  orderBy: { position: 'asc' as const },
+  orderBy: { position: 'desc' as const },
   select: {
     id: true,
     position: true,
@@ -318,7 +318,7 @@ export class GroupService {
       id: group.id,
       name: group.name,
       desc: group.desc,
-      announcement: group.announcement ?? null,
+      announcement: group.announcements?.[0]?.entries[0]?.body ?? null,
       announcements: group.announcements ?? [],
       thumbnail: group.thumbnail,
       coverPhotos: this.mapGroupCoverUrls(group),
@@ -907,6 +907,37 @@ export class GroupService {
     const announcements = await this.syncAnnouncements(groupId, userId);
     if (thread.entries[0].id === entryId) {
       void this.notifyGroupAnnouncementChanged({ groupId, groupName, actorId: userId, change: 'updated', body });
+    }
+    return announcements;
+  }
+
+  public async deleteAnnouncementEntry(
+    groupId: string,
+    id: string,
+    entryId: string,
+    userId: string
+  ): Promise<GroupAnnouncement[]> {
+    const groupName = await this.requireAnnouncementEditor(groupId, userId);
+    const { thread, remaining } = await prisma.$transaction(async (tx) => {
+      const thread = await tx.groupAnnouncement.findFirst({
+        where: { id, groupId },
+        select: GROUP_ANNOUNCEMENTS_INCLUDE.select,
+      });
+      if (!thread?.entries.some((e) => e.id === entryId)) throw httpError(404, 'Announcement not found');
+      const remaining = thread.entries.filter((e) => e.id !== entryId);
+      if (remaining.length === 0) await tx.groupAnnouncement.delete({ where: { id } });
+      else await tx.groupAnnouncementEntry.delete({ where: { id: entryId } });
+      return { thread, remaining };
+    });
+    const announcements = await this.syncAnnouncements(groupId, userId);
+    if (thread.entries[0].id === entryId) {
+      void this.notifyGroupAnnouncementChanged({
+        groupId,
+        groupName,
+        actorId: userId,
+        change: remaining.length ? 'updated' : 'removed',
+        body: (remaining[0] ?? thread.entries[0]).body,
+      });
     }
     return announcements;
   }
@@ -2053,7 +2084,7 @@ export class GroupService {
       id: group.id,
       name: group.name,
       desc: group.desc,
-      announcement: group.announcement ?? null,
+      announcement: group.announcements?.[0]?.entries[0]?.body ?? null,
       announcements: group.announcements ?? [],
       thumbnail: group.thumbnail,
       coverPhotos: this.mapGroupCoverUrls(group),

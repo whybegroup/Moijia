@@ -155,6 +155,7 @@ type GroupAnnouncementChange =
   | { kind: 'create'; body: string }
   | { kind: 'replace'; id: string; body: string }
   | { kind: 'update'; id: string; entryId: string; body: string }
+  | { kind: 'deleteEntry'; id: string; entryId: string }
   | { kind: 'delete'; id: string };
 
 export function useGroupAnnouncementMutation(groupId: string, userId: string) {
@@ -171,6 +172,9 @@ export function useGroupAnnouncementMutation(groupId: string, userId: string) {
         return GroupsService.updateGroupAnnouncementEntry(groupId, change.id, change.entryId, userId, {
           body: change.body,
         });
+      }
+      if (change.kind === 'deleteEntry') {
+        return GroupsService.deleteGroupAnnouncementEntry(groupId, change.id, change.entryId, userId);
       }
       return GroupsService.deleteGroupAnnouncement(groupId, change.id, userId);
     },

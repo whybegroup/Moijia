@@ -7,7 +7,7 @@ export function groupAnnouncements(
   if (group.announcements) {
     return group.announcements
       .filter((a) => a.entries?.length)
-      .sort((a, b) => a.position - b.position);
+      .sort((a, b) => b.position - a.position);
   }
   const body = (group.announcement ?? '').trim();
   if (!body) return [];

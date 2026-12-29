@@ -160,7 +160,7 @@ export interface GroupAnnouncementEntry {
 /** An announcement thread. */
 export interface GroupAnnouncement {
   id: string;
-  /** Fixed order assigned at creation. Lower values have higher priority. */
+  /** Fixed order assigned at creation. Higher values have higher priority. */
   position: number;
   createdAt: Date;
   /** Newest first. The first entry is the current text. */

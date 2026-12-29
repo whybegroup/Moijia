@@ -9,7 +9,7 @@ import type { GroupAnnouncementEntry } from './GroupAnnouncementEntry';
 export type GroupAnnouncement = {
     id: string;
     /**
-     * Fixed order assigned at creation. Lower values have higher priority.
+     * Fixed order assigned at creation. Higher values have higher priority.
      */
     position: number;
     createdAt: string;

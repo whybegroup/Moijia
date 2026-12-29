@@ -166,7 +166,7 @@ export class GroupsService {
         });
     }
     /**
-     * Add an announcement thread at the lowest priority. Requires admin. Returns all threads.
+     * Add an announcement thread at the highest priority. Requires admin. Returns all threads.
      * @param id
      * @param userId
      * @param requestBody
@@ -250,6 +250,34 @@ export class GroupsService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Delete a text in a thread. Deleting the current text restores the latest older one, or deletes the thread if none remain. Requires admin. Returns all threads.
+     * @param id
+     * @param announcementId
+     * @param entryId
+     * @param userId
+     * @returns GroupAnnouncement Ok
+     * @throws ApiError
+     */
+    public static deleteGroupAnnouncementEntry(
+        id: string,
+        announcementId: string,
+        entryId: string,
+        userId: string,
+    ): CancelablePromise<Array<GroupAnnouncement>> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/groups/{id}/announcements/{announcementId}/entries/{entryId}',
+            path: {
+                'id': id,
+                'announcementId': announcementId,
+                'entryId': entryId,
+            },
+            query: {
+                'userId': userId,
+            },
         });
     }
     /**

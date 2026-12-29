@@ -154,7 +154,7 @@ model Group {
 model GroupAnnouncement {
   id        String   @id @default(uuid())
   groupId   String
-  /// Fixed display order within the group. Lower comes first.
+  /// Fixed display order within the group. Higher comes first.
   position  Int
   createdBy String
   createdAt DateTime @default(now())

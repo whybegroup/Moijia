@@ -146,7 +146,7 @@ export class GroupController extends Controller {
     return updated!;
   }
 
-  /** Add an announcement thread at the lowest priority. Requires admin. Returns all threads. */
+  /** Add an announcement thread at the highest priority. Requires admin. Returns all threads. */
   @Post('{id}/announcements')
   @SuccessResponse('201', 'Created')
   public async createGroupAnnouncement(
@@ -183,6 +183,17 @@ export class GroupController extends Controller {
     @Body() body: GroupAnnouncementInput
   ): Promise<GroupAnnouncement[]> {
     return this.groupService.updateAnnouncementEntry(id, announcementId, entryId, userId, body.body);
+  }
+
+  /** Delete a text in a thread. Deleting the current text restores the latest older one, or deletes the thread if none remain. Requires admin. Returns all threads. */
+  @Delete('{id}/announcements/{announcementId}/entries/{entryId}')
+  public async deleteGroupAnnouncementEntry(
+    @Path() id: string,
+    @Path() announcementId: string,
+    @Path() entryId: string,
+    @QueryParam() userId: string
+  ): Promise<GroupAnnouncement[]> {
+    return this.groupService.deleteAnnouncementEntry(id, announcementId, entryId, userId);
   }
 
   /** Delete an announcement thread. Requires admin. Returns the remaining threads. */
