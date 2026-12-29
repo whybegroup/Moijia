@@ -344,6 +344,16 @@ export interface GroupHierarchy {
   pendingChildren: GroupRelationSummary[];
 }
 
+export interface GroupBreadcrumbNode {
+  groupId: string;
+  name: string;
+  siblings: GroupRelationSummary[];
+}
+
+export interface GroupBreadcrumbTrail {
+  path: GroupBreadcrumbNode[];
+}
+
 export interface ParentGroupInviteInput {
   inviteCode: string;
   userId: string;

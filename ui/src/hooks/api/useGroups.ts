@@ -315,6 +315,15 @@ export function useGroupHierarchy(groupId: string, userId: string, opts?: { enab
   });
 }
 
+export function useGroupBreadcrumb(groupId: string, userId: string, opts?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.groups.breadcrumb(groupId, userId),
+    queryFn: () => GroupsService.getGroupBreadcrumb(groupId, userId),
+    enabled: (opts?.enabled ?? true) && !!groupId && !!userId,
+    retry: retryUnlessNotFound,
+  });
+}
+
 export function useRequestParentGroup(groupId: string, userId: string) {
   const queryClient = useQueryClient();
   return useMutation({

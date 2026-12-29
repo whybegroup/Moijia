@@ -12,7 +12,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
-import { clampToWebAppColumn, toWebAppColumnX, webAppColumnWidth } from '../utils/webAppColumnCoords';
+import {
+  clampToWebAppColumn,
+  toWebAppColumnX,
+  webAppColumnOffsetX,
+  webAppColumnWidth,
+} from '../utils/webAppColumnCoords';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
 export type BreadcrumbDropdownItem = {
@@ -38,7 +43,7 @@ export function breadcrumbDropdownLeft(
     anchorX == null
       ? webAppColumnWidth() - menuWidth - 12
       : toWebAppColumnX(anchorX) - menuWidth + 20;
-  return clampToWebAppColumn(raw, menuWidth, 12);
+  return webAppColumnOffsetX() + clampToWebAppColumn(raw, menuWidth, 12);
 }
 
 export const groupsBreadcrumbDropdownStyles = createThemedStyles(() => ({

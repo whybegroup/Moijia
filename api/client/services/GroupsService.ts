@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { Group } from '../models/Group';
+import type { GroupBreadcrumbTrail } from '../models/GroupBreadcrumbTrail';
 import type { GroupHierarchy } from '../models/GroupHierarchy';
 import type { GroupInput } from '../models/GroupInput';
 import type { GroupPost } from '../models/GroupPost';
@@ -327,6 +328,28 @@ export class GroupsService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/groups/{id}/hierarchy',
+            path: {
+                'id': id,
+            },
+            query: {
+                'userId': userId,
+            },
+        });
+    }
+    /**
+     * Root-to-group path with sibling groups at each level, for breadcrumbs.
+     * @param id
+     * @param userId
+     * @returns GroupBreadcrumbTrail Ok
+     * @throws ApiError
+     */
+    public static getGroupBreadcrumb(
+        id: string,
+        userId: string,
+    ): CancelablePromise<GroupBreadcrumbTrail> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/groups/{id}/breadcrumb',
             path: {
                 'id': id,
             },

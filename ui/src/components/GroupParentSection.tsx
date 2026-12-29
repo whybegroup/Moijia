@@ -127,7 +127,6 @@ export function GroupParentSection({ groupId, userId, isAdmin }: Props) {
             {pendingParent ? (
               <RelationRow
                 item={pendingParent}
-                meta="Waiting for their approval"
                 last
                 trailing={
                   isAdmin ? (
@@ -163,7 +162,6 @@ export function GroupParentSection({ groupId, userId, isAdmin }: Props) {
               <RelationRow
                 key={`pending-${item.groupId}`}
                 item={item}
-                meta="Wants this group as parent"
                 last={index === pendingChildren.length - 1 && children.length === 0}
                 trailing={
                   <View style={styles.actions}>
@@ -224,7 +222,7 @@ function RelationRow({
   trailing,
 }: {
   item: GroupRelationSummary;
-  meta: string;
+  meta?: string;
   last: boolean;
   onOpen?: () => void;
   trailing?: ReactNode;
@@ -236,7 +234,7 @@ function RelationRow({
         <Text style={styles.name} numberOfLines={1}>
           {item.name}
         </Text>
-        <Text style={styles.meta}>{meta}</Text>
+        {meta ? <Text style={styles.meta}>{meta}</Text> : null}
       </View>
     </>
   );

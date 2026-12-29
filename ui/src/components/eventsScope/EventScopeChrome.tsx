@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { useAppRouter as useRouter } from '../../hooks/useAppRouter';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
 import { useGroups, useNotifications, useAllGroupMemberColors } from '../../hooks/api';
@@ -25,10 +26,22 @@ type EventScopeChromeProps = {
  */
 export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { userId: currentUserId } = useCurrentUserContext();
   const { viewMode, setViewMode } = useEventScopeNav();
   const { headerTrailing, headerTheme } = useEventScopeHeaderSlot();
-  const { segments } = useEventScopeBreadcrumbs(subpage, fromEventId);
+  const onSelectGroup = useCallback(
+    (groupId: string) => {
+      router.replace(`/(tabs)/events/group/${groupId}` as never);
+    },
+    [router]
+  );
+  const { segments, groupSwitchModal } = useEventScopeBreadcrumbs(
+    subpage,
+    fromEventId,
+    undefined,
+    onSelectGroup
+  );
 
   const { data: allGroupsForChrome = [] } = useGroups(currentUserId ?? '', true);
   const { data: notifs = [], isLoading: notifsLoading } = useNotifications(currentUserId || '');
@@ -92,6 +105,7 @@ export function EventScopeChrome({ subpage, fromEventId }: EventScopeChromeProps
         <HomeSubtabBar />
         <GroupsBreadcrumbTrail segments={segments} />
       </View>
+      {groupSwitchModal}
       <NotificationsPanelModal
         visible={showNotifs}
         onClose={() => setShowNotifs(false)}

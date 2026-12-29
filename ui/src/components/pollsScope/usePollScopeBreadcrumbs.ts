@@ -1,34 +1,28 @@
-import { useMemo, useCallback } from 'react';
-import { useAppRouter as useRouter } from '../../hooks/useAppRouter';
+import { useMemo } from 'react';
 import type { BreadcrumbSegment } from '../GroupsBreadcrumbTrail';
 import { usePoll } from '../../hooks/api';
 import { useCurrentUserContext } from '../../contexts/CurrentUserContext';
-import { breadcrumbTruncate } from '../../utils/helpers';
-import { ALL_POLLS_HREF, navigatePollsTabTo } from '../../utils/tabBreadcrumbNav';
-import { usePollScopeNav } from './PollScopeNavContext';
+import { useGroupHierarchyBreadcrumbs } from '../useGroupHierarchyBreadcrumbs';
 
-export function usePollScopeBreadcrumbs(pollId: string | null) {
-  const router = useRouter();
+export function usePollScopeBreadcrumbs(
+  pollId: string | null,
+  onSelectGroup?: (groupId: string) => void
+) {
   const { userId: currentUserId } = useCurrentUserContext();
   const { data: poll } = usePoll(pollId ?? '', currentUserId ?? '');
-
-  const navCallbacks = usePollScopeNav();
-
-  const goToAllPolls = useCallback(() => {
-    if (!pollId) return;
-    navigatePollsTabTo(router, ALL_POLLS_HREF, navCallbacks);
-  }, [router, pollId, navCallbacks]);
+  const groupId = poll?.groupId ?? null;
+  const hierarchy = useGroupHierarchyBreadcrumbs(
+    pollId ? groupId : null,
+    onSelectGroup ?? (() => undefined)
+  );
 
   const segments: BreadcrumbSegment[] = useMemo(() => {
     if (!pollId) {
       return [{ label: 'All Polls' }];
     }
-    const pollLabel = breadcrumbTruncate(poll?.title?.trim() ? poll.title : 'Poll');
-    return [
-      { label: 'All Polls', onPress: goToAllPolls },
-      { label: pollLabel },
-    ];
-  }, [pollId, poll?.title, goToAllPolls]);
+    if (hierarchy.segments.length > 0) return hierarchy.segments;
+    return [{ label: 'All Polls' }];
+  }, [pollId, hierarchy.segments]);
 
-  return { segments };
+  return { segments, groupSwitchModal: pollId ? hierarchy.modal : null };
 }

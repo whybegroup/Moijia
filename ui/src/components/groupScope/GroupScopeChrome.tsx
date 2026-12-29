@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
 import { useGroups, useNotifications, useAllGroupMemberColors } from '../../hooks/api';
 import { useCurrentUserContext } from '../../contexts/CurrentUserContext';
-import { useOrderedSwitcherGroups } from '../../hooks/useOrderedSwitcherGroups';
 import { GroupsTopHeader } from '../GroupsTopHeader';
 import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
@@ -30,8 +29,6 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { userId: currentUserId } = useCurrentUserContext();
-  const { orderedSwitcherGroups } = useOrderedSwitcherGroups(currentUserId ?? '');
-
   const { optimisticSubpage } = useGroupScopeNav();
   const pathnameSubpage = useGroupSubpage(groupId ?? '');
   const subpage = groupId
@@ -39,25 +36,19 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
     : ({ kind: 'overview' as const });
   const onSwitchGroup = useCallback(
     (nextId: string) => {
-      if (groupId && nextId === groupId) return;
       router.replace(`/(tabs)/groups/${nextId}` as never);
     },
-    [router, groupId]
+    [router]
   );
 
-  const groupBreadcrumbs = useGroupScopeBreadcrumbs(
-    groupId ?? '',
-    subpage,
-    orderedSwitcherGroups,
-    onSwitchGroup,
-    { enabled: !!groupId }
-  );
+  const groupBreadcrumbs = useGroupScopeBreadcrumbs(groupId ?? '', onSwitchGroup, {
+    enabled: !!groupId,
+  });
 
   const listSegments = useMemo(() => [{ label: 'Groups' }], []);
 
   const segments = groupId ? groupBreadcrumbs.segments : listSegments;
   const groupSwitchModal = groupId ? groupBreadcrumbs.groupSwitchModal : null;
-  const activitySectionSwitchModal = groupId ? groupBreadcrumbs.activitySectionSwitchModal : null;
 
   const { data: allGroupsForChrome = [] } = useGroups(currentUserId ?? '', true);
   const { data: notifs = [], isLoading: notifsLoading } = useNotifications(currentUserId || '');
@@ -123,7 +114,6 @@ export function GroupScopeChrome({ groupId }: GroupScopeChromeProps) {
         <GroupsBreadcrumbTrail segments={segments} />
       </View>
       {groupSwitchModal}
-      {activitySectionSwitchModal}
       <NotificationsPanelModal
         visible={showNotifs}
         onClose={() => setShowNotifs(false)}

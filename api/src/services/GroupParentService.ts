@@ -1,5 +1,10 @@
 import { PrismaClient } from '@prisma/client';
-import type { GroupHierarchy, GroupRelationSummary, MembershipStatus } from '../models';
+import type {
+  GroupBreadcrumbTrail,
+  GroupHierarchy,
+  GroupRelationSummary,
+  MembershipStatus,
+} from '../models';
 import { httpError } from '../utils/httpError';
 import { NotificationService } from './NotificationService';
 
@@ -74,6 +79,31 @@ async function toSummary(groupId: string, userId: string): Promise<GroupRelation
   };
 }
 
+async function siblingSummaries(
+  groupId: string,
+  parentId: string | null,
+  userId: string
+): Promise<GroupRelationSummary[]> {
+  const rows = parentId
+    ? await prisma.group.findMany({
+        where: { parentId, deletedAt: null },
+        select: { id: true },
+        orderBy: { name: 'asc' },
+      })
+    : await prisma.group.findMany({
+        where: {
+          parentId: null,
+          deletedAt: null,
+          members: { some: { userId, status: 'active' } },
+        },
+        select: { id: true },
+        orderBy: { name: 'asc' },
+      });
+  const ids = rows.map((row) => row.id);
+  if (!ids.includes(groupId)) ids.unshift(groupId);
+  return Promise.all(ids.map((id) => toSummary(id, userId)));
+}
+
 async function wouldCreateCycle(childGroupId: string, parentGroupId: string): Promise<boolean> {
   let current: string | null = parentGroupId;
   const seen = new Set<string>();
@@ -141,6 +171,37 @@ export class GroupParentService {
     }
 
     return { parent, pendingParent, children, pendingChildren };
+  }
+
+  public async getBreadcrumb(groupId: string, userId: string): Promise<GroupBreadcrumbTrail> {
+    await requireActiveMember(groupId, userId);
+    const chain: { id: string; name: string; parentId: string | null }[] = [];
+    let current: string | null = groupId;
+    const seen = new Set<string>();
+    while (current && !seen.has(current)) {
+      seen.add(current);
+      const row: { id: string; name: string; parentId: string | null; deletedAt: Date | null } | null =
+        await prisma.group.findUnique({
+          where: { id: current },
+          select: { id: true, name: true, parentId: true, deletedAt: true },
+        });
+      if (!row || row.deletedAt) break;
+      chain.push({ id: row.id, name: row.name, parentId: row.parentId });
+      current = row.parentId;
+    }
+    if (chain.length === 0 || chain[0].id !== groupId) {
+      throw httpError(404, 'Group not found');
+    }
+    chain.reverse();
+
+    const path = await Promise.all(
+      chain.map(async (node) => ({
+        groupId: node.id,
+        name: node.name,
+        siblings: await siblingSummaries(node.id, node.parentId, userId),
+      }))
+    );
+    return { path };
   }
 
   public async request(childGroupId: string, userId: string, inviteCode: string): Promise<GroupHierarchy> {

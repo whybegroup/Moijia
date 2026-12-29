@@ -32,6 +32,7 @@ import {
   GroupStorageFileList,
   GroupStorageFileDeleteInput,
   GroupHierarchy,
+  GroupBreadcrumbTrail,
   ParentGroupInviteInput,
   ParentGroupDecisionInput,
 } from '../models';
@@ -314,6 +315,21 @@ export class GroupController extends Controller {
       throw new Error('userId is required');
     }
     return groupParents.getHierarchy(id, userId);
+  }
+
+  /**
+   * Root-to-group path with sibling groups at each level, for breadcrumbs.
+   */
+  @Get('{id}/breadcrumb')
+  public async getGroupBreadcrumb(
+    @Path() id: string,
+    @QueryParam() userId: string
+  ): Promise<GroupBreadcrumbTrail> {
+    if (!userId) {
+      this.setStatus(400);
+      throw new Error('userId is required');
+    }
+    return groupParents.getBreadcrumb(id, userId);
   }
 
   /**
