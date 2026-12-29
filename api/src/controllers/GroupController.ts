@@ -786,6 +786,18 @@ export class GroupController extends Controller {
   }
 
   /**
+   * Set the user's display name for this group. Null or empty restores the profile name.
+   */
+  @Put('{id}/members/{userId}/display-name')
+  public async updateMemberDisplayName(
+    @Path() id: string,
+    @Path() userId: string,
+    @Body() body: { displayName: string | null }
+  ): Promise<void> {
+    await this.groupService.updateMemberDisplayName(id, userId, body.displayName);
+  }
+
+  /**
    * Update user's color preference for a group
    * @summary Sets the user's custom color for a specific group
    */

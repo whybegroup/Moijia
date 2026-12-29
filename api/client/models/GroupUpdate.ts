@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { Record_string_string_ } from './Record_string_string_';
 /**
  * Input for updating a group
  */
@@ -23,6 +24,10 @@ export type GroupUpdate = {
     ownerId?: string;
     adminIds?: Array<string>;
     memberIds?: Array<string>;
+    /**
+     * Group-specific display names by user id. Members not listed use their profile name.
+     */
+    memberDisplayNames?: Record_string_string_;
     updatedBy: string;
     /**
      * Invite code of the parent group. Sends a pending parent request.

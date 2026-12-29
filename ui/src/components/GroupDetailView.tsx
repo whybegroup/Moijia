@@ -20,10 +20,12 @@ import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { getGroupColor, getDefaultGroupThemeFromName } from '../utils/helpers';
-import { formSectionTitleStyle, Sheet } from './ui';
+import { Btn, formSectionTitleStyle, Sheet } from './ui';
+import { showJoinGroupToast } from '../utils/joinGroupToast';
+import { apiErrorMessage } from '../utils/apiErrors';
 import {
   useGroup,
-  useUsers,
+  useGroupUsers,
   useGroupMembers,
   useGroupMemberColor,
   usePendingRequests,
@@ -34,6 +36,7 @@ import {
   useEvents,
   useGroupHierarchy,
   useRelatedGroupHierarchy,
+  useJoinGroup,
   useOwnedGroupQuota,
   useFavoriteGroups,
 } from '../hooks/api';
@@ -132,7 +135,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     groupId,
     currentUserId ?? ''
   );
-  const { data: users = [], refetch: refetchUsers } = useUsers();
+  const { data: users = [], refetch: refetchUsers } = useGroupUsers(groupId);
   const { data: groupMembers = [], refetch: refetchGroupMembers } = useGroupMembers(
     groupId,
     currentUserId ?? '',
@@ -156,6 +159,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const updateGroup = useUpdateGroup(groupId, currentUserId ?? '');
   const regenerateInviteCodeMutation = useRegenerateInviteCode(groupId, currentUserId ?? '');
   const leaveGroupMutation = useLeaveGroup();
+  const joinGroupMutation = useJoinGroup();
   const hardDeleteMutation = useDeleteGroup(currentUserId ?? '');
 
   /** Events starting up to 14d ago (ongoing) through 7d ahead (upcoming). */
@@ -370,6 +374,19 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const pendingPreviewLabel =
     visiblePendingMembers.length > 0 ? ` · ${visiblePendingMembers.length} pending` : '';
   const membersPreviewSubLabel = `${membersPreviewLabel}${pendingPreviewLabel}`;
+  const joinGroup = async () => {
+    if (!currentUserId || joinGroupMutation.isPending) return;
+    try {
+      const result = await joinGroupMutation.mutateAsync({ groupId, userId: currentUserId });
+      showJoinGroupToast({ groupName: result.groupName || group.name, status: result.status, alreadyMember: result.alreadyMember });
+      await refetchGroup();
+    } catch (e) {
+      const msg = apiErrorMessage(e, 'Could not join the group');
+      if (Platform.OS === 'web') window.alert(msg);
+      else Alert.alert('Could not join', msg);
+    }
+  };
+
   const leaveGroup = async () => {
     if (!currentUserId) return;
     try {
@@ -836,6 +853,20 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
               ))}
             </ScrollView>
           ) : null}
+          {isOutsider ? (
+            <View style={styles.joinBtnWrap}>
+              <Btn
+                full
+                label={
+                  joinGroupMutation.isPending
+                    ? group.requireApprovalToJoin ? 'Requesting…' : 'Joining…'
+                    : group.requireApprovalToJoin ? 'Request to join' : 'Join group'
+                }
+                disabled={joinGroupMutation.isPending || !currentUserId}
+                onPress={() => void joinGroup()}
+              />
+            </View>
+          ) : null}
         </View>
         </View>
 
@@ -849,17 +880,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
               announcementOffsets.current[id] = y;
             }}
           />
-        ) : (
-          <View style={styles.groupPhotosSectionWrap}>
-            <View style={[styles.card, styles.memberRow]}>
-              <Ionicons name="lock-closed-outline" size={22} color={Colors.textSub} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.memberName}>You're not a member of this group</Text>
-                <Text style={styles.memberHandle}>Join with an invite code to see its events, polls, and posts.</Text>
-              </View>
-            </View>
-          </View>
-        )}
+        ) : null}
 
         {!isPending && currentUserId ? (
           <GroupParentSection
@@ -931,6 +952,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
       </KeyboardSafeScrollView>
 
       <ImageLightboxModal
+        groupId={groupId}
         visible={groupPhotoLightbox !== null}
         urls={groupPhotoLightbox?.urls ?? []}
         index={groupPhotoLightbox?.index ?? 0}
@@ -1318,6 +1340,7 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.borderStrong,
     overflow: 'hidden',
   },
+  joinBtnWrap:      { marginTop: 16, alignSelf: 'stretch' },
   requestNote:      { alignSelf: 'stretch', backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: 12, marginBottom: 16, gap: 4 },
   requestNoteLabel: { fontSize: 12, fontFamily: Fonts.semiBold, color: Colors.textSub },
   requestNoteText:  { fontSize: 14, lineHeight: 20, fontFamily: Fonts.regular, color: Colors.text },

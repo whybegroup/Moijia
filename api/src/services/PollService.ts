@@ -1,3 +1,4 @@
+import { GROUP_NAMES_SELECT, groupDisplayName, groupDisplayNames, nameInGroup } from '../utils/groupDisplayNames';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import type {
@@ -16,6 +17,12 @@ import { NotificationService } from './NotificationService';
 import { notGroupMemberError } from '../utils/notGroupMemberError';
 
 const prisma = new PrismaClient();
+
+type NamedPollUser = Parameters<typeof nameInGroup>[0];
+const SUGGESTER_INCLUDE = {
+  suggester: { select: { displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
+  poll: { select: { groupId: true } },
+};
 const notificationService = new NotificationService();
 const MAX_OPTIONS_PER_QUESTION = 50;
 
@@ -230,12 +237,12 @@ export class PollService {
       .catch(() => undefined);
   }
 
-  private async displayNameForUser(userId: string): Promise<string> {
+  private async displayNameForUser(userId: string, groupId: string): Promise<string> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { displayName: true, name: true },
     });
-    return user?.displayName || user?.name || 'Someone';
+    return groupDisplayName(prisma, groupId, userId, user?.displayName || user?.name || 'Someone');
   }
 
   private async enrichWithViewerWatch(poll: Poll, userId: string): Promise<Poll> {
@@ -319,8 +326,8 @@ export class PollService {
     ranking: boolean;
     closedAt: Date | null;
     closedBy: string | null;
-    closer?: { id: string; displayName: string; name: string } | null;
-    creator?: { id: string; displayName: string; name: string } | null;
+    closer?: NamedPollUser | null;
+    creator?: NamedPollUser | null;
     createdAt: Date;
     updatedAt: Date;
     photos: { photoUrl: string }[];
@@ -339,7 +346,7 @@ export class PollService {
       id: row.id,
       groupId: row.groupId,
       createdBy: row.createdBy,
-      createdByName: row.creator ? (row.creator.displayName || row.creator.name) : undefined,
+      createdByName: row.creator ? nameInGroup(row.creator, row.groupId) : undefined,
       updatedBy: row.updatedBy,
       title: row.title,
       description: row.description ?? undefined,
@@ -349,7 +356,7 @@ export class PollService {
       deadline: (row.deadline ?? row.createdAt).toISOString(),
       closedAt: row.closedAt ? row.closedAt.toISOString() : undefined,
       closedBy: row.closedBy ?? undefined,
-      closedByName: row.closer ? (row.closer.displayName || row.closer.name) : undefined,
+      closedByName: row.closer ? nameInGroup(row.closer, row.groupId) : undefined,
       coverPhotos: row.photos.map((p) => p.photoUrl),
       options: opts,
       createdAt: row.createdAt.toISOString(),
@@ -493,8 +500,8 @@ export class PollService {
       include: {
         photos: { orderBy: { id: 'asc' } },
         options: true,
-        creator: { select: { id: true, displayName: true, name: true } },
-        closer: { select: { id: true, displayName: true, name: true } },
+        creator: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
+        closer: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
       },
     });
 
@@ -826,8 +833,8 @@ export class PollService {
         include: {
           photos: { orderBy: { id: 'asc' } },
           options: true,
-          creator: { select: { id: true, displayName: true, name: true } },
-          closer: { select: { id: true, displayName: true, name: true } },
+          creator: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
+          closer: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
         },
       });
     });
@@ -849,8 +856,8 @@ export class PollService {
       include: {
         photos: { orderBy: { id: 'asc' } },
         options: true,
-        creator: { select: { id: true, displayName: true, name: true } },
-        closer: { select: { id: true, displayName: true, name: true } },
+        creator: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
+        closer: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
       },
     });
     if (!row) return null;
@@ -875,7 +882,7 @@ export class PollService {
       include: {
         photos: { orderBy: { id: 'asc' } },
         options: true,
-        creator: { select: { id: true, displayName: true, name: true } },
+        creator: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -1040,7 +1047,7 @@ export class PollService {
       }
     });
 
-    const who = poll.anonymousVotes ? 'Someone' : await this.displayNameForUser(userId);
+    const who = poll.anonymousVotes ? 'Someone' : await this.displayNameForUser(userId, poll.groupId);
     const title = isUpdate ? 'Poll response updated' : 'New poll response';
     const body = isUpdate
       ? `${who} updated their response on “${poll.title.trim()}”`
@@ -1071,6 +1078,7 @@ export class PollService {
       throw Object.assign(new Error('Forbidden'), { status: 403 });
     }
 
+    const names = await groupDisplayNames(prisma, poll.groupId);
     const myVotes = poll.votes.filter((v) => v.userId === userId);
     const myOptionIds = myVotes.map((v) => v.pollOptionId);
     const myOptionRanks = myVotes.map((v) => ({ optionId: v.pollOptionId, rank: v.rank ?? 1 }));
@@ -1108,7 +1116,7 @@ export class PollService {
         pct: 0,
         voters: optionVotes.map((v) => ({
           userId: v.userId,
-          userName: v.user.displayName || v.user.name,
+          userName: names.get(v.userId) || v.user.displayName || v.user.name,
           avatarSeed: v.user.avatarSeed ?? null,
           thumbnail: v.user.thumbnail ?? null,
           rank: grouped.get(key)?.questionType === 'rating' ? (v.rank ?? 1) : undefined,
@@ -1123,7 +1131,7 @@ export class PollService {
           .filter((t) => t.questionKey === q.questionKey)
           .map((t) => ({
             userId: t.userId,
-            userName: t.user.displayName || t.user.name,
+            userName: names.get(t.userId) || t.user.displayName || t.user.name,
             answer: t.answer,
             avatarSeed: t.user.avatarSeed ?? null,
             thumbnail: t.user.thumbnail ?? null,
@@ -1217,8 +1225,8 @@ export class PollService {
         include: {
           photos: { orderBy: { id: 'asc' } },
           options: true,
-          creator: { select: { id: true, displayName: true, name: true } },
-          closer: { select: { id: true, displayName: true, name: true } },
+          creator: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
+          closer: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
         },
       });
       if (!row) throw Object.assign(new Error('Poll not found'), { status: 404 });
@@ -1234,8 +1242,8 @@ export class PollService {
       include: {
         photos: { orderBy: { id: 'asc' } },
         options: true,
-        creator: { select: { id: true, displayName: true, name: true } },
-        closer: { select: { id: true, displayName: true, name: true } },
+        creator: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
+        closer: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
       },
     });
     void this.notifyActiveGroupMembers(
@@ -1257,7 +1265,8 @@ export class PollService {
     status: string;
     createdAt: Date;
     decidedAt: Date | null;
-    suggester?: { displayName: string; name: string } | null;
+    suggester?: NamedPollUser | null;
+    poll?: { groupId: string };
   }): PollOptionSuggestion {
     return {
       id: row.id,
@@ -1265,7 +1274,7 @@ export class PollService {
       questionKey: row.questionKey,
       label: row.label,
       suggestedBy: row.suggestedBy,
-      suggesterName: row.suggester ? row.suggester.displayName || row.suggester.name : undefined,
+      suggesterName: row.suggester ? nameInGroup(row.suggester, row.poll?.groupId) : undefined,
       status: row.status as PollOptionSuggestion['status'],
       createdAt: row.createdAt.toISOString(),
       decidedAt: row.decidedAt ? row.decidedAt.toISOString() : undefined,
@@ -1349,10 +1358,10 @@ export class PollService {
         suggestedBy: userId,
         status: 'pending',
       },
-      include: { suggester: { select: { displayName: true, name: true } } },
+      include: SUGGESTER_INCLUDE,
     });
 
-    const who = row.suggester ? row.suggester.displayName || row.suggester.name : 'Someone';
+    const who = row.suggester ? nameInGroup(row.suggester, row.poll?.groupId) : 'Someone';
     void this.notifyPollFollowers(
       pollId,
       poll.groupId,
@@ -1378,7 +1387,7 @@ export class PollService {
     const rows = await prisma.pollOptionSuggestion.findMany({
       where: { pollId },
       orderBy: { createdAt: 'desc' },
-      include: { suggester: { select: { displayName: true, name: true } } },
+      include: SUGGESTER_INCLUDE,
     });
     return rows.map((r) => this.mapPollOptionSuggestion(r));
   }
@@ -1406,7 +1415,7 @@ export class PollService {
 
     const sugg = await prisma.pollOptionSuggestion.findFirst({
       where: { id: suggestionId, pollId },
-      include: { suggester: { select: { displayName: true, name: true } } },
+      include: SUGGESTER_INCLUDE,
     });
     if (!sugg) throw Object.assign(new Error('Suggestion not found'), { status: 404 });
     if (sugg.status !== 'pending') {
@@ -1417,7 +1426,7 @@ export class PollService {
       const updated = await prisma.pollOptionSuggestion.update({
         where: { id: suggestionId },
         data: { status: 'declined', decidedAt: new Date() },
-        include: { suggester: { select: { displayName: true, name: true } } },
+        include: SUGGESTER_INCLUDE,
       });
       if (sugg.suggestedBy !== userId) {
         void notificationService
@@ -1489,7 +1498,7 @@ export class PollService {
 
     const updated = await prisma.pollOptionSuggestion.findUniqueOrThrow({
       where: { id: suggestionId },
-      include: { suggester: { select: { displayName: true, name: true } } },
+      include: SUGGESTER_INCLUDE,
     });
 
     const row = await prisma.poll.findUnique({
@@ -1497,8 +1506,8 @@ export class PollService {
       include: {
         photos: { orderBy: { id: 'asc' } },
         options: true,
-        creator: { select: { id: true, displayName: true, name: true } },
-        closer: { select: { id: true, displayName: true, name: true } },
+        creator: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
+        closer: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
       },
     });
     if (!row) throw Object.assign(new Error('Poll not found'), { status: 404 });

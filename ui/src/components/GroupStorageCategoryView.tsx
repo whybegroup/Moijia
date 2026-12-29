@@ -346,6 +346,7 @@ export function GroupStorageCategoryView({
         </View>
       ) : null}
       <ImageLightboxModal
+        groupId={groupId}
         visible={!selecting && lightboxIndex != null && urls.length > 0}
         urls={urls}
         names={files.map((f) => f.fileName)}

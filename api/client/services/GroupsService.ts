@@ -893,6 +893,32 @@ export class GroupsService {
         });
     }
     /**
+     * Set the user's display name for this group. Null or empty restores the profile name.
+     * @param id
+     * @param userId
+     * @param requestBody
+     * @returns void
+     * @throws ApiError
+     */
+    public static updateMemberDisplayName(
+        id: string,
+        userId: string,
+        requestBody: {
+            displayName: string | null;
+        },
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/groups/{id}/members/{userId}/display-name',
+            path: {
+                'id': id,
+                'userId': userId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+    /**
      * Sets the user's custom color for a specific group
      * Update user's color preference for a group
      * @param id

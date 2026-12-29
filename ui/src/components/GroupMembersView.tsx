@@ -21,7 +21,7 @@ import { edgeToEdgeModalProps } from './edgeToEdgeModalProps';
 import { KeyboardSafeScrollView } from './KeyboardSafeScrollView';
 import {
   useGroup,
-  useUsers,
+  useGroupUsers,
   useGroupMembers,
   usePendingRequests,
   useHandleMembershipRequest,
@@ -46,7 +46,7 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
   const { userId: currentUserId } = useCurrentUserContext();
 
   const { data: group, isError, error: groupError, refetch: refetchGroup } = useGroup(groupId, currentUserId ?? '');
-  const { data: users = [], refetch: refetchUsers } = useUsers();
+  const { data: users = [], refetch: refetchUsers } = useGroupUsers(groupId);
   const { data: groupMembers = [], refetch: refetchGroupMembers } = useGroupMembers(
     groupId,
     currentUserId ?? '',

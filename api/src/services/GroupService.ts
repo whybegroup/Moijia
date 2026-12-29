@@ -1,3 +1,4 @@
+import { groupDisplayName, groupDisplayNames } from '../utils/groupDisplayNames';
 import { PrismaClient } from '@prisma/client';
 import {
   Group,
@@ -363,6 +364,9 @@ export class GroupService {
       }
       base.adminIds = admins.map((m: any) => m.userId);
       base.memberIds = activeMembers.map((m: any) => m.userId);
+      base.memberDisplayNames = Object.fromEntries(
+        activeMembers.filter((m: any) => m.displayName).map((m: any) => [m.userId, m.displayName])
+      );
       base.createdBy = group.createdBy;
       base.updatedBy = group.updatedBy;
       base.createdAt = group.createdAt;
@@ -799,12 +803,12 @@ export class GroupService {
     return !!member && member.status === 'active' && (member.role === 'admin' || member.role === 'owner');
   }
 
-  private async actorDisplayName(userId: string): Promise<string> {
+  private async actorDisplayName(userId: string, groupId: string): Promise<string> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { displayName: true, name: true },
     });
-    return user?.displayName?.trim() || user?.name?.trim() || 'Someone';
+    return groupDisplayName(prisma, groupId, userId, user?.displayName?.trim() || user?.name?.trim() || 'Someone');
   }
 
   private async getActiveGroupMemberIds(groupId: string): Promise<string[]> {
@@ -864,7 +868,7 @@ export class GroupService {
   }
 
   private async notifyJoinRequest(groupId: string, groupName: string, requesterId: string): Promise<void> {
-    const who = await this.actorDisplayName(requesterId);
+    const who = await this.actorDisplayName(requesterId, groupId);
     await this.notifyGroupAdmins(
       groupId,
       requesterId,
@@ -1033,7 +1037,7 @@ export class GroupService {
     change: 'created' | 'updated' | 'removed';
     body: string;
   }): Promise<void> {
-    const who = await this.actorDisplayName(params.actorId);
+    const who = await this.actorDisplayName(params.actorId, params.groupId);
     const [title, verb] = {
       created: ['New group announcement', 'posted'],
       updated: ['Group announcement updated', 'updated'],
@@ -1130,11 +1134,17 @@ export class GroupService {
     for (const m of groupMembers as any[]) {
       rowByUserId.set(m.userId, {
         userId: m.userId,
-        displayName: m.user.displayName,
+        displayName: m.displayName || m.user.displayName,
         name: m.user.name,
       });
     }
-    const memberRows = [...rowByUserId.values()];
+    const memberRows = [
+      ...rowByUserId.values(),
+      // Mentions written before a rename still match the profile name.
+      ...(groupMembers as any[])
+        .filter((m) => m.displayName)
+        .map((m): MemberRow => ({ userId: m.userId, displayName: m.user.displayName, name: m.user.name })),
+    ];
     const allowedGroupUserIds = new Set(rowByUserId.keys());
 
     const mentionRecipients = this.resolveForumMentionRecipients(
@@ -1158,12 +1168,13 @@ export class GroupService {
 
     if (mentionRecipients.size === 0) return new Set();
 
+    const authorName = rowByUserId.get(params.authorId)?.displayName || author.displayName;
     const snippetRaw = params.text.trim() || (params.kind === 'post' ? 'posted' : 'commented');
     const snippet = snippetRaw.length > 160 ? `${snippetRaw.slice(0, 157)}…` : snippetRaw;
     const mentionBody =
       params.kind === 'post'
-        ? `${author.displayName} mentioned you in a post "${params.postTitle}": ${snippet}`
-        : `${author.displayName} mentioned you in a comment on "${params.postTitle}": ${snippet}`;
+        ? `${authorName} mentioned you in a post "${params.postTitle}": ${snippet}`
+        : `${authorName} mentioned you in a comment on "${params.postTitle}": ${snippet}`;
 
     for (const uid of mentionRecipients) {
       await notificationService
@@ -1402,7 +1413,7 @@ export class GroupService {
         },
       });
       if (post.userId !== input.userId && (await this.shouldNotifyPostOwner(post))) {
-        const who = await this.actorDisplayName(input.userId);
+        const who = await this.actorDisplayName(input.userId, post.groupId);
         void notificationService
           .createForUser(
             post.userId,
@@ -1474,7 +1485,7 @@ export class GroupService {
       postTitle: post.title,
       kind: 'comment',
     });
-    const who = await this.actorDisplayName(input.userId);
+    const who = await this.actorDisplayName(input.userId, post.groupId);
     const snippet = forumSnippet(input.body, 'commented');
     const dest = {
       type: 'post_comment',
@@ -1649,7 +1660,7 @@ export class GroupService {
         },
       });
       if (comment.userId !== input.userId) {
-        const who = await this.actorDisplayName(input.userId);
+        const who = await this.actorDisplayName(input.userId, comment.post.groupId);
         void notificationService
           .createForUser(
             comment.userId,
@@ -1688,7 +1699,8 @@ export class GroupService {
         },
       },
     });
-    return rows.map((row) => this.mapPublicUser(row));
+    const names = await groupDisplayNames(prisma, groupId);
+    return rows.map((row) => this.mapPublicUser({ ...row, displayName: names.get(row.id) || row.displayName }));
   }
 
   /**
@@ -1731,7 +1743,7 @@ export class GroupService {
     });
     if (count === 0) throw httpError(404, 'Pending request not found');
     if (!note) return;
-    const who = await this.actorDisplayName(performedBy);
+    const who = await this.actorDisplayName(performedBy, groupId);
     await notificationService
       .createForUser(
         input.userId,
@@ -2146,6 +2158,16 @@ export class GroupService {
         await (eventService as any).promoteFromWaitlist(eventId);
       }
     }
+  }
+
+  public async updateMemberDisplayName(groupId: string, userId: string, displayName: string | null): Promise<void> {
+    const next = (displayName ?? '').replace(/\s+/g, ' ').trim() || null;
+    if (next && next.length > 80) throw httpError(400, 'Display name is too long');
+    const { count } = await prisma.groupMember.updateMany({
+      where: { groupId, userId, status: 'active' },
+      data: { displayName: next },
+    });
+    if (count === 0) throw httpError(403, 'Must be an active member');
   }
 
   /**

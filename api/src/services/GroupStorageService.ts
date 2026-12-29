@@ -1,3 +1,4 @@
+import { groupDisplayNames } from '../utils/groupDisplayNames';
 import { PrismaClient } from '@prisma/client';
 import {
   extractUploadItemsFromForumBody,
@@ -394,6 +395,7 @@ export class GroupStorageService {
           })
         : [];
     const uploaderById = new Map(uploaders.map((u) => [u.id, u]));
+    const names = await groupDisplayNames(prisma, groupId);
     return {
       category,
       files: items.map((item) => {
@@ -403,7 +405,7 @@ export class GroupStorageService {
           byteSize: this.byteSizeForUrl(item.url, sizes),
           sourceLabel: item.label,
           fileName: this.resolvedFileName(item, storedNames),
-          uploadedByName: uploader ? uploader.displayName || uploader.name : undefined,
+          uploadedByName: uploader ? names.get(uploader.id) || uploader.displayName || uploader.name : undefined,
           uploadedByAvatarSeed: uploader?.avatarSeed ?? null,
           uploadedByThumbnail: uploader?.thumbnail ?? null,
           canDelete: this.canDeleteStorageFile(item.url, viewer.userId, viewer.role),

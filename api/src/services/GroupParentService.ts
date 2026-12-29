@@ -175,7 +175,12 @@ export class GroupParentService {
   }
 
   public async getBreadcrumb(groupId: string, userId: string): Promise<GroupBreadcrumbTrail> {
-    await requireActiveMember(groupId, userId);
+    const member = await prisma.groupMember.findUnique({
+      where: { groupId_userId: { groupId, userId } },
+      select: { status: true },
+    });
+    const isPending = member?.status === 'pending';
+    if (member?.status !== 'active' && !isPending) throw httpError(403, 'Must be an active member');
     const chain: { id: string; name: string; parentId: string | null }[] = [];
     let current: string | null = groupId;
     const seen = new Set<string>();
@@ -196,11 +201,17 @@ export class GroupParentService {
     chain.reverse();
 
     const path = await Promise.all(
-      chain.map(async (node) => ({
-        groupId: node.id,
-        name: node.name,
-        siblings: await siblingSummaries(node.id, node.parentId, userId),
-      }))
+      chain.map(async (node) => {
+        const siblings = await siblingSummaries(node.id, node.parentId, userId);
+        return {
+          groupId: node.id,
+          name: node.name,
+          // Pending members see the path itself but not unrelated sibling groups.
+          siblings: isPending
+            ? siblings.filter((s) => s.groupId === node.id || s.membershipStatus !== 'none')
+            : siblings,
+        };
+      })
     );
     return { path };
   }

@@ -1,3 +1,4 @@
+import { groupDisplayName, groupDisplayNames } from '../utils/groupDisplayNames';
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import type { GroupActivity, GroupActivityPage, GroupActivityType, GroupInfoField } from '../models';
@@ -175,7 +176,8 @@ export async function getGroupActivity(
     where: { id: { in: [...new Set(page.flatMap((e) => (e.targetUserId ? [e.actorId, e.targetUserId] : [e.actorId])))] } },
     select: { id: true, name: true, displayName: true, avatarSeed: true, thumbnail: true },
   });
-  const usersById = new Map(users.map((u) => [u.id, u]));
+  const names = await groupDisplayNames(prisma, groupId);
+  const usersById = new Map(users.map((u) => [u.id, { ...u, displayName: names.get(u.id) || u.displayName }]));
 
   return {
     items: page.map(({ actorId, targetUserId, ...entry }) => {
@@ -250,8 +252,10 @@ export async function ensureActivityThreadId(groupId: string, userId: string, ac
         userId: actor?.id ?? userId,
         title: threadTitle(
           entry,
-          actor ? actor.displayName?.trim() || actor.name : 'Someone',
-          target ? target.displayName?.trim() || target.name : 'Someone'
+          actor ? await groupDisplayName(prisma, groupId, actor.id, actor.displayName?.trim() || actor.name) : 'Someone',
+          target && entry.targetUserId
+            ? await groupDisplayName(prisma, groupId, entry.targetUserId, target.displayName?.trim() || target.name)
+            : 'Someone'
         ),
         body: '',
         activityKey: activityId,

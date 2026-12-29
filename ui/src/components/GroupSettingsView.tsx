@@ -15,6 +15,7 @@ import { KeyboardSafeScrollView } from './KeyboardSafeScrollView';
 import { useGroup, useUpdateGroup } from '../hooks/api';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { GroupDisplayNameSetting } from './GroupDisplayNameSetting';
 import { GroupMemberThemeAndNotifications } from './GroupMemberThemeAndNotifications';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
 import { createThemedStyles } from '../constants/createThemedStyles';
@@ -84,6 +85,13 @@ export function GroupSettingsView({ groupId }: GroupSettingsViewProps) {
                 />
               </View>
             </>
+          ) : null}
+          {group.memberDisplayNames ? (
+            <GroupDisplayNameSetting
+              groupId={groupId}
+              userId={currentUserId}
+              customName={group.memberDisplayNames[currentUserId]}
+            />
           ) : null}
           <GroupMemberThemeAndNotifications
             groupId={groupId}

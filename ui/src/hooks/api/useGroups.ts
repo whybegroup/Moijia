@@ -391,6 +391,24 @@ export function useRelatedGroupHierarchy(
     })),
   });
 
+  // Groups awaiting approval only expose their ancestor path.
+  const pendingGroups = useMemo(
+    () =>
+      active
+        ? (groupsQuery.data ?? []).filter(
+            (g) => g.id !== groupId && !g.deletedAt && g.membershipStatus === 'pending'
+          )
+        : [],
+    [active, groupsQuery.data, groupId]
+  );
+  const pendingTrails = useQueries({
+    queries: pendingGroups.map((g) => ({
+      queryKey: queryKeys.groups.breadcrumb(g.id, userId),
+      queryFn: () => GroupsService.getGroupBreadcrumb(g.id, userId),
+      retry: false,
+    })),
+  });
+
   let parent: GroupRelationSummary | null = null;
   const children: GroupRelationSummary[] = [];
   results.forEach((result, i) => {
@@ -402,9 +420,29 @@ export function useRelatedGroupHierarchy(
     }
   });
 
-  const isRelated = !!parent || children.length > 0;
+  let onPendingPath = false;
+  pendingTrails.forEach((result, i) => {
+    const path = result.data?.path ?? [];
+    const at = path.findIndex((node) => node.groupId === groupId);
+    if (at < 0) return;
+    onPendingPath = true;
+    const above = path[at - 1];
+    if (!parent && above) {
+      parent = above.siblings.find((s) => s.groupId === above.groupId) ?? null;
+    }
+    const child = pendingGroups[i];
+    if (at === path.length - 2 && !children.some((c) => c.groupId === child.id)) {
+      children.push(relationSummary(child));
+    }
+  });
+
+  const isRelated = onPendingPath || !!parent || children.length > 0;
   const isLoading =
-    active && !isRelated && (groupsQuery.isLoading || results.some((result) => result.isLoading));
+    active &&
+    !isRelated &&
+    (groupsQuery.isLoading ||
+      results.some((result) => result.isLoading) ||
+      pendingTrails.some((result) => result.isLoading));
   return {
     data: isRelated ? { parent, pendingParent: null, children, pendingChildren: [] } : undefined,
     isLoading,

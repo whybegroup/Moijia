@@ -6,7 +6,7 @@ import type { GroupActivity, User } from '@moijia/client';
 import { Colors, Fonts, Radius, Shadows } from '../constants/theme';
 import { createThemedStyles } from '../constants/createThemedStyles';
 import { useTheme } from '../contexts/ThemeContext';
-import { useUsers } from '../hooks/api';
+import { useGroupUsers } from '../hooks/api';
 import { useGroupActivityThreads } from '../hooks/api/useGroupActivityThreads';
 import {
   coverPhotoDraftDisplayUri,
@@ -288,7 +288,7 @@ export function GroupActivityThread({
             scrollHere();
           }}
         >
-          <WithMembers memberIds={memberIds}>
+          <WithMembers groupId={groupId} memberIds={memberIds}>
             {({ usersById, members, mentionMembers, nameOf }) => (
               <ThreadedCommentsSection
                 comments={comments}
@@ -415,7 +415,7 @@ export function GroupActivityThread({
                 {detail.emoji} Reactions ({detail.userIds.length})
               </Text>
               <ScrollView>
-                <WithMembers memberIds={memberIds}>
+                <WithMembers groupId={groupId} memberIds={memberIds}>
                   {({ usersById, nameOf }) =>
                     detail.userIds.map((uid) => (
                       <View key={uid} style={styles.detailRow}>
@@ -438,6 +438,7 @@ export function GroupActivityThread({
 
       {lightbox ? (
         <ImageLightboxModal
+          groupId={groupId}
           visible
           urls={lightbox.urls}
           names={lightbox.alts}
@@ -453,9 +454,11 @@ export function GroupActivityThread({
 
 /** Loads users only once a thread or reaction list is open. */
 function WithMembers({
+  groupId,
   memberIds,
   children,
 }: {
+  groupId: string;
   memberIds: string[];
   children: (ctx: {
     usersById: Map<string, User>;
@@ -464,7 +467,7 @@ function WithMembers({
     nameOf: (id: string) => string;
   }) => ReactNode;
 }) {
-  const { data: users } = useUsers();
+  const { data: users } = useGroupUsers(groupId);
   const ctx = useMemo(() => {
     const usersById = new Map((users ?? []).map((u) => [u.id, u]));
     const members = memberIds.map((id) => ({

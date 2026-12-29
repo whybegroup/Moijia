@@ -15,7 +15,8 @@ export function useGroupHierarchyBreadcrumbs(
   const { data: trail } = useGroupBreadcrumb(groupId ?? '', currentUserId ?? '', {
     enabled: enabled && !isOutsider,
   });
-  const { data: related } = useRelatedGroupHierarchy(groupId ?? '', currentUserId ?? '', enabled && isOutsider);
+  const needsFallback = isOutsider || (group?.membershipStatus === 'pending' && !trail?.path?.length);
+  const { data: related } = useRelatedGroupHierarchy(groupId ?? '', currentUserId ?? '', enabled && needsFallback);
   const relatedParentId = related?.parent?.groupId;
   const relatedParentName = related?.parent?.name;
 

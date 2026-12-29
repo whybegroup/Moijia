@@ -1,3 +1,4 @@
+import { groupDisplayName } from '../utils/groupDisplayNames';
 import { PrismaClient } from '@prisma/client';
 import { formatShareInstant, formatShareWhenRange } from '../utils/formatNotificationEventWhen';
 import { firstImageUrlFromForumBody, GROUP_POST_ATTACHMENT_MARKER } from '../utils/groupPostBodyUploads';
@@ -138,6 +139,7 @@ async function previewForPost(groupId: string, postId: string): Promise<SharePre
       groupId: true,
       title: true,
       body: true,
+      userId: true,
       user: { select: { displayName: true, name: true } },
       group: { select: { name: true, deletedAt: true, thumbnail: true, coverPhotos: { select: { photoUrl: true }, take: 1, orderBy: { id: 'asc' } } } },
     },
@@ -150,7 +152,7 @@ async function previewForPost(groupId: string, postId: string): Promise<SharePre
   const bodyText = stripMarkdownToText(bodyForText);
   const excerpt = clipText(bodyText, 180);
   const heading = titleRaw && titleRaw.toLowerCase() !== 'post' ? titleRaw : excerpt || 'Post';
-  const author = (post.user.displayName || post.user.name || '').trim();
+  const author = (await groupDisplayName(prisma, groupId, post.userId, post.user.displayName || post.user.name || '')).trim();
   return {
     title: heading,
     description: joinPreviewLines([

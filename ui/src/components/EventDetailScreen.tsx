@@ -66,7 +66,7 @@ import { UserAvatarStack } from './UserAvatarStack';
 import {
   useEvent,
   useGroup,
-  useUsers,
+  useGroupUsers,
   useCreateOrUpdateRSVP,
   useDeleteRSVP,
   useCreateComment,
@@ -483,7 +483,7 @@ export function EventDetailScreen({
     },
   });
 
-  const { data: allUsers = [], refetch: refetchUsers } = useUsers();
+  const { data: allUsers = [], refetch: refetchUsers } = useGroupUsers(resolvedGroupId);
   const { data: memberColorData, refetch: refetchMemberColor } = useGroupMemberColor(
     ev?.groupId || '',
     currentUserId
@@ -3460,6 +3460,7 @@ export function EventDetailScreen({
 
       {/* Lightbox */}
       <ImageLightboxModal
+        groupId={resolvedGroupId}
         visible={!!lightbox}
         urls={lightbox?.urls ?? []}
         names={lightbox?.names}

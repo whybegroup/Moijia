@@ -95,6 +95,8 @@ export interface GroupScoped {
   memberPlans?: MemberPlan[];
   adminIds?: string[];
   memberIds?: string[];
+  /** Group-specific display names by user id. Members not listed use their profile name. */
+  memberDisplayNames?: Record<string, string>;
   /** Present when admin only */
   pendingMemberIds?: string[];
   /** Note from an admin on the viewer's own pending request. */
@@ -125,6 +127,8 @@ export interface GroupInput {
   ownerId: string;
   adminIds?: string[];
   memberIds?: string[];
+  /** Group-specific display names by user id. Members not listed use their profile name. */
+  memberDisplayNames?: Record<string, string>;
   createdBy: string;
   /** Invite code of the parent group. Sends a pending parent request after create. */
   parentInviteCode?: string | null;
@@ -147,6 +151,8 @@ export interface GroupUpdate {
   ownerId?: string;
   adminIds?: string[];
   memberIds?: string[];
+  /** Group-specific display names by user id. Members not listed use their profile name. */
+  memberDisplayNames?: Record<string, string>;
   updatedBy: string;
   /** Invite code of the parent group. Sends a pending parent request. */
   parentInviteCode?: string | null;

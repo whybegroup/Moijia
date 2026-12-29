@@ -327,6 +327,8 @@ model GroupMember {
   notifPrefsJson String?
   /// Note from an admin to the user whose join request is pending.
   requestNote String?
+  /// Name shown in this group only; null uses the profile display name.
+  displayName String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

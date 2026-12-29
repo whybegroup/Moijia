@@ -5,6 +5,7 @@
 import type { GroupAnnouncement } from './GroupAnnouncement';
 import type { MemberPlan } from './MemberPlan';
 import type { MembershipStatus } from './MembershipStatus';
+import type { Record_string_string_ } from './Record_string_string_';
 /**
  * Group scoped by membership - API returns only appropriate fields per user's status
  */
@@ -58,6 +59,10 @@ export type GroupScoped = {
     memberPlans?: Array<MemberPlan>;
     adminIds?: Array<string>;
     memberIds?: Array<string>;
+    /**
+     * Group-specific display names by user id. Members not listed use their profile name.
+     */
+    memberDisplayNames?: Record_string_string_;
     /**
      * Present when admin only
      */

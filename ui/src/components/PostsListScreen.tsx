@@ -298,6 +298,7 @@ export function PostsListScreen() {
   const [reactionDetailModal, setReactionDetailModal] = useState<{
     emoji: string;
     userIds: string[];
+    groupId?: string;
   } | null>(null);
 
   const groupIds = useMemo(() => groups.map((g) => g.id), [groups]);
@@ -344,10 +345,13 @@ export function PostsListScreen() {
     return map;
   }, [allUsers]);
 
-  const getUserDisplayName = useCallback((userId: string) => {
+  const getGroupUserDisplayName = useCallback((groupId: string | undefined, userId: string) => {
+    const custom = groupId ? groups.find((g) => g.id === groupId)?.memberDisplayNames?.[userId] : undefined;
     const u = usersById.get(userId);
-    return u?.displayName || u?.name || 'Unknown';
-  }, [usersById]);
+    return custom || u?.displayName || u?.name || 'Unknown';
+  }, [groups, usersById]);
+  const setDraftLightbox = (next: NonNullable<ForumPostImageLightboxState>) =>
+    setImageLightbox({ ...next, groupId: selectedGroupForPost ?? undefined });
 
   composerDraftRef.current = {
     body: newPostBody,
@@ -785,7 +789,7 @@ export function PostsListScreen() {
         const u = usersById.get(uid);
         return {
           id: uid,
-          displayName: u?.displayName || u?.name || 'Member',
+          displayName: group?.memberDisplayNames?.[uid] || u?.displayName || u?.name || 'Member',
           name: u?.name || '',
         };
       });
@@ -1141,7 +1145,7 @@ export function PostsListScreen() {
                   {newPostPhotoUrls.map((uri, i) => (
                     <View key={`${uri}-${i}`} style={styles.composerPhotoThumbWrap}>
                       <TouchableOpacity
-                        onPress={() => setImageLightbox({ urls: newPostPhotoUrls, index: i, onDelete: removeNewDraftMedia })}
+                        onPress={() => setDraftLightbox({ urls: newPostPhotoUrls, index: i, onDelete: removeNewDraftMedia })}
                         activeOpacity={0.9}
                       >
                         <ResolvableImage storedUrl={uri} style={styles.composerPhotoThumb} resizeMode="cover" />
@@ -1168,7 +1172,7 @@ export function PostsListScreen() {
                       <TouchableOpacity
                         style={styles.composerFileChipOpen}
                         onPress={() =>
-                          setImageLightbox({
+                          setDraftLightbox({
                             urls: newPostFileAttachments.map((f) => f.url),
                             index: i,
                             alts: newPostFileAttachments.map((f) => f.name || ''),
@@ -1329,6 +1333,12 @@ export function PostsListScreen() {
               const group = groups.find(g => g.id === post.groupId);
               const userColorHex = groupColors[post.groupId] || getDefaultGroupThemeFromName(group?.name || '');
               const p = getGroupColor(userColorHex);
+              const getUserDisplayName = (uid: string) => getGroupUserDisplayName(post.groupId, uid);
+              const setPostLightbox: typeof setImageLightbox = (next) =>
+                setImageLightbox((prev) => {
+                  const value = typeof next === 'function' ? next(prev) : next;
+                  return value && { ...value, groupId: post.groupId };
+                });
               const postOwner = usersById.get(post.userId);
               const { markdownSource, attachmentImages, attachmentFiles } =
                 splitStoredPostBody(post.body || '');
@@ -1490,7 +1500,7 @@ export function PostsListScreen() {
                               <View key={`${uri}-${i}`} style={styles.composerPhotoThumbWrap}>
                                 <TouchableOpacity
                                   onPress={() =>
-                                    setImageLightbox({
+                                    setPostLightbox({
                                       urls: editPostPhotoUrls,
                                       index: i,
                                       alts: editPostPhotoUrls.map(() => ''),
@@ -1528,7 +1538,7 @@ export function PostsListScreen() {
                                 <TouchableOpacity
                                   style={styles.composerFileChipOpen}
                                   onPress={() =>
-                                    setImageLightbox({
+                                    setPostLightbox({
                                       urls: editPostFileAttachments.map((f) => f.url),
                                       index: i,
                                       alts: editPostFileAttachments.map((f) => f.name || ''),
@@ -1620,7 +1630,7 @@ export function PostsListScreen() {
                         posterDisplayName={getUserDisplayName(post.userId)}
                         ownerAvatarSeed={postOwner?.avatarSeed ?? null}
                         ownerThumbnail={postOwner?.thumbnail ?? null}
-                        setImageLightbox={setImageLightbox}
+                        setImageLightbox={setPostLightbox}
                         onDeleteUrl={
                           canDeleteThisPostMedia
                             ? (url) => confirmDeleteOwnPostFile(post, url)
@@ -1641,7 +1651,7 @@ export function PostsListScreen() {
                               activeOpacity={isDeletedMediaUrl(image.url) ? 1 : 0.9}
                               disabled={isDeletedMediaUrl(image.url)}
                               onPress={() =>
-                                setImageLightbox({
+                                setPostLightbox({
                                   urls: attachmentImages.map((img) => img.url),
                                   index: idx,
                                   alts: attachmentImages.map((img) => img.alt || ''),
@@ -1673,7 +1683,7 @@ export function PostsListScreen() {
                             name={file.name}
                             textStyle={styles.postAttachmentFileText}
                             onPress={() =>
-                              setImageLightbox({
+                              setPostLightbox({
                                 urls: attachmentFiles.map((f) => f.url),
                                 index: idx,
                                 alts: attachmentFiles.map((f) => f.name || ''),
@@ -1696,7 +1706,7 @@ export function PostsListScreen() {
                             key={`${post.id}-existing-${entry.emoji}`}
                             style={styles.reactionBtn}
                             onPress={() => void applyReaction({ kind: 'post', id: post.id, groupId: post.groupId }, entry.emoji)}
-                            onLongPress={() => setReactionDetailModal({ emoji: entry.emoji, userIds: entry.userIds })}
+                            onLongPress={() => setReactionDetailModal({ emoji: entry.emoji, userIds: entry.userIds, groupId: post.groupId })}
                           >
                             <Text style={styles.reactionLabel}>
                               {entry.emoji} {entry.count}
@@ -1879,7 +1889,7 @@ export function PostsListScreen() {
                           }
                         }}
                         onOpenDraftPhoto={({ urls, index }) =>
-                          setImageLightbox({
+                          setPostLightbox({
                             urls,
                             index,
                             alts: urls.map(() => ''),
@@ -1920,7 +1930,7 @@ export function PostsListScreen() {
                         onToggleReaction={(commentId, emoji) =>
                           void applyReaction({ kind: 'comment', id: commentId, groupId: post.groupId }, emoji)
                         }
-                        onReactionChipLongPress={(payload) => setReactionDetailModal(payload)}
+                        onReactionChipLongPress={(payload) => setReactionDetailModal({ ...payload, groupId: post.groupId })}
                         onOpenFullReactionPicker={(commentId) =>
                           setReactionPickerTarget({ kind: 'comment', id: commentId, groupId: post.groupId })
                         }
@@ -1953,7 +1963,7 @@ export function PostsListScreen() {
                               posterDisplayName={getUserDisplayName(comment.userId)}
                               ownerAvatarSeed={owner?.avatarSeed ?? null}
                               ownerThumbnail={owner?.thumbnail ?? null}
-                              setImageLightbox={setImageLightbox}
+                              setImageLightbox={setPostLightbox}
                               onDeleteUrl={
                                 full &&
                                 canDeleteManagedMedia({
@@ -2086,15 +2096,15 @@ export function PostsListScreen() {
                     return (
                       <View key={`${reactionDetailModal.emoji}-${uid}`} style={styles.reactionDetailRow}>
                         <UserAvatar
-                          seed={getUserDisplayName(uid)}
+                          seed={getGroupUserDisplayName(reactionDetailModal.groupId, uid)}
                           backgroundColor={[user?.avatarSeed ?? '']}
                           thumbnail={user?.thumbnail}
                           size={28}
                         />
                         <Text style={styles.reactionDetailName}>
                           {uid === currentUserId
-                            ? `${getUserDisplayName(uid)} (you)`
-                            : getUserDisplayName(uid)}
+                            ? `${getGroupUserDisplayName(reactionDetailModal.groupId, uid)} (you)`
+                            : getGroupUserDisplayName(reactionDetailModal.groupId, uid)}
                         </Text>
                       </View>
                     );
@@ -2107,6 +2117,7 @@ export function PostsListScreen() {
       ) : null}
 
       <ImageLightboxModal
+        groupId={imageLightbox?.groupId}
         visible={imageLightbox !== null}
         urls={imageLightbox?.urls ?? []}
         names={imageLightbox?.alts}

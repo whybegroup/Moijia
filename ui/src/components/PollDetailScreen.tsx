@@ -2286,6 +2286,7 @@ export function PollDetailScreen({
           </View>
         </Modal>
         <ImageLightboxModal
+          groupId={resolvedGroupId}
           visible={coverLightbox !== null}
           urls={coverLightbox?.urls ?? []}
           index={coverLightbox?.index ?? 0}

@@ -25,6 +25,7 @@ export type ForumPostImageLightboxState = {
   index: number;
   alts?: string[];
   ownerName?: string;
+  groupId?: string;
   ownerAvatarSeed?: string | null;
   ownerThumbnail?: string | null;
   onDelete?: (url: string) => void;

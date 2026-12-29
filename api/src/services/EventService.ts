@@ -1,3 +1,4 @@
+import { GROUP_NAMES_SELECT, groupDisplayName, nameInGroup } from '../utils/groupDisplayNames';
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import {
@@ -53,7 +54,8 @@ const COMMENT_INCLUDE_FOR_API = {
   reactions: true,
   replyTo: {
     include: {
-      user: { select: { id: true, displayName: true, name: true } },
+      user: { select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT } },
+      event: { select: { groupId: true } },
       photos: true,
     },
   },
@@ -1325,7 +1327,8 @@ export class EventService {
 
       if (event && user) {
         const watcherIds = await this.getUserIdsWatchingEvent(eventId);
-        const body = `${user.displayName} is going to ${event.name}`;
+        const who = await groupDisplayName(prisma, event.groupId, user.id, user.displayName);
+        const body = `${who} is going to ${event.name}`;
         for (const uid of watcherIds) {
           if (uid === inputUserId) continue;
           await notificationService
@@ -1506,11 +1509,12 @@ export class EventService {
           where: { id: input.userId },
           select: { displayName: true },
         });
+        const whoName = await groupDisplayName(prisma, row.event.groupId, input.userId, who?.displayName || 'Someone');
         void notificationService
           .createForUser(
             row.userId,
             'New reaction on your comment',
-            `${who?.displayName || 'Someone'} reacted ${emoji} to your comment on "${row.event.name}"`,
+            `${whoName} reacted ${emoji} to your comment on "${row.event.name}"`,
             {
               type: 'comment_reaction',
               icon: emoji,
@@ -1580,11 +1584,17 @@ export class EventService {
     for (const m of groupMembers as any[]) {
       rowByUserId.set(m.userId, {
         userId: m.userId,
-        displayName: m.user.displayName,
+        displayName: m.displayName || m.user.displayName,
         name: m.user.name,
       });
     }
-    const memberRows = [...rowByUserId.values()];
+    const memberRows = [
+      ...rowByUserId.values(),
+      // Mentions written before a rename still match the profile name.
+      ...(groupMembers as any[])
+        .filter((m) => m.displayName)
+        .map((m): MemberRow => ({ userId: m.userId, displayName: m.user.displayName, name: m.user.name })),
+    ];
     const allowedGroupUserIds = new Set(rowByUserId.keys());
 
     const mentionRecipients = this.resolveEventCommentMentionRecipients(
@@ -1682,11 +1692,12 @@ export class EventService {
     });
 
     if (event && user) {
+      const authorName = await groupDisplayName(prisma, event.groupId, user.id, user.displayName);
       const commentSnippet = text || (photos.length > 0 ? 'shared a photo' : 'commented');
       const mentionRecipients = await this.notifyEventCommentMentions({
         event,
         authorId: input.userId,
-        authorDisplayName: user.displayName,
+        authorDisplayName: authorName,
         text,
         mentionedUserIds,
         commentSnippet,
@@ -1695,7 +1706,7 @@ export class EventService {
 
       // Everyone watching the event gets "New Comment" except the commenter and anyone already notified via @mention
       const watcherIds = await this.getUserIdsWatchingEvent(eventId);
-      const commentBody = `${user.displayName} ${commentSnippet} on ${event.name}`;
+      const commentBody = `${authorName} ${commentSnippet} on ${event.name}`;
       for (const uid of watcherIds) {
         if (uid === input.userId) continue;
         if (mentionRecipients.has(uid)) continue;
@@ -1810,7 +1821,7 @@ export class EventService {
       await this.notifyEventCommentMentions({
         event,
         authorId: input.actorId,
-        authorDisplayName: author.displayName,
+        authorDisplayName: await groupDisplayName(prisma, event.groupId, author.id, author.displayName),
         text: nextText,
         mentionedUserIds: input.mentionedUserIds,
         commentSnippet,
@@ -1960,7 +1971,7 @@ export class EventService {
       });
       if (suggester) {
         const startStrBody = timeSuggestionNotificationBody(
-          suggester.displayName,
+          await groupDisplayName(prisma, event.groupId, suggester.id, suggester.displayName),
           start,
           event.name,
           owner?.timeZone
@@ -2378,7 +2389,7 @@ export class EventService {
         preview: previewForReplyQuote(p.text, pPhotos.length),
         user: {
           id: p.user.id,
-          displayName: p.user.displayName,
+          displayName: p.event ? nameInGroup(p.user, p.event.groupId) : p.user.displayName,
           name: p.user.name,
         },
         photos: pPhotos,

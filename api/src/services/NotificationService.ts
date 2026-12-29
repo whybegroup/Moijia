@@ -1,3 +1,4 @@
+import { GROUP_NAMES_SELECT, nameInGroup } from '../utils/groupDisplayNames';
 import { PrismaClient } from '@prisma/client';
 import { Notification, NotificationInput } from '../models';
 import { notifTypeToPrefKey, parseNotifPrefsJson } from '../utils/notifPrefsCore';
@@ -364,7 +365,7 @@ export class NotificationService {
 
     const events = await prisma.event.findMany({
       where: { id: { in: eventIds } },
-      select: { id: true, name: true, start: true, end: true, isAllDay: true },
+      select: { id: true, groupId: true, name: true, start: true, end: true, isAllDay: true },
     });
     const byId = new Map(events.map((e) => [e.id, e]));
 
@@ -379,10 +380,10 @@ export class NotificationService {
     const suggesters = suggesterIds.length
       ? await prisma.user.findMany({
           where: { id: { in: suggesterIds } },
-          select: { id: true, displayName: true },
+          select: { id: true, displayName: true, name: true, groupMemberships: GROUP_NAMES_SELECT },
         })
       : [];
-    const nameById = new Map(suggesters.map((u) => [u.id, u.displayName]));
+    const suggesterById = new Map(suggesters.map((u) => [u.id, u]));
 
     return notifications.map((n) => {
       const ev = n.eventId ? byId.get(n.eventId) : undefined;
@@ -402,7 +403,8 @@ export class NotificationService {
               Math.abs(a.createdAt.getTime() - notifTs) - Math.abs(b.createdAt.getTime() - notifTs)
           )[0];
         if (!match) return n;
-        const who = nameById.get(match.suggestedBy) || 'Someone';
+        const suggester = suggesterById.get(match.suggestedBy);
+        const who = (suggester && nameInGroup(suggester, ev.groupId)) || 'Someone';
         return { ...n, body: timeSuggestionNotificationBody(who, match.start, ev.name, tz) };
       }
       return n;

@@ -36,7 +36,7 @@ import {
 import {
   useGroup,
   useGroupPosts,
-  useUsers,
+  useGroupUsers,
   useCreateGroupPost,
   useUpdateGroupPost,
   useDeleteGroupPost,
@@ -393,7 +393,7 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
   const [commentEditParentId, setCommentEditParentId] = useState<string | null>(null);
 
   const { data: group, isError, error: groupError, refetch: refetchGroup } = useGroup(groupId, currentUserId ?? '');
-  const { data: allUsers = [], refetch: refetchUsers } = useUsers();
+  const { data: allUsers = [], refetch: refetchUsers } = useGroupUsers(groupId);
   const {
     data: posts = [],
     isLoading: postsLoading,
@@ -2443,6 +2443,7 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
       ) : null}
 
       <ImageLightboxModal
+        groupId={groupId}
         visible={imageLightbox !== null}
         urls={imageLightbox?.urls ?? []}
         names={imageLightbox?.alts}

@@ -1,3 +1,4 @@
+import { useGroupDisplayNames } from '../hooks/api/useGroupUsers';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -71,6 +72,8 @@ type ImageLightboxModalProps = {
   urlMap?: Map<string, string> | Record<string, string>;
   onDelete?: (url: string) => void;
   deleting?: boolean;
+  /** Shows the uploader's display name for this group. */
+  groupId?: string;
 };
 
 const MIN_SCALE = 1;
@@ -109,7 +112,9 @@ export function ImageLightboxModal({
   urlMap,
   onDelete,
   deleting = false,
+  groupId,
 }: ImageLightboxModalProps) {
+  const groupNames = useGroupDisplayNames(visible ? groupId : undefined);
   const insets = useSafeAreaInsets();
   const { user: currentUser } = useCurrentUserContext();
   const { data: allUsers = [] } = useUsers();
@@ -143,7 +148,7 @@ export function ImageLightboxModal({
     (resolvedOwnerId && currentUser?.id === resolvedOwnerId ? currentUser : undefined) ||
     fromUserList ||
     (fetchedUser?.id === resolvedOwnerId ? fetchedUser : undefined);
-  const uploaderName = userDisplayName(uploader);
+  const uploaderName = (uploader && groupNames?.[uploader.id]) || userDisplayName(uploader);
   const resolvedTitle = uploaderName || title;
   const resolvedAvatar =
     uploaderName && uploader ? (
