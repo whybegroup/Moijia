@@ -473,7 +473,6 @@ export type GroupInfoField =
   | 'parent_group'
   | 'location'
   | 'category'
-  | 'keywords'
   | 'visibility';
 
 export interface GroupActivityActor {

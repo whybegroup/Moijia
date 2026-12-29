@@ -604,7 +604,6 @@ export class GroupService {
         requireApprovalToJoin: true,
         location: true,
         category: true,
-        keywordsJson: true,
         isPublic: true,
         sizeTier: true,
         coverPhotos: { ...GROUP_COVER_PHOTOS_INCLUDE, take: 1, select: { photoUrl: true } },
@@ -712,7 +711,6 @@ export class GroupService {
           requireApprovalToJoin: true,
           location: true,
           category: true,
-          keywordsJson: true,
           isPublic: true,
           sizeTier: true,
         },
@@ -737,7 +735,6 @@ export class GroupService {
         if (before.requireApprovalToJoin !== after.requireApprovalToJoin) fields.push('join_approval');
         if (clean(before.location) !== clean(after.location)) fields.push('location');
         if (clean(before.category) !== clean(after.category)) fields.push('category');
-        if (clean(before.keywordsJson) !== clean(after.keywordsJson)) fields.push('keywords');
         if (!!before.isPublic !== !!after.isPublic) fields.push('visibility');
         if (before.sizeTier !== after.sizeTier) fields.push('size');
         await recordGroupInfoUpdate(id, updatedBy, fields, after.name);

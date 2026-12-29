@@ -95,7 +95,7 @@ function fromLog(row: {
   targetId: string | null;
   detail: string | null;
   createdAt: Date;
-}): Entry {
+}): Entry | null {
   const base = { id: `log:${row.id}`, actorId: row.actorId, createdAt: row.createdAt };
   if (row.type === 'group_updated') {
     let parsed: { fields?: GroupInfoField[]; name?: string } = {};
@@ -104,7 +104,10 @@ function fromLog(row: {
     } catch {
       /* keep empty */
     }
-    return { ...base, type: 'group_updated', fields: parsed.fields ?? [], detail: parsed.name };
+    const rawFields = parsed.fields ?? [];
+    const fields = rawFields.filter((field) => (field as string) !== 'keywords');
+    if (rawFields.length > 0 && fields.length === 0) return null;
+    return { ...base, type: 'group_updated', fields, detail: parsed.name };
   }
   if (MEMBERSHIP_TYPES.includes(row.type)) {
     const target = row.targetId ?? undefined;
@@ -355,7 +358,7 @@ async function loadEntries(groupId: string, userId: string, take?: number): Prom
       targetId: a.announcementId,
       detail: snippet(a.body),
     })),
-    ...logs.map(fromLog),
+    ...logs.map(fromLog).filter((entry): entry is Entry => !!entry),
   ];
 
   all.sort((a, b) => {

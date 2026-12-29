@@ -12,6 +12,5 @@ export enum GroupInfoField {
     PARENT_GROUP = 'parent_group',
     LOCATION = 'location',
     CATEGORY = 'category',
-    KEYWORDS = 'keywords',
     VISIBILITY = 'visibility',
 }

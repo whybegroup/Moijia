@@ -29,7 +29,6 @@ const FIELD_LABELS: Record<string, string> = {
   join_approval: 'join approval setting',
   location: 'location',
   category: 'category',
-  keywords: 'keywords',
   visibility: 'visibility',
   size: 'size',
   parent_group: 'parent group',
@@ -59,7 +58,6 @@ const FIELD_ICONS: Record<string, IconName> = {
   join_approval: 'lock-closed-outline',
   location: 'location-outline',
   category: 'pricetag-outline',
-  keywords: 'search-outline',
   visibility: 'eye-outline',
   parent_group: 'git-network-outline',
 };
@@ -190,6 +188,11 @@ export function GroupActivitySection({
     return (data?.pages ?? []).flatMap((p) => p.items).filter((item) => {
       if (seen.has(item.id)) return false;
       seen.add(item.id);
+      if (item.type === 'group_updated') {
+        const rawFields = item.fields ?? [];
+        const fields = rawFields.filter((f) => (f as string) !== 'keywords');
+        if (rawFields.length > 0 && fields.length === 0) return false;
+      }
       return true;
     });
   }, [data]);
@@ -240,7 +243,10 @@ export function GroupActivitySection({
       case 'announcement_updated':
         return ['updated announcement ', { text: detail || 'Announcement', onPress: () => onShowAnnouncement(id) }];
       case 'group_updated': {
-        const fields = (item.fields ?? []).map((f) => FIELD_LABELS[f]).filter(Boolean);
+        const fields = (item.fields ?? [])
+          .filter((f) => (f as string) !== 'keywords')
+          .map((f) => FIELD_LABELS[f])
+          .filter(Boolean);
         if (fields.length === 1 && fields[0] === 'name' && detail) {
           return ['renamed the group to ', { text: detail, onPress: onShowGroup }];
         }
