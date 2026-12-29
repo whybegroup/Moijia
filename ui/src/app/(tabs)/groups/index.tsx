@@ -16,7 +16,7 @@ import { ListAdCard } from '../../../components/ListAdCard';
 import { useAdsEnabled } from '../../../hooks/useAdsEnabled';
 import { formatPlanDate } from '../../../utils/groupPlanPeriod';
 import { GROUP_TIERS, parseSizeTier, type GroupSizeTier } from '../../../utils/groupTiers';
-import { groupAnnouncements } from '../../../utils/groupAnnouncements';
+import { locationDisplayLines } from '../../../utils/locationSuggestions';
 import { apiErrorMessage } from '../../../utils/apiErrors';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
 
@@ -52,12 +52,25 @@ function GroupCard({
 }: GroupCardProps) {
   const userColorHex = groupColors[g.id] || getDefaultGroupThemeFromName(g.name);
   const p = getGroupColor(userColorHex);
-  const announcements = groupAnnouncements(g);
-  const announcementTrim = (announcements[0]?.entries[0]?.body ?? '').trim();
+  const location = locationDisplayLines(g);
   const evCount = events.filter((e) => {
     const start = new Date(e.start);
     return e.groupId === g.id && start >= now && start <= upcomingWeekEnd;
   }).length;
+  const membershipBadge =
+    g.membershipStatus === 'pending' ? (
+      <View style={[styles.adminBadge, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
+        <Text style={[styles.adminBadgeText, { color: '#B45309' }]}>Pending</Text>
+      </View>
+    ) : g.ownerId === currentUserId ? (
+      <View style={[styles.adminBadge, { backgroundColor: '#FEF9C3', borderColor: '#EAB308' }]}>
+        <Text style={[styles.adminBadgeText, { color: '#854D0E' }]}>Owner</Text>
+      </View>
+    ) : g.membershipStatus === 'admin' ? (
+      <View style={styles.adminBadge}>
+        <Text style={styles.adminBadgeText}>Admin</Text>
+      </View>
+    ) : null;
 
   return (
     <View
@@ -68,94 +81,88 @@ function GroupCard({
         selection?.checked && styles.groupItemCardChecked,
       ]}
     >
-      <View style={[styles.row, selection && styles.rowSelectable]}>
-        <Pressable
-          onPress={selection ? selection.onToggle : () => onOpenGroup(g.id)}
-          disabled={selection?.disabled}
-          style={styles.rowPress}
-          accessibilityRole={selection ? 'checkbox' : 'button'}
-          accessibilityLabel={selection ? `Keep ${g.name}` : g.name}
-          accessibilityState={
-            selection ? { checked: selection.checked, disabled: selection.disabled } : undefined
-          }
-          aria-checked={selection?.checked}
-        >
-          {selection ? (
-            <View
-              style={[
-                styles.checkbox,
-                selection.checked && styles.checkboxChecked,
-                selection.disabled && !selection.checked && styles.checkboxDisabled,
-              ]}
-            >
-              {selection.checked ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
-            </View>
-          ) : null}
-          <View style={styles.rowBody}>
-            <View style={[styles.groupIconOuter, { backgroundColor: p.cal }]}>
-              <View style={styles.groupIconInner}>
-                <GroupAvatar seed={g.avatarSeed} thumbnail={g.thumbnail} name={g.name} size={44} />
-              </View>
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.groupName}>{g.name}</Text>
-              <View style={styles.groupMetaRow}>
-                <Ionicons name="people-outline" size={13} color={Colors.textMuted} />
-                <Text style={styles.groupMeta}>{g.memberCount} members</Text>
-              </View>
-              {evCount > 0 ? (
-                <View style={styles.groupMetaRow}>
-                  <Ionicons name="calendar-outline" size={13} color={Colors.textMuted} />
-                  <Text style={styles.groupMeta}>{evCount} upcoming events</Text>
-                </View>
-              ) : null}
-              {announcementTrim ? (
-                <View style={styles.groupAnnouncementRow}>
-                  <Ionicons name="megaphone-outline" size={14} color={Colors.announcement} style={{ flexShrink: 0 }} />
-                  <Text style={styles.groupAnnouncementText} numberOfLines={1} ellipsizeMode="tail">
-                    {announcementTrim}
-                  </Text>
-                  {announcements.length > 1 ? (
-                    <Text style={styles.groupAnnouncementMore}>{`+${announcements.length - 1}`}</Text>
-                  ) : null}
-                </View>
-              ) : null}
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {g.membershipStatus === 'pending' && (
-                <View style={[styles.adminBadge, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
-                  <Text style={[styles.adminBadgeText, { color: '#B45309' }]}>Pending</Text>
-                </View>
-              )}
-              {g.ownerId === currentUserId && (
-                <View style={[styles.adminBadge, { backgroundColor: '#FEF9C3', borderColor: '#EAB308' }]}>
-                  <Text style={[styles.adminBadgeText, { color: '#854D0E' }]}>Owner</Text>
-                </View>
-              )}
-              {g.membershipStatus === 'admin' && g.ownerId !== currentUserId && (
-                <View style={styles.adminBadge}>
-                  <Text style={styles.adminBadgeText}>Admin</Text>
-                </View>
-              )}
-            </View>
-          </View>
-        </Pressable>
-        {selection ? null : (
+      <View style={[styles.cardBody, selection && styles.rowSelectable]}>
+        <View style={styles.row}>
           <Pressable
-            onPress={() => onToggleFavorite(g.id)}
-            hitSlop={6}
-            style={styles.favoriteButton}
-            accessibilityRole="button"
-            accessibilityLabel={isFavorite ? `Remove ${g.name} from favorites` : `Add ${g.name} to favorites`}
-            accessibilityState={{ selected: isFavorite }}
+            onPress={selection ? selection.onToggle : () => onOpenGroup(g.id)}
+            disabled={selection?.disabled}
+            style={styles.rowPress}
+            accessibilityRole={selection ? 'checkbox' : 'button'}
+            accessibilityLabel={selection ? `Keep ${g.name}` : g.name}
+            accessibilityState={
+              selection ? { checked: selection.checked, disabled: selection.disabled } : undefined
+            }
+            aria-checked={selection?.checked}
           >
-            <Ionicons
-              name={isFavorite ? 'star' : 'star-outline'}
-              size={20}
-              color={isFavorite ? '#EAB308' : Colors.textMuted}
-            />
+            {selection ? (
+              <View
+                style={[
+                  styles.checkbox,
+                  selection.checked && styles.checkboxChecked,
+                  selection.disabled && !selection.checked && styles.checkboxDisabled,
+                ]}
+              >
+                {selection.checked ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+              </View>
+            ) : null}
+            <View style={styles.rowBody}>
+              <View style={styles.groupNameRow}>
+                <View style={[styles.groupIconOuter, { backgroundColor: p.cal }]}>
+                  <View style={styles.groupIconInner}>
+                    <GroupAvatar seed={g.avatarSeed} thumbnail={g.thumbnail} name={g.name} size={22} />
+                  </View>
+                </View>
+                <Text style={styles.groupName} numberOfLines={1}>
+                  {g.name}
+                </Text>
+                {membershipBadge}
+              </View>
+              <View style={styles.groupDetails}>
+                <View style={styles.groupMetaRow}>
+                  <Ionicons name="people-outline" size={13} color={Colors.textMuted} />
+                  <Text style={styles.groupMeta}>{g.memberCount} members</Text>
+                </View>
+                {evCount > 0 ? (
+                  <View style={styles.groupMetaRow}>
+                    <Ionicons name="calendar-outline" size={13} color={Colors.textMuted} />
+                    <Text style={styles.groupMeta}>{evCount} upcoming events</Text>
+                  </View>
+                ) : null}
+                {location ? (
+                  <View style={[styles.groupMetaRow, styles.groupLocationRow]}>
+                    <Ionicons name="location-outline" size={13} color={Colors.textMuted} style={styles.groupLocationIcon} />
+                    <View style={styles.groupLocationText}>
+                      <Text style={styles.groupMeta} numberOfLines={1}>
+                        {location.name}
+                      </Text>
+                      {location.address ? (
+                        <Text style={styles.groupMeta} numberOfLines={2}>
+                          {location.address}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            </View>
           </Pressable>
-        )}
+          {selection ? null : (
+            <Pressable
+              onPress={() => onToggleFavorite(g.id)}
+              hitSlop={6}
+              style={styles.favoriteButton}
+              accessibilityRole="button"
+              accessibilityLabel={isFavorite ? `Remove ${g.name} from favorites` : `Add ${g.name} to favorites`}
+              accessibilityState={{ selected: isFavorite }}
+            >
+              <Ionicons
+                name={isFavorite ? 'star' : 'star-outline'}
+                size={20}
+                color={isFavorite ? '#EAB308' : Colors.textMuted}
+              />
+            </Pressable>
+          )}
+        </View>
       </View>
       {warningNote ? (
         <View style={styles.warningBanner} accessibilityRole="alert">
@@ -414,19 +421,26 @@ const styles = createThemedStyles(() => ({
     overflow: 'hidden',
   },
   groupItemCardChecked: { borderColor: Colors.going },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 },
+  cardBody: { paddingTop: 12, paddingBottom: 12, paddingLeft: 14, paddingRight: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
   rowSelectable: { paddingRight: 14 },
   rowPress: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 12,
-    paddingVertical: 14,
-    paddingLeft: 14,
   },
-  favoriteButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
-  rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
+  favoriteButton: { width: 36, height: 24, alignItems: 'center', justifyContent: 'center' },
+  rowBody: { flex: 1, minWidth: 0, gap: 2 },
+  groupNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
+    minHeight: 24,
+    marginBottom: 6,
+  },
   checkbox: {
     width: 22,
     height: 22,
@@ -439,48 +453,30 @@ const styles = createThemedStyles(() => ({
   checkboxChecked: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
   checkboxDisabled: { opacity: 0.35 },
   groupIconOuter: {
-    width: 46,
-    height: 46,
-    borderRadius: groupAvatarBorderRadius(44) + 1,
+    width: 24,
+    height: 24,
+    borderRadius: groupAvatarBorderRadius(22) + 1,
     padding: 1,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   groupIconInner: {
-    width: 44,
-    height: 44,
-    borderRadius: groupAvatarBorderRadius(44),
+    width: 22,
+    height: 22,
+    borderRadius: groupAvatarBorderRadius(22),
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.bg,
   },
-  groupName: { fontSize: 15, fontFamily: Fonts.regular, color: Colors.text, marginBottom: 2 },
+  groupName: { flex: 1, minWidth: 0, fontSize: 15, fontFamily: Fonts.regular, color: Colors.text },
+  groupDetails: { gap: 2 },
   groupMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
   groupMeta: { fontSize: 12, color: Colors.textMuted, fontFamily: Fonts.regular, flexShrink: 1 },
-  groupAnnouncementRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 6,
-    minWidth: 0,
-  },
-  groupAnnouncementMore: {
-    flexShrink: 0,
-    fontSize: 13,
-    fontFamily: Fonts.semiBold,
-    color: Colors.announcement,
-    lineHeight: 18,
-  },
-  groupAnnouncementText: {
-    flexShrink: 1,
-    minWidth: 0,
-    fontSize: 13,
-    fontFamily: Fonts.medium,
-    color: Colors.announcement,
-    lineHeight: 18,
-  },
+  groupLocationRow: { alignItems: 'flex-start' },
+  groupLocationIcon: { marginTop: 1 },
+  groupLocationText: { flex: 1, minWidth: 0 },
   adminBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,

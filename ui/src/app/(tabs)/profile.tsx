@@ -348,7 +348,11 @@ export default function ProfileScreen() {
     suppressMissingAccountLogout();
     await clearConfirmedAccount();
     try {
-      await logOutRevenueCat();
+      try {
+        await logOutRevenueCat();
+      } catch (err) {
+        console.warn('[billing] logout failed', err);
+      }
       queryClient.clear();
       if (userId) {
         await deleteUser.mutateAsync(userId);

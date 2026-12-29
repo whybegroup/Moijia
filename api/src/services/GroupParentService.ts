@@ -83,12 +83,13 @@ async function toSummary(groupId: string, userId: string): Promise<GroupRelation
 async function siblingSummaries(
   groupId: string,
   parentId: string | null,
-  userId: string
+  userId: string,
+  visibility: 'all' | 'member' | 'public' = 'all'
 ): Promise<GroupRelationSummary[]> {
   const rows = parentId
     ? await prisma.group.findMany({
         where: { parentId, deletedAt: null },
-        select: { id: true },
+        select: { id: true, isPublic: true },
         orderBy: { name: 'asc' },
       })
     : await prisma.group.findMany({
@@ -97,12 +98,23 @@ async function siblingSummaries(
           deletedAt: null,
           members: { some: { userId, status: 'active' } },
         },
-        select: { id: true },
+        select: { id: true, isPublic: true },
         orderBy: { name: 'asc' },
       });
   const ids = rows.map((row) => row.id);
   if (!ids.includes(groupId)) ids.unshift(groupId);
-  return Promise.all(ids.map((id) => toSummary(id, userId)));
+  const summaries = await Promise.all(ids.map((id) => toSummary(id, userId)));
+  if (visibility === 'member') {
+    return summaries.filter((s) => s.groupId === groupId || s.membershipStatus !== 'none');
+  }
+  if (visibility === 'public') {
+    const publicIds = new Set(rows.filter((row) => row.isPublic).map((row) => row.id));
+    publicIds.add(groupId);
+    return summaries.filter(
+      (s) => s.groupId === groupId || s.membershipStatus !== 'none' || publicIds.has(s.groupId)
+    );
+  }
+  return summaries;
 }
 
 async function wouldCreateCycle(childGroupId: string, parentGroupId: string): Promise<boolean> {
@@ -134,30 +146,41 @@ export async function resolveParentByInviteCode(inviteCode: string) {
 
 export class GroupParentService {
   public async getHierarchy(groupId: string, userId: string): Promise<GroupHierarchy> {
-    const member = await requireActiveMember(groupId, userId);
-    const isAdmin = member.role === 'admin' || member.role === 'owner';
     const group = await prisma.group.findUnique({
       where: { id: groupId },
-      select: { id: true, parentId: true, deletedAt: true },
+      select: { id: true, parentId: true, deletedAt: true, isPublic: true },
     });
     if (!group || group.deletedAt) throw httpError(404, 'Group not found');
 
+    const member = await prisma.groupMember.findUnique({
+      where: { groupId_userId: { groupId, userId } },
+      select: { status: true, role: true },
+    });
+    const isActive = member?.status === 'active';
+    if (!isActive && !group.isPublic) throw httpError(403, 'Must be an active member');
+    const isAdmin = isActive && (member?.role === 'admin' || member?.role === 'owner');
+
     const parent = group.parentId ? await toSummary(group.parentId, userId).catch(() => null) : null;
 
-    const pendingParentRow = await prisma.groupParentRequest.findFirst({
-      where: { childGroupId: groupId, status: 'pending' },
-      select: { parentGroupId: true },
-    });
+    const pendingParentRow = isActive
+      ? await prisma.groupParentRequest.findFirst({
+          where: { childGroupId: groupId, status: 'pending' },
+          select: { parentGroupId: true },
+        })
+      : null;
     const pendingParent = pendingParentRow
       ? await toSummary(pendingParentRow.parentGroupId, userId).catch(() => null)
       : null;
 
     const childRows = await prisma.group.findMany({
       where: { parentId: groupId, deletedAt: null },
-      select: { id: true },
+      select: { id: true, isPublic: true },
       orderBy: { name: 'asc' },
     });
-    const children = await Promise.all(childRows.map((row) => toSummary(row.id, userId)));
+    const visibleChildRows = isActive
+      ? childRows
+      : childRows.filter((row) => row.isPublic);
+    const children = await Promise.all(visibleChildRows.map((row) => toSummary(row.id, userId)));
 
     let pendingChildren: GroupRelationSummary[] = [];
     if (isAdmin) {
@@ -175,12 +198,18 @@ export class GroupParentService {
   }
 
   public async getBreadcrumb(groupId: string, userId: string): Promise<GroupBreadcrumbTrail> {
+    const group = await prisma.group.findUnique({
+      where: { id: groupId },
+      select: { id: true, deletedAt: true, isPublic: true },
+    });
+    if (!group || group.deletedAt) throw httpError(404, 'Group not found');
     const member = await prisma.groupMember.findUnique({
       where: { groupId_userId: { groupId, userId } },
       select: { status: true },
     });
     const isPending = member?.status === 'pending';
-    if (member?.status !== 'active' && !isPending) throw httpError(403, 'Must be an active member');
+    const isActive = member?.status === 'active';
+    if (!isActive && !isPending && !group.isPublic) throw httpError(403, 'Must be an active member');
     const chain: { id: string; name: string; parentId: string | null }[] = [];
     let current: string | null = groupId;
     const seen = new Set<string>();
@@ -202,14 +231,16 @@ export class GroupParentService {
 
     const path = await Promise.all(
       chain.map(async (node) => {
-        const siblings = await siblingSummaries(node.id, node.parentId, userId);
+        const siblings = await siblingSummaries(
+          node.id,
+          node.parentId,
+          userId,
+          isPending ? 'member' : isActive ? 'all' : 'public'
+        );
         return {
           groupId: node.id,
           name: node.name,
-          // Pending members see the path itself but not unrelated sibling groups.
-          siblings: isPending
-            ? siblings.filter((s) => s.groupId === node.id || s.membershipStatus !== 'none')
-            : siblings,
+          siblings,
         };
       })
     );

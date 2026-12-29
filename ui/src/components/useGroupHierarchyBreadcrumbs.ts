@@ -12,10 +12,12 @@ export function useGroupHierarchyBreadcrumbs(
   const enabled = !!groupId && !!currentUserId;
   const { data: group } = useGroup(groupId ?? '', currentUserId ?? '', { enabled });
   const isOutsider = group?.membershipStatus === 'none';
+  const canReadTrail = !!group && (group.membershipStatus !== 'none' || !!group.isPublic);
   const { data: trail } = useGroupBreadcrumb(groupId ?? '', currentUserId ?? '', {
-    enabled: enabled && !isOutsider,
+    enabled: enabled && canReadTrail,
   });
-  const needsFallback = isOutsider || (group?.membershipStatus === 'pending' && !trail?.path?.length);
+  const needsFallback =
+    (isOutsider && !group?.isPublic) || (group?.membershipStatus === 'pending' && !trail?.path?.length);
   const { data: related } = useRelatedGroupHierarchy(groupId ?? '', currentUserId ?? '', enabled && needsFallback);
   const relatedParentId = related?.parent?.groupId;
   const relatedParentName = related?.parent?.name;

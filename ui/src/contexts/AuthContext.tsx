@@ -128,7 +128,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = useCallback(async () => {
     await clearConfirmedAccount();
-    await logOutRevenueCat();
+    try {
+      await logOutRevenueCat();
+    } catch (err) {
+      console.warn('[billing] logout failed', err);
+    }
     queryClient.clear();
     await firebaseSignOut();
     applyUser(null);

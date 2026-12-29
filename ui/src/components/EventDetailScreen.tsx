@@ -66,6 +66,7 @@ import {
   useEvent,
   useGroup,
   useJoinGroup,
+  useLeaveGroup,
   useGroupUsers,
   useCreateOrUpdateRSVP,
   useDeleteRSVP,
@@ -1029,6 +1030,8 @@ export function EventDetailScreen({
     );
   }, [currentUserId, group]);
   const joinGroupMutation = useJoinGroup();
+  const leaveGroupMutation = useLeaveGroup();
+  const joinRequestPending = group?.membershipStatus === MembershipStatus.PENDING;
 
   const comments = useMemo(() => {
     const eventDetailed = ev as EventDetailed | undefined;
@@ -2881,147 +2884,139 @@ export function EventDetailScreen({
           </View>
         </View>
 
+        {coverPhotosForDisplay.length > 0 || canEditPhotos ? (
         <View style={[styles.eventScrollInset, styles.eventSectionGap]}>
           <Text style={styles.eventSectionLabel}>
             Photos{coverPhotosForDisplay.length > 0 ? ` · ${coverPhotosForDisplay.length}` : ''}
           </Text>
           <View style={styles.eventMainCard}>
-            {coverPhotosForDisplay.length > 0 || canEditPhotos ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={{
-                  borderBottomWidth: canEditPhotos ? StyleSheet.hairlineWidth : 0,
-                  borderBottomColor: Colors.border,
-                }}
-                contentContainerStyle={{ gap: 4, paddingVertical: 10, paddingHorizontal: 16 }}
-              >
-                {canEditPhotos ? (
-                  <AddImageButton
-                    tile
-                    triggerIconName="camera-outline"
-                    label="Add photo"
-                    busy={coverPhotoBusy}
-                    disabled={coverPhotoBusy}
-                    onTakePhoto={addCoverPhotoFromCamera}
-                    onChooseFromLibrary={addCoverPhotoFromPicker}
-                    onInsertLink={async (url) => {
-                      if (!url.trim()) return;
-                      await addCoverPhoto(url.trim());
-                    }}
-                  />
-                ) : null}
-                {coverPhotosForDisplay.map((uri, i) => (
-                  <View key={`${uri}-${i}`} style={{ position: 'relative' }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{
+                borderBottomWidth: canEditPhotos ? StyleSheet.hairlineWidth : 0,
+                borderBottomColor: Colors.border,
+              }}
+              contentContainerStyle={{ gap: 4, paddingVertical: 10, paddingHorizontal: 16 }}
+            >
+              {canEditPhotos ? (
+                <AddImageButton
+                  tile
+                  triggerIconName="camera-outline"
+                  label="Add photo"
+                  busy={coverPhotoBusy}
+                  disabled={coverPhotoBusy}
+                  onTakePhoto={addCoverPhotoFromCamera}
+                  onChooseFromLibrary={addCoverPhotoFromPicker}
+                  onInsertLink={async (url) => {
+                    if (!url.trim()) return;
+                    await addCoverPhoto(url.trim());
+                  }}
+                />
+              ) : null}
+              {coverPhotosForDisplay.map((uri, i) => (
+                <View key={`${uri}-${i}`} style={{ position: 'relative' }}>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setLightbox({
+                        urls: coverPhotosForDisplay,
+                        index: i,
+                        name: getUserSafe(ev.createdBy).displayName,
+                        ts: new Date(ev.createdAt),
+                        onDelete: canEditPhotos ? confirmRemoveEventCoverPhoto : undefined,
+                      })
+                    }
+                    activeOpacity={0.9}
+                  >
+                    <ResolvableImage
+                      storedUrl={uri}
+                      urlMap={resolvedImageMap}
+                      style={{
+                        width: 80,
+                        height: 80,
+                        borderRadius: Radius.lg,
+                        backgroundColor: Colors.bg,
+                        borderWidth: StyleSheet.hairlineWidth,
+                        borderColor: Colors.border,
+                      }}
+                      resizeMode="cover"
+                    />
+                  </TouchableOpacity>
+                  {canEditPhotos ? (
                     <TouchableOpacity
-                      onPress={() =>
-                        setLightbox({
-                          urls: coverPhotosForDisplay,
-                          index: i,
-                          name: getUserSafe(ev.createdBy).displayName,
-                          ts: new Date(ev.createdAt),
-                          onDelete: canEditPhotos ? confirmRemoveEventCoverPhoto : undefined,
-                        })
-                      }
-                      activeOpacity={0.9}
+                      onPress={() => void removeCoverPhotoAt(i)}
+                      style={styles.carouselRemoveThumb}
                     >
-                      <ResolvableImage
-                        storedUrl={uri}
-                        urlMap={resolvedImageMap}
-                        style={{
-                          width: 80,
-                          height: 80,
-                          borderRadius: Radius.lg,
-                          backgroundColor: Colors.bg,
-                          borderWidth: StyleSheet.hairlineWidth,
-                          borderColor: Colors.border,
-                        }}
-                        resizeMode="cover"
-                      />
+                      <Ionicons name="close" size={11} color={Colors.accentFg} />
                     </TouchableOpacity>
-                    {canEditPhotos ? (
-                      <TouchableOpacity
-                        onPress={() => void removeCoverPhotoAt(i)}
-                        style={styles.carouselRemoveThumb}
-                      >
-                        <Ionicons name="close" size={11} color={Colors.accentFg} />
-                      </TouchableOpacity>
-                    ) : null}
-                  </View>
-                ))}
-              </ScrollView>
-            ) : (
-              <View style={styles.photosEmptyBody}>
-                <Text style={styles.photosEmptyText}>No photos</Text>
-              </View>
-            )}
+                  ) : null}
+                </View>
+              ))}
+            </ScrollView>
           </View>
         </View>
+        ) : null}
 
+        {attachmentsForDisplay.length > 0 || canEditAttachments ? (
         <View style={[styles.eventScrollInset, styles.eventSectionGap]}>
           <Text style={styles.eventSectionLabel}>
             Files{attachmentsForDisplay.length > 0 ? ` · ${attachmentsForDisplay.length}` : ''}
           </Text>
           <View style={styles.eventMainCard}>
-            {attachmentsForDisplay.length > 0 || canEditAttachments ? (
-              <View style={styles.eventFilesBody}>
-                {attachmentsForDisplay.map((file, i) => (
-                  <View key={`${file.url}-${i}`} style={styles.eventFileRow}>
-                    <PostAttachmentFileRow
-                      url={file.url}
-                      name={file.fileName}
-                      textStyle={styles.eventFileName}
+            <View style={styles.eventFilesBody}>
+              {attachmentsForDisplay.map((file, i) => (
+                <View key={`${file.url}-${i}`} style={styles.eventFileRow}>
+                  <PostAttachmentFileRow
+                    url={file.url}
+                    name={file.fileName}
+                    textStyle={styles.eventFileName}
+                    onPress={() =>
+                      setLightbox({
+                        urls: attachmentsForDisplay.map((f) => f.url),
+                        index: i,
+                        names: attachmentsForDisplay.map((f) => f.fileName || ''),
+                        name: getUserSafe(ev.createdBy).displayName,
+                        ts: new Date(ev.createdAt),
+                        onDelete: canEditAttachments
+                          ? (url) => confirmRemoveEventAttachment(url)
+                          : undefined,
+                      })
+                    }
+                  />
+                  {canEditAttachments ? (
+                    <TouchableOpacity
                       onPress={() =>
-                        setLightbox({
-                          urls: attachmentsForDisplay.map((f) => f.url),
-                          index: i,
-                          names: attachmentsForDisplay.map((f) => f.fileName || ''),
-                          name: getUserSafe(ev.createdBy).displayName,
-                          ts: new Date(ev.createdAt),
-                          onDelete: canEditAttachments
-                            ? (url) => confirmRemoveEventAttachment(url)
-                            : undefined,
-                        })
+                        confirmDestructive(
+                          'Delete file?',
+                          'This file will be removed from the event and deleted.',
+                          () => confirmRemoveEventAttachment(file.url)
+                        )
                       }
-                    />
-                    {canEditAttachments ? (
-                      <TouchableOpacity
-                        onPress={() =>
-                          confirmDestructive(
-                            'Delete file?',
-                            'This file will be removed from the event and deleted.',
-                            () => confirmRemoveEventAttachment(file.url)
-                          )
-                        }
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityLabel="Remove attached file"
-                        style={styles.eventFileRemove}
-                      >
-                        <Ionicons name="close" size={14} color={Colors.textSub} />
-                      </TouchableOpacity>
-                    ) : null}
-                  </View>
-                ))}
-                {canEditAttachments ? (
-                  <TouchableOpacity
-                    style={[styles.eventAttachBtn, attachmentBusy && styles.postBtnDisabled]}
-                    onPress={() => void attachFilesToEvent()}
-                    disabled={attachmentBusy}
-                    accessibilityRole="button"
-                    accessibilityLabel="Attach file"
-                  >
-                    <Ionicons name="attach-outline" size={16} color={Colors.textSub} />
-                    <Text style={styles.eventAttachBtnText}>Attach file</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            ) : (
-              <View style={styles.photosEmptyBody}>
-                <Text style={styles.photosEmptyText}>No files</Text>
-              </View>
-            )}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityLabel="Remove attached file"
+                      style={styles.eventFileRemove}
+                    >
+                      <Ionicons name="close" size={14} color={Colors.textSub} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              ))}
+              {canEditAttachments ? (
+                <TouchableOpacity
+                  style={[styles.eventAttachBtn, attachmentBusy && styles.postBtnDisabled]}
+                  onPress={() => void attachFilesToEvent()}
+                  disabled={attachmentBusy}
+                  accessibilityRole="button"
+                  accessibilityLabel="Attach file"
+                >
+                  <Ionicons name="attach-outline" size={16} color={Colors.textSub} />
+                  <Text style={styles.eventAttachBtnText}>Attach file</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </View>
         </View>
+        ) : null}
 
         {canEditLive ? (
           <View style={[styles.eventScrollInset, styles.eventSectionGap]}>
@@ -3126,32 +3121,92 @@ export function EventDetailScreen({
 
         {!canCollaborateActivities ? (
           <View style={[styles.eventScrollInset, styles.eventSectionGap]}>
-            <View style={styles.eventMainCard}>
-              <View style={{ padding: 16, gap: 10 }}>
-                <Text style={styles.eventSectionLabel}>Join to participate</Text>
-                <Text style={{ color: Colors.textSub, fontFamily: Fonts.regular, fontSize: 14 }}>
-                  RSVP, comments, and tasks are available after you join {group?.name ?? 'this group'}.
-                </Text>
-                <TouchableOpacity
-                  onPress={() => {
-                    if (!currentUserId || !resolvedGroupId || joinGroupMutation.isPending) return;
-                    void joinGroupMutation.mutateAsync({ groupId: resolvedGroupId, userId: currentUserId }).then(() => {
-                      void refetchEvent();
-                      void refetchGroup();
-                    });
-                  }}
-                  style={{
-                    alignSelf: 'flex-start',
-                    backgroundColor: Colors.accent,
-                    borderRadius: 10,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                  }}
-                >
-                  <Text style={{ color: Colors.accentFg, fontFamily: Fonts.bold }}>
-                    {group?.requireApprovalToJoin ? 'Request to join' : 'Join group'}
-                  </Text>
-                </TouchableOpacity>
+            <Text style={styles.eventSectionLabel}>Join to participate</Text>
+            <View style={[styles.eventMainCard, joinRequestPending ? styles.joinParticipatePendingCard : null]}>
+              <View style={styles.joinParticipateBody}>
+                <View style={styles.joinParticipateHeader}>
+                  <View style={[styles.joinParticipateIcon, joinRequestPending ? styles.joinParticipateIconPending : null]}>
+                    <Ionicons
+                      name={joinRequestPending ? 'hourglass-outline' : 'people-outline'}
+                      size={20}
+                      color={joinRequestPending ? Colors.maybe : Colors.text}
+                    />
+                  </View>
+                  <View style={styles.joinParticipateCopy}>
+                    <Text style={styles.joinParticipateTitle}>
+                      {joinRequestPending ? 'Requested' : `Join ${group?.name ?? 'this group'}`}
+                    </Text>
+                    <Text style={styles.joinParticipateText}>
+                      {joinRequestPending
+                        ? 'Your request is waiting for approval. RSVP, comments, and tasks unlock after you join.'
+                        : 'RSVP, comments, and tasks are available after you join.'}
+                    </Text>
+                  </View>
+                </View>
+                {joinRequestPending ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (!currentUserId || !resolvedGroupId || leaveGroupMutation.isPending) return;
+                      const cancel = () => {
+                        void leaveGroupMutation.mutateAsync({
+                          groupId: resolvedGroupId,
+                          userId: currentUserId,
+                        }).then(() => {
+                          void refetchEvent();
+                          void refetchGroup();
+                        });
+                      };
+                      if (Platform.OS === 'web') {
+                        if (window.confirm(`Cancel request to join ${group?.name ?? 'this group'}?`)) cancel();
+                        return;
+                      }
+                      Alert.alert(
+                        'Cancel request',
+                        `Cancel request to join ${group?.name ?? 'this group'}?`,
+                        [
+                          { text: 'Keep', style: 'cancel' },
+                          { text: 'Cancel request', style: 'destructive', onPress: cancel },
+                        ]
+                      );
+                    }}
+                    style={styles.joinParticipateSecondaryBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel request"
+                    activeOpacity={0.75}
+                  >
+                    <Text style={styles.joinParticipateSecondaryBtnText}>
+                      {leaveGroupMutation.isPending ? 'Canceling…' : 'Cancel request'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (!currentUserId || !resolvedGroupId || joinGroupMutation.isPending) return;
+                      void joinGroupMutation.mutateAsync({ groupId: resolvedGroupId, userId: currentUserId }).then(() => {
+                        void refetchEvent();
+                        void refetchGroup();
+                      });
+                    }}
+                    style={[
+                      styles.joinParticipatePrimaryBtn,
+                      joinGroupMutation.isPending ? styles.joinParticipatePrimaryBtnBusy : null,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={group?.requireApprovalToJoin ? 'Request to join' : 'Join group'}
+                    activeOpacity={0.8}
+                    disabled={joinGroupMutation.isPending}
+                  >
+                    <Text style={styles.joinParticipatePrimaryBtnText}>
+                      {joinGroupMutation.isPending
+                        ? group?.requireApprovalToJoin
+                          ? 'Requesting…'
+                          : 'Joining…'
+                        : group?.requireApprovalToJoin
+                          ? 'Request to join'
+                          : 'Join group'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           </View>
@@ -4559,17 +4614,77 @@ const styles = createThemedStyles(() => ({
     letterSpacing: 0.8,
     marginBottom: 10,
   },
-  eventTogglePad:   { paddingHorizontal: 16 },
-  photosEmptyBody: {
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    alignItems: 'center',
+  joinParticipatePendingCard: {
+    backgroundColor: Colors.maybeBg,
+    borderColor: Colors.maybeBorder,
   },
-  photosEmptyText: {
+  joinParticipateBody: {
+    padding: 16,
+    gap: 14,
+  },
+  joinParticipateHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  joinParticipateIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: Colors.tabActive,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  joinParticipateIconPending: {
+    backgroundColor: Colors.surface,
+  },
+  joinParticipateCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+    paddingTop: 1,
+  },
+  joinParticipateTitle: {
+    fontSize: 16,
+    fontFamily: Fonts.semiBold,
+    color: Colors.text,
+  },
+  joinParticipateText: {
     fontSize: 14,
     fontFamily: Fonts.regular,
-    color: Colors.textMuted,
+    color: Colors.textSub,
+    lineHeight: 20,
   },
+  joinParticipatePrimaryBtn: {
+    backgroundColor: Colors.accent,
+    borderRadius: Radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+  },
+  joinParticipatePrimaryBtnBusy: {
+    opacity: 0.7,
+  },
+  joinParticipatePrimaryBtnText: {
+    color: Colors.accentFg,
+    fontFamily: Fonts.semiBold,
+    fontSize: 15,
+  },
+  joinParticipateSecondaryBtn: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+  },
+  joinParticipateSecondaryBtnText: {
+    color: Colors.text,
+    fontFamily: Fonts.semiBold,
+    fontSize: 15,
+  },
+  eventTogglePad:   { paddingHorizontal: 16 },
   eventFilesBody: {
     paddingHorizontal: 16,
     paddingVertical: 10,

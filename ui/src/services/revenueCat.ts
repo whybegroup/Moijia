@@ -127,6 +127,11 @@ function installRevenueCatLogHandler(): void {
 
 installRevenueCatLogHandler();
 
+async function dropCustomerInfoCache(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await Purchases.invalidateCustomerInfoCache();
+}
+
 export async function configureRevenueCat(appUserID: string): Promise<void> {
   rejectAnonymous(appUserID);
   installRevenueCatLogHandler();
@@ -185,7 +190,7 @@ export async function logOutRevenueCat(): Promise<void> {
       `RevenueCat cannot log out because the user id does not exist (${appUserID || 'none'}).`
     );
   }
-  await Purchases.invalidateCustomerInfoCache();
+  await dropCustomerInfoCache();
   configureLock = null;
 }
 
@@ -196,7 +201,7 @@ export async function getCustomerInfo(): Promise<CustomerInfo> {
 
 /** Drop the cached CustomerInfo so a cancel is visible on the next read. */
 export async function invalidateCustomerInfoCache(): Promise<void> {
-  await Purchases.invalidateCustomerInfoCache();
+  await dropCustomerInfoCache();
 }
 
 export function addCustomerInfoListener(listener: (info: CustomerInfo) => void): () => void {

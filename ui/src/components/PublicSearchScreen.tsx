@@ -49,15 +49,31 @@ function GroupSearchCard({
   group,
   colorHex,
   upcomingEventCount,
+  currentUserId,
   onPress,
 }: {
   group: SearchGroupHit;
   colorHex: string;
   upcomingEventCount: number;
+  currentUserId: string | null | undefined;
   onPress: () => void;
 }) {
   const p = getGroupColor(colorHex);
   const location = locationDisplayLines(group);
+  const membershipBadge =
+    group.membershipStatus === 'pending' ? (
+      <View style={[styles.adminBadge, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
+        <Text style={[styles.adminBadgeText, { color: '#B45309' }]}>Pending</Text>
+      </View>
+    ) : group.ownerId === currentUserId ? (
+      <View style={[styles.adminBadge, { backgroundColor: '#FEF9C3', borderColor: '#EAB308' }]}>
+        <Text style={[styles.adminBadgeText, { color: '#854D0E' }]}>Owner</Text>
+      </View>
+    ) : group.membershipStatus === 'admin' ? (
+      <View style={styles.adminBadge}>
+        <Text style={styles.adminBadgeText}>Admin</Text>
+      </View>
+    ) : null;
   return (
     <Pressable
       style={styles.homeCard}
@@ -66,15 +82,18 @@ function GroupSearchCard({
       accessibilityLabel={group.name}
     >
       <View style={styles.groupRow}>
-        <View style={[styles.groupIconOuter, { backgroundColor: p.cal }]}>
-          <View style={styles.groupIconInner}>
-            <GroupAvatar seed={group.avatarSeed ?? undefined} thumbnail={group.thumbnail} name={group.name} size={44} />
+        <View style={styles.groupNameRow}>
+          <View style={[styles.groupIconOuter, { backgroundColor: p.cal }]}>
+            <View style={styles.groupIconInner}>
+              <GroupAvatar seed={group.avatarSeed ?? undefined} thumbnail={group.thumbnail} name={group.name} size={22} />
+            </View>
           </View>
-        </View>
-        <View style={styles.groupBody}>
           <Text style={styles.groupName} numberOfLines={1}>
             {group.name}
           </Text>
+          {membershipBadge}
+        </View>
+        <View style={styles.groupDetails}>
           <View style={styles.groupMetaRow}>
             <Ionicons name="people-outline" size={13} color={Colors.textMuted} />
             <Text style={styles.groupMeta}>{group.memberCount} members</Text>
@@ -261,6 +280,7 @@ export function PublicSearchScreen() {
       group={g}
       colorHex={groupColor(g.id, g.name)}
       upcomingEventCount={upcomingCountForGroup(g)}
+      currentUserId={userId}
       onPress={() => openGroup(g)}
     />
   );
@@ -543,33 +563,49 @@ const styles = createThemedStyles(() => ({
     overflow: 'hidden',
   },
   groupRow: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 2,
+  },
+  groupNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    gap: 8,
+    minWidth: 0,
+    minHeight: 24,
+    marginBottom: 6,
   },
   groupIconOuter: {
-    width: 46,
-    height: 46,
-    borderRadius: groupAvatarBorderRadius(44) + 1,
+    width: 24,
+    height: 24,
+    borderRadius: groupAvatarBorderRadius(22) + 1,
     padding: 1,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   groupIconInner: {
-    width: 44,
-    height: 44,
-    borderRadius: groupAvatarBorderRadius(44),
+    width: 22,
+    height: 22,
+    borderRadius: groupAvatarBorderRadius(22),
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.bg,
   },
-  groupBody: { flex: 1, minWidth: 0 },
-  groupName: { fontSize: 15, fontFamily: Fonts.regular, color: Colors.text, marginBottom: 2 },
+  groupName: { flex: 1, minWidth: 0, fontSize: 15, fontFamily: Fonts.regular, color: Colors.text },
+  groupDetails: { gap: 2 },
   groupMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
+  adminBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    flexShrink: 0,
+  },
+  adminBadgeText: { fontSize: 11, fontFamily: Fonts.semiBold, color: Colors.textSub },
   groupLocationRow: { alignItems: 'flex-start' },
   groupLocationIcon: { marginTop: 1 },
   groupLocationText: { flex: 1, minWidth: 0 },

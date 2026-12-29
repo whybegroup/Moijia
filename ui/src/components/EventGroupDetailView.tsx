@@ -16,7 +16,13 @@ export function EventGroupDetailView({ groupId }: EventGroupDetailViewProps) {
 
   const { data: group, isError, error: groupError } = useGroup(groupId, currentUserId ?? '');
 
-  useMissingGroupRedirect(groupId, isError, groupError, group?.membershipStatus, '/(tabs)/events');
+  useMissingGroupRedirect(
+    groupId,
+    isError,
+    groupError,
+    group?.membershipStatus === 'none' && group?.isPublic ? undefined : group?.membershipStatus,
+    '/(tabs)/events'
+  );
 
   if (!group) {
     return null;

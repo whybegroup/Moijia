@@ -250,7 +250,7 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 2,
+    marginBottom: 8,
   },
   name: {
     flex: 1,

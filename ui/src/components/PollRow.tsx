@@ -251,7 +251,7 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 2,
+    marginBottom: 8,
   },
   title: {
     flex: 1,
