@@ -40,6 +40,12 @@ export function GroupsBreadcrumbTrail({ segments }: GroupsBreadcrumbTrailProps) 
               style={styles.breadcrumbChevron}
             />
           ) : null;
+          const openSwitcher = (e: GestureResponderEvent) =>
+            seg.onSwitchChevronPress?.({
+              x: e.nativeEvent.pageX,
+              y: e.nativeEvent.pageY,
+            });
+          const labelOpensSwitcher = !!seg.onSwitchChevronPress && !seg.onPress;
           return (
             <Fragment key={`${seg.label}-${i}`}>
               {i > 0 ? <Text style={styles.breadcrumbSep}>{' > '}</Text> : null}
@@ -49,27 +55,24 @@ export function GroupsBreadcrumbTrail({ segments }: GroupsBreadcrumbTrailProps) 
                   isLast && segments.length > 1 && styles.breadcrumbSegTouchableLast,
                 ]}
               >
-                {seg.onPress ? (
+                {seg.onPress || labelOpensSwitcher ? (
                   <TouchableOpacity
-                    onPress={seg.onPress}
+                    onPress={labelOpensSwitcher ? openSwitcher : seg.onPress}
                     activeOpacity={0.7}
                     accessibilityRole="button"
                     accessibilityLabel={seg.label}
+                    style={labelOpensSwitcher ? styles.breadcrumbSegTouchable : undefined}
                   >
                     {labelNode}
+                    {labelOpensSwitcher ? chevronNode : null}
                   </TouchableOpacity>
                 ) : (
                   labelNode
                 )}
-                {chevronNode ? (
+                {chevronNode && !labelOpensSwitcher ? (
                   seg.onSwitchChevronPress ? (
                     <TouchableOpacity
-                      onPress={(e: GestureResponderEvent) =>
-                        seg.onSwitchChevronPress?.({
-                          x: e.nativeEvent.pageX,
-                          y: e.nativeEvent.pageY,
-                        })
-                      }
+                      onPress={openSwitcher}
                       style={styles.breadcrumbChevronButton}
                       activeOpacity={0.7}
                       accessibilityRole="button"

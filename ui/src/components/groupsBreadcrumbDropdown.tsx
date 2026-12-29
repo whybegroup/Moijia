@@ -42,9 +42,13 @@ export function breadcrumbDropdownLeft(
 }
 
 export const groupsBreadcrumbDropdownStyles = createThemedStyles(() => ({
-  overlay: { ...StyleSheet.absoluteFillObject },
+  overlay: { flex: 1, opacity: 1 },
   overlayBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: Colors.overlay,
   },
   card: {
@@ -116,6 +120,8 @@ export function GroupsBreadcrumbDropdownModal({
           style={groupsBreadcrumbDropdownStyles.overlayBackdrop}
           onPress={onClose}
           activeOpacity={1}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss menu"
         />
         <View style={[groupsBreadcrumbDropdownStyles.card, { top: menuTop, left: menuLeft, width: menuWidth }]}>
           <ScrollView style={groupsBreadcrumbDropdownStyles.list} keyboardShouldPersistTaps="handled">
