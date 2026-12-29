@@ -34,12 +34,14 @@ import {
   GroupStorageFileList,
   GroupStorageFileDeleteInput,
   GroupHierarchy,
+  GroupActivityPage,
   GroupBreadcrumbTrail,
   ParentGroupInviteInput,
   ParentGroupDecisionInput,
 } from '../models';
 import { GroupService } from '../services/GroupService';
 import { groupParents } from '../services/GroupParentService';
+import { getGroupActivity } from '../services/GroupActivityService';
 import { httpError } from '../utils/httpError';
 
 @Route('groups')
@@ -362,6 +364,20 @@ export class GroupController extends Controller {
       throw new Error('userId is required');
     }
     await this.groupService.deleteStorageFile(id, userId, body.url);
+  }
+
+  /**
+   * Group activity feed, newest first. Requires membership.
+   */
+  @Get('{id}/activity')
+  public async getGroupActivity(
+    @Path() id: string,
+    @QueryParam() userId: string,
+    @QueryParam() offset?: number,
+    @QueryParam() limit?: number
+  ): Promise<GroupActivityPage> {
+    if (!userId) throw httpError(400, 'userId is required');
+    return getGroupActivity(id, userId, offset, limit);
   }
 
   /**

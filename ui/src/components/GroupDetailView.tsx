@@ -36,6 +36,8 @@ import {
   useOwnedGroupQuota,
   useFavoriteGroups,
 } from '../hooks/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../config/queryClient';
 import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import {
@@ -56,6 +58,7 @@ import { dropLightboxItem } from './ForumPostMarkdownBody';
 import { GroupAnnouncements } from './GroupAnnouncements';
 import { GroupDowngradeBanner } from './GroupDowngradeBanner';
 import { GroupParentSection } from './GroupParentSection';
+import { GroupActivitySection } from './GroupActivitySection';
 import { groupSubpageFromPathname } from './groupScope/useGroupSubpage';
 import { groupsTabParentHref, navigateGroupsTabTo } from '../utils/tabBreadcrumbNav';
 import { useGroupScopeNav } from './groupScope/GroupScopeNavContext';
@@ -190,7 +193,9 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     }
     return { inProgressCount, upcomingCount };
   }, [groupWeekEvents, groupEventsFetchWindow, eventsSummaryNowTick]);
+  const queryClient = useQueryClient();
   const { refreshControl } = usePullToRefresh([
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.groups.activity(groupId, currentUserId ?? '') }),
     refetchGroup,
     refetchUsers,
     refetchGroupMembers,
@@ -845,6 +850,10 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
         ) : null}
 
         {!isOutsider ? groupPhotosBlock : null}
+
+        {fetchGroupWeekEvents && currentUserId ? (
+          <GroupActivitySection key={`activity-${groupId}`} groupId={groupId} userId={currentUserId} navCtx={navCtx} />
+        ) : null}
 
         {isPending ? (
           <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 100 }}>

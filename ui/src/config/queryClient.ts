@@ -36,6 +36,7 @@ export const queryKeys = {
     storageBreakdown: (groupId: string) => ['groups', groupId, 'storage-breakdown'] as const,
     storageFiles: (groupId: string, category: string) =>
       ['groups', groupId, 'storage-files', category] as const,
+    activity: (groupId: string, userId: string) => ['groups', groupId, 'activity', userId] as const,
     hierarchy: (groupId: string, userId: string) =>
       ['groups', groupId, 'hierarchy', userId] as const,
     breadcrumb: (groupId: string, userId: string) =>

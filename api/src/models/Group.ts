@@ -394,3 +394,49 @@ export interface ParentGroupDecisionInput {
   action: 'approve' | 'reject';
 }
 
+
+export type GroupActivityType =
+  | 'group_created'
+  | 'group_updated'
+  | 'event_created'
+  | 'poll_created'
+  | 'post_created'
+  | 'member_joined'
+  | 'announcement_created'
+  | 'announcement_updated';
+
+export type GroupInfoField =
+  | 'name'
+  | 'description'
+  | 'cover_photo'
+  | 'avatar'
+  | 'join_approval'
+  | 'size'
+  | 'parent_group';
+
+export interface GroupActivityActor {
+  id: string;
+  name: string;
+  avatarSeed?: string | null;
+  thumbnail?: string | null;
+}
+
+export interface GroupActivity {
+  id: string;
+  type: GroupActivityType;
+  createdAt: Date;
+  /** Null when the user no longer exists. */
+  actor: GroupActivityActor | null;
+  /** Event, poll, post, or announcement id. */
+  targetId?: string;
+  /** Title of the related item, announcement text, or the new group name. */
+  detail?: string;
+  /** Fields changed by a group_updated activity. */
+  fields?: GroupInfoField[];
+}
+
+export interface GroupActivityPage {
+  items: GroupActivity[];
+  /** Offset of the next page; null when there are no older activities. */
+  nextOffset: number | null;
+}

@@ -140,6 +140,7 @@ model Group {
   polls       Poll[]
   posts       GroupPost[]
   announcements GroupAnnouncement[]
+  activities  GroupActivity[]
   parentId    String?
   parent      Group?  @relation("GroupParent", fields: [parentId], references: [id], onDelete: SetNull)
   children    Group[] @relation("GroupParent")
@@ -179,6 +180,23 @@ model GroupAnnouncementEntry {
 
   @@index([announcementId, createdAt])
   @@map("group_announcement_entries")
+}
+
+/// Group changes that can't be derived from other rows (info edits, in-place announcement edits).
+model GroupActivity {
+  id        String   @id @default(uuid())
+  groupId   String
+  actorId   String
+  type      String
+  /// Related entity id, e.g. an announcement thread.
+  targetId  String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
+  @@map("group_activities")
 }
 
 /// Child group asks to join a parent. Pending until the parent group's owner/admin approves.

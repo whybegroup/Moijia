@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import {
+  useInfiniteQuery,
   useMutation,
   useQueries,
   useQuery,
@@ -21,7 +22,7 @@ import {
 } from '@moijia/client';
 import { sortGroupsByName } from '../../utils/groupOrder';
 import { queryKeys } from '../../config/queryClient';
-import { isNotFoundError, retryUnlessNotFound } from '../../utils/apiErrors';
+import { isNotFoundError, refetchIntervalUnlessNotFound, retryUnlessNotFound } from '../../utils/apiErrors';
 import { buildGroupBreadcrumbFromHierarchy } from '../../utils/groupBreadcrumbTrail';
 
 /** Reuse list data so group detail can render without waiting on a duplicate GET /groups/:id. */
@@ -314,6 +315,19 @@ export function useJoinGroup() {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['polls'] });
     },
+  });
+}
+
+export function useGroupActivity(groupId: string, userId: string) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.groups.activity(groupId, userId),
+    queryFn: ({ pageParam }) => GroupsService.getGroupActivity(groupId, userId, pageParam, 15),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
+    enabled: !!groupId && !!userId,
+    staleTime: 0,
+    refetchInterval: refetchIntervalUnlessNotFound(30_000),
+    retry: retryUnlessNotFound,
   });
 }
 

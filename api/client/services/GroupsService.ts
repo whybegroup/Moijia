@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { Group } from '../models/Group';
+import type { GroupActivityPage } from '../models/GroupActivityPage';
 import type { GroupAnnouncement } from '../models/GroupAnnouncement';
 import type { GroupAnnouncementInput } from '../models/GroupAnnouncementInput';
 import type { GroupBreadcrumbTrail } from '../models/GroupBreadcrumbTrail';
@@ -454,6 +455,34 @@ export class GroupsService {
             },
             body: requestBody,
             mediaType: 'application/json',
+        });
+    }
+    /**
+     * Group activity feed, newest first. Requires membership.
+     * @param id
+     * @param userId
+     * @param offset
+     * @param limit
+     * @returns GroupActivityPage Ok
+     * @throws ApiError
+     */
+    public static getGroupActivity(
+        id: string,
+        userId: string,
+        offset?: number,
+        limit?: number,
+    ): CancelablePromise<GroupActivityPage> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/groups/{id}/activity',
+            path: {
+                'id': id,
+            },
+            query: {
+                'userId': userId,
+                'offset': offset,
+                'limit': limit,
+            },
         });
     }
     /**

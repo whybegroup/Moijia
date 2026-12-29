@@ -5,6 +5,7 @@ import {
   GroupInput,
   GroupUpdate,
   GroupAnnouncement,
+  GroupInfoField,
   GroupRole,
   MembershipRequestAction,
   GroupPost,
@@ -30,6 +31,7 @@ import { groupStorage } from './GroupStorageService';
 import { groupBilling } from './GroupBillingService';
 import { groupParents, resolveParentByInviteCode } from './GroupParentService';
 import { UserService } from './UserService';
+import { recordAnnouncementEdit, recordGroupInfoUpdate } from './GroupActivityService';
 import { sortGroupsByName } from '../utils/groupSelection';
 import { purgeGroupCompletely } from './groupPurge';
 import {
@@ -504,6 +506,18 @@ export class GroupService {
    */
   public async update(id: string, input: GroupUpdate): Promise<Group> {
     const { ownerId, adminIds, memberIds, updatedBy, coverPhotos, sizeTier, parentInviteCode, clearParent, announcement, ...groupData } = input;
+    const before = await prisma.group.findUnique({
+      where: { id },
+      select: {
+        name: true,
+        desc: true,
+        thumbnail: true,
+        avatarSeed: true,
+        requireApprovalToJoin: true,
+        sizeTier: true,
+        coverPhotos: { ...GROUP_COVER_PHOTOS_INCLUDE, take: 1, select: { photoUrl: true } },
+      },
+    });
 
     if (sizeTier) {
       await groupBilling.setOwnedGroupSize({ groupId: id, userId: updatedBy, sizeTier });
@@ -580,6 +594,34 @@ export class GroupService {
           updatedBy,
         },
       });
+    }
+
+    if (before) {
+      const after = await prisma.group.findUnique({
+        where: { id },
+        select: { name: true, desc: true, thumbnail: true, avatarSeed: true, requireApprovalToJoin: true, sizeTier: true },
+      });
+      if (after) {
+        const clean = (v: string | null | undefined) => (v ?? '').trim();
+        const avatarOf = (g: typeof after) =>
+          clean(g.thumbnail) || `seed:${clean(g.avatarSeed) || clean(g.name)}`;
+        const fields: GroupInfoField[] = [];
+        if (clean(before.name) !== clean(after.name)) fields.push('name');
+        if (clean(before.desc) !== clean(after.desc)) fields.push('description');
+        if (coverPhotos !== undefined && clean(before.coverPhotos[0]?.photoUrl) !== clean(coverPhotos[0])) {
+          fields.push('cover_photo');
+        }
+        // The edit form re-seeds the generated avatar from the name while renaming.
+        const reseededByRename =
+          fields.includes('name') &&
+          !clean(before.thumbnail) &&
+          !clean(after.thumbnail) &&
+          clean(after.avatarSeed) === clean(after.name);
+        if (avatarOf(before) !== avatarOf(after) && !reseededByRename) fields.push('avatar');
+        if (before.requireApprovalToJoin !== after.requireApprovalToJoin) fields.push('join_approval');
+        if (before.sizeTier !== after.sizeTier) fields.push('size');
+        await recordGroupInfoUpdate(id, updatedBy, fields, after.name);
+      }
     }
 
     if (announcement !== undefined) {
@@ -904,6 +946,7 @@ export class GroupService {
       return prisma.groupAnnouncement.findMany({ where: { groupId }, ...GROUP_ANNOUNCEMENTS_INCLUDE });
     }
     await prisma.groupAnnouncementEntry.update({ where: { id: entryId }, data: { body, updatedBy: userId } });
+    await recordAnnouncementEdit(groupId, userId, id, body);
     const announcements = await this.syncAnnouncements(groupId, userId);
     if (thread.entries[0].id === entryId) {
       void this.notifyGroupAnnouncementChanged({ groupId, groupName, actorId: userId, change: 'updated', body });
@@ -1644,7 +1687,7 @@ export class GroupService {
         const status = group.requireApprovalToJoin ? 'pending' : 'active';
         await prisma.groupMember.update({
           where: { groupId_userId: { groupId, userId } },
-          data: { status },
+          data: { status, ...(status === 'active' ? { createdAt: new Date() } : {}) },
         });
         if (status === 'pending') {
           await this.notifyJoinRequest(groupId, group.name, userId);
@@ -1874,6 +1917,11 @@ export class GroupService {
     const { userId, action: requestAction } = action;
 
     if (requestAction === 'approve') {
+      // Stamp the approval time so the join shows up at that point in group activity.
+      await prisma.groupMember.updateMany({
+        where: { groupId, userId, status: { not: 'active' } },
+        data: { createdAt: new Date() },
+      });
       await prisma.groupMember.update({
         where: {
           groupId_userId: {

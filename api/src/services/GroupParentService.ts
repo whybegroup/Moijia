@@ -7,6 +7,7 @@ import type {
 } from '../models';
 import { httpError } from '../utils/httpError';
 import { NotificationService } from './NotificationService';
+import { recordGroupInfoUpdate } from './GroupActivityService';
 
 const prisma = new PrismaClient();
 const notificationService = new NotificationService();
@@ -317,6 +318,8 @@ export class GroupParentService {
       }),
     ]);
 
+    await recordGroupInfoUpdate(childGroupId, row.requestedBy, ['parent_group']);
+
     const admins = (await groupAdmins(childGroupId)).filter((id) => id !== userId);
     await notificationService
       .createForUsers(
@@ -339,10 +342,11 @@ export class GroupParentService {
       where: { childGroupId, status: 'pending' },
       data: { status: 'rejected', decidedBy: userId },
     });
-    await prisma.group.update({
-      where: { id: childGroupId },
+    const { count } = await prisma.group.updateMany({
+      where: { id: childGroupId, parentId: { not: null } },
       data: { parentId: null },
     });
+    if (count > 0) await recordGroupInfoUpdate(childGroupId, userId, ['parent_group']);
   }
 
   public async removeChild(parentGroupId: string, childGroupId: string, userId: string): Promise<void> {
