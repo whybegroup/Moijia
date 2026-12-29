@@ -8,7 +8,9 @@ export function DowngradeNotice({
   choosing,
   when,
   graceStarted,
+  editingKeepers,
 }: {
+  editingKeepers?: boolean;
   choosing: boolean;
   when: Date | string | null;
   graceStarted: boolean;
@@ -17,7 +19,7 @@ export function DowngradeNotice({
   return (
     <View style={styles.notice} accessibilityRole="alert">
       <Text style={styles.noticeTitle}>{date ? `On ${date}` : 'After this plan ends'}</Text>
-      <Text style={styles.noticeBody}>{downgradeWarningBody(choosing, graceStarted)}</Text>
+      <Text style={styles.noticeBody}>{downgradeWarningBody(choosing, graceStarted, editingKeepers)}</Text>
     </View>
   );
 }

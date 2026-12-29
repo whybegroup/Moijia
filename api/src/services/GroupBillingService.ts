@@ -3,7 +3,7 @@ import { groupStorage } from './GroupStorageService';
 import { NotificationService } from './NotificationService';
 import { MAIL_FOOTER, sendOwnerEmail, type ReceiptSection } from './EmailService';
 import { httpError } from '../utils/httpError';
-import { parseGroupOrderJson, partitionByOrder } from '../utils/groupOrder';
+import { partitionKeptGroups, serializeGroupIdsJson } from '../utils/groupSelection';
 import { purgeGroupCompletely } from './groupPurge';
 import { recordPurchase } from './PurchaseHistoryService';
 import { fetchProSnapshot } from './RevenueCatService';
@@ -88,13 +88,13 @@ function downgradeNotice(
   const kept = keep.map((group) => group.name).join(', ') || 'none';
   const removed = deleting.map((group) => group.name).join(', ');
   const lines = [
-    `${ended} On ${when}, only the top two groups you own in your group list are kept (${kept}).`,
+    `${ended} On ${when}, you can keep up to two groups you own. Currently kept: ${kept}.`,
   ];
   if (removed) {
     lines.push(`These groups will be permanently deleted: ${removed}.`);
   }
   lines.push(
-    `On the Groups tab, move groups between Kept and Will be deleted before then. Until ${when} you can download, delete files, or transfer a group. New uploads stop once a kept group is over 1 GB. On ${when} those groups become Small (1 GB), and older files over that limit are removed.`
+    `On the Groups tab, tap "Change which groups to keep" before then to pick different groups. Until ${when} you can download, delete files, or transfer a group. New uploads stop once a kept group is over 1 GB. On ${when} those groups become Small (1 GB), and older files over that limit are removed.`
   );
   if (hasAlreadyDeleted) {
     lines.push('Groups you already deleted are permanently removed on that date and cannot be restored.');
@@ -121,7 +121,7 @@ function endedPlanMail(input: {
   lines.push('');
   if (removed) {
     lines.push(
-      `Before ${input.when}, open Groups and move a group between Kept and Will be deleted if you want a different two to remain.`
+      `Before ${input.when}, open Groups and tap "Change which groups to keep" to choose up to two groups to keep.`
     );
   }
   lines.push(
@@ -200,10 +200,12 @@ export class GroupBillingService {
     });
     let choosingKeepers = false;
     let ownershipKeepCount: number | null = null;
+    let keptGroupIds: string[] = [];
     if (downgradePending) {
-      const { remove } = await this.classifyOwnedGroups(userId);
+      const { keep, remove } = await this.classifyOwnedGroups(userId);
       choosingKeepers = remove.some((group) => !group.deletedAt);
       ownershipKeepCount = choosingKeepers ? FREE_OWNED_GROUP_LIMIT : null;
+      if (choosingKeepers) keptGroupIds = keep.map((group) => group.id);
     }
     const periodLabel =
       subscriptionTier === 'pro' && user?.subscriptionExpiresAt
@@ -241,8 +243,30 @@ export class GroupBillingService {
         downgradeAt,
       }),
       ownershipKeepCount,
+      keptGroupIds,
       subscriptionWarning: user?.subscriptionWarning?.trim() || null,
     };
+  }
+
+  /** Save which owned groups survive the pending downgrade. */
+  public async setKeptGroups(userId: string, groupIds: string[]): Promise<OwnedGroupQuota> {
+    const ids = [...new Set(groupIds)];
+    if (ids.length > FREE_OWNED_GROUP_LIMIT) {
+      throw httpError(400, `You can keep up to ${FREE_OWNED_GROUP_LIMIT} groups.`);
+    }
+    const quota = await this.getOwnedGroupQuota(userId);
+    if (!quota.choosingKeepers) throw httpError(409, 'There are no groups to choose from right now.');
+    if (quota.downgradeAt && new Date(quota.downgradeAt).getTime() <= Date.now()) {
+      throw httpError(409, 'The time to choose groups has passed.');
+    }
+    const { active } = await this.classifyOwnedGroups(userId);
+    const owned = new Set(active.map((group) => group.id));
+    if (ids.some((id) => !owned.has(id))) throw httpError(400, 'You can only keep groups you own.');
+    await prisma.user.update({
+      where: { id: userId },
+      data: { keptGroupsJson: serializeGroupIdsJson(ids) },
+    });
+    return this.getOwnedGroupQuota(userId);
   }
 
   /** Read the store and apply it. The client does not send entitlement math. */
@@ -331,7 +355,7 @@ export class GroupBillingService {
   /**
    * Store Pro onto the user. Enterprise is assigned outside the app and is left alone.
    * Dates come from the provider. After that period ends, groups stay for half of it.
-   * Then the top two owned groups are kept and become Small, and the rest are permanently deleted.
+   * Then up to two chosen owned groups are kept and become Small, and the rest are permanently deleted.
    */
   public async syncSubscription(userId: string, input: ProSubscriptionSnapshot): Promise<OwnedGroupQuota> {
     const user = await prisma.user.findUnique({
@@ -379,6 +403,7 @@ export class GroupBillingService {
         subscriptionProductId: PRO_PRODUCT_ID,
         subscriptionWillRenew: renewing,
         downgradeAt: null,
+        ...(renewing ? { keptGroupsJson: null } : {}),
       };
       let claimed = true;
       if (notice === 'subscribe') {
@@ -698,7 +723,7 @@ export class GroupBillingService {
     if (shrinking.length === 0 && remove.length === 0) {
       await prisma.user.update({
         where: { id: userId },
-        data: { downgradeAt: null },
+        data: { downgradeAt: null, keptGroupsJson: null },
       });
       return false;
     }
@@ -751,7 +776,7 @@ export class GroupBillingService {
           ids,
           'Group will be deleted',
           (timeZone) =>
-            `${group.name} will be permanently deleted on ${whenFor(timeZone)} unless its owner moves it into Kept before then.`,
+            `${group.name} will be permanently deleted on ${whenFor(timeZone)} unless its owner chooses to keep it before then.`,
           { type: 'group_storage', icon: 'warning-outline', groupId: group.id, dest: 'group' }
         )
         .catch(() => undefined);
@@ -877,7 +902,7 @@ export class GroupBillingService {
     return { kind: 'default' };
   }
 
-  /** Groups past the top two owned groups, plus already-deleted owned groups, are removed on this date. */
+  /** Owned groups that were not kept, plus already-deleted owned groups, are removed on this date. */
   public async scheduledDeletionByGroup(groupIds: string[]): Promise<Map<string, Date>> {
     const result = new Map<string, Date>();
     const unique = [...new Set(groupIds.filter(Boolean))];
@@ -923,7 +948,7 @@ export class GroupBillingService {
     });
     if (!user?.downgradeAt || user.downgradeAt.getTime() > Date.now()) return;
     if (parseSubscriptionTier(user.subscriptionTier) !== 'free') {
-      await prisma.user.update({ where: { id: userId }, data: { downgradeAt: null } });
+      await prisma.user.update({ where: { id: userId }, data: { downgradeAt: null, keptGroupsJson: null } });
       return;
     }
 
@@ -961,7 +986,7 @@ export class GroupBillingService {
 
     await prisma.user.update({
       where: { id: userId },
-      data: { downgradeAt: null },
+      data: { downgradeAt: null, keptGroupsJson: null },
     });
     if (deletedNames.length === 0) return;
     await notificationService
@@ -1018,12 +1043,17 @@ export class GroupBillingService {
       this.ownedGroupRows(userId),
       prisma.user.findUnique({
         where: { id: userId },
-        select: { groupOrderJson: true },
+        select: { keptGroupsJson: true, groupOrderJson: true },
       }),
     ]);
     const active = rows.filter((group) => !group.deletedAt);
     const alreadyDeleted = rows.filter((group) => group.deletedAt);
-    const { keep, remove } = partitionByOrder(active, parseGroupOrderJson(user?.groupOrderJson), FREE_OWNED_GROUP_LIMIT);
+    const { keep, remove } = partitionKeptGroups(
+      active,
+      user?.keptGroupsJson,
+      user?.groupOrderJson,
+      FREE_OWNED_GROUP_LIMIT
+    );
     return { keep, remove: [...remove, ...alreadyDeleted], active };
   }
 

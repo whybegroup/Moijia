@@ -1,33 +1,11 @@
-import {
-  useState,
-  useCallback,
-  useMemo,
-  useEffect,
-  useRef,
-} from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-} from 'react-native';
-import { Gesture, type PanGesture } from 'react-native-gesture-handler';
+import { useState, useCallback, useMemo, type ReactNode } from 'react';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message';
 import { useAppRouter as useRouter } from '../../../hooks/useAppRouter';
-import { runOnJS } from 'react-native-reanimated';
-import {
-  NestedReorderableList,
-  ScrollViewContainer,
-  reorderItems,
-  useIsActive,
-  useReorderableDrag,
-  type ReorderableListRenderItem,
-  type ReorderableListReorderEvent,
-} from 'react-native-reorderable-list';
-import { Colors, Fonts, Radius, Shadows } from '../../../constants/theme';
+import { Colors, Fonts, Radius } from '../../../constants/theme';
 import { getGroupColor, getDefaultGroupThemeFromName, groupAvatarBorderRadius } from '../../../utils/helpers';
-import { useEvents, useAllGroupMemberColors, useOwnedGroupQuota, useUpdateGroupOrder, useFavoriteGroups } from '../../../hooks/api';
+import { useEvents, useAllGroupMemberColors, useOwnedGroupQuota, useSetKeptGroups, useFavoriteGroups } from '../../../hooks/api';
 import { useCurrentUserContext } from '../../../contexts/CurrentUserContext';
 import { GroupAvatar } from '../../../components/GroupAvatar';
 import { useListGroups } from '../../../hooks/useListGroups';
@@ -37,19 +15,22 @@ import { DowngradeNotice } from '../../../components/DowngradeNotice';
 import { ListAdCard } from '../../../components/ListAdCard';
 import { useAdsEnabled } from '../../../hooks/useAdsEnabled';
 import { formatPlanDate } from '../../../utils/groupPlanPeriod';
+import { apiErrorMessage } from '../../../utils/apiErrors';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
 
-type ActiveGroupRowProps = {
+type GroupCardProps = {
   group: GroupScoped;
   groupColors: Record<string, string>;
   events: Array<{ groupId: string; start: string }>;
   now: Date;
   upcomingWeekEnd: Date;
-  currentUserId: string | undefined;
+  currentUserId: string | null | undefined;
   onOpenGroup: (groupId: string) => void;
   isFavorite: boolean;
   onToggleFavorite: (groupId: string) => void;
   warningNote?: string;
+  /** When set, the card is a checkbox for keeping this group. */
+  selection?: { checked: boolean; disabled: boolean; onToggle: () => void };
 };
 
 function GroupCard({
@@ -62,15 +43,9 @@ function GroupCard({
   onOpenGroup,
   isFavorite,
   onToggleFavorite,
-  onLongPress,
-  isActive = false,
-  showHandle,
   warningNote,
-}: ActiveGroupRowProps & {
-  onLongPress?: () => void;
-  isActive?: boolean;
-  showHandle: boolean;
-}) {
+  selection,
+}: GroupCardProps) {
   const userColorHex = groupColors[g.id] || getDefaultGroupThemeFromName(g.name);
   const p = getGroupColor(userColorHex);
   const announcementTrim = (g.announcement ?? '').trim();
@@ -80,24 +55,36 @@ function GroupCard({
   }).length;
 
   return (
-    <View style={[styles.groupItemCard, isActive && styles.groupItemCardDragging, isActive && Shadows.sm]}>
-      <View style={styles.row}>
+    <View
+      style={[
+        styles.groupItemCard,
+        !!warningNote && styles.groupItemCardWarning,
+        selection?.checked && styles.groupItemCardChecked,
+      ]}
+    >
+      <View style={[styles.row, selection && styles.rowSelectable]}>
         <Pressable
-          onPress={isActive ? undefined : () => onOpenGroup(g.id)}
-          onLongPress={isActive ? undefined : onLongPress}
-          delayLongPress={120}
+          onPress={selection ? selection.onToggle : () => onOpenGroup(g.id)}
+          disabled={selection?.disabled}
           style={styles.rowPress}
-          accessibilityRole="button"
-          accessibilityLabel={g.name}
-          accessibilityHint={showHandle ? 'Hold and drag to reorder' : undefined}
+          accessibilityRole={selection ? 'checkbox' : 'button'}
+          accessibilityLabel={selection ? `Keep ${g.name}` : g.name}
+          accessibilityState={
+            selection ? { checked: selection.checked, disabled: selection.disabled } : undefined
+          }
+          aria-checked={selection?.checked}
         >
-          {showHandle ? (
-            <View style={styles.dragHandle} pointerEvents="none">
-              <Ionicons name="reorder-three" size={22} color={Colors.textMuted} />
+          {selection ? (
+            <View
+              style={[
+                styles.checkbox,
+                selection.checked && styles.checkboxChecked,
+                selection.disabled && !selection.checked && styles.checkboxDisabled,
+              ]}
+            >
+              {selection.checked ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
             </View>
-          ) : (
-            <View style={styles.dragHandleSpacer} />
-          )}
+          ) : null}
           <View style={styles.rowBody}>
             <View style={[styles.groupIconOuter, { backgroundColor: p.cal }]}>
               <View style={styles.groupIconInner}>
@@ -118,7 +105,6 @@ function GroupCard({
                   </Text>
                 </View>
               ) : null}
-              {warningNote ? <Text style={styles.warningNote}>{warningNote}</Text> : null}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {g.membershipStatus === 'pending' && (
@@ -139,204 +125,56 @@ function GroupCard({
             </View>
           </View>
         </Pressable>
-        <Pressable
-          onPress={isActive ? undefined : () => onToggleFavorite(g.id)}
-          hitSlop={6}
-          style={styles.favoriteButton}
-          accessibilityRole="button"
-          accessibilityLabel={isFavorite ? `Remove ${g.name} from favorites` : `Add ${g.name} to favorites`}
-          accessibilityState={{ selected: isFavorite }}
-        >
-          <Ionicons
-            name={isFavorite ? 'star' : 'star-outline'}
-            size={20}
-            color={isFavorite ? '#EAB308' : Colors.textMuted}
-          />
-        </Pressable>
+        {selection ? null : (
+          <Pressable
+            onPress={() => onToggleFavorite(g.id)}
+            hitSlop={6}
+            style={styles.favoriteButton}
+            accessibilityRole="button"
+            accessibilityLabel={isFavorite ? `Remove ${g.name} from favorites` : `Add ${g.name} to favorites`}
+            accessibilityState={{ selected: isFavorite }}
+          >
+            <Ionicons
+              name={isFavorite ? 'star' : 'star-outline'}
+              size={20}
+              color={isFavorite ? '#EAB308' : Colors.textMuted}
+            />
+          </Pressable>
+        )}
       </View>
+      {warningNote ? (
+        <View style={styles.warningBanner} accessibilityRole="alert">
+          <Ionicons name="warning" size={16} color={Colors.notGoing} />
+          <Text style={styles.warningNote}>{warningNote}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function deletionWarning(group: GroupScoped): string | undefined {
-  if (!group.deletionScheduledAt) return undefined;
-  const date = formatPlanDate(group.deletionScheduledAt);
-  return date ? `Will be deleted ${date}` : 'Will be deleted';
+function deletionWarning(at: Date | string | null | undefined): string {
+  const date = at ? formatPlanDate(at) : '';
+  return date ? `Will be deleted on ${date}` : 'Will be deleted';
 }
 
-function ActiveGroupRow(props: ActiveGroupRowProps) {
-  const drag = useReorderableDrag();
-  const isActive = useIsActive();
-  return <GroupCard {...props} onLongPress={drag} isActive={isActive} showHandle />;
-}
-
-function GroupItemGap() {
-  return <View style={styles.groupItemGap} />;
-}
-
-function SectionHeader({
-  title,
-  count,
+function GroupSection({
+  label,
+  hint,
   spaced,
-  tone,
+  children,
 }: {
-  title: string;
-  count: string;
+  label: string;
+  hint?: string;
   spaced?: boolean;
-  tone?: 'keep' | 'delete';
+  children: ReactNode;
 }) {
   return (
-    <View style={[styles.sectionHeader, spaced && styles.sectionHeaderSpaced]}>
-      <Text
-        style={[
-          styles.sectionLabel,
-          tone === 'keep' && styles.sectionLabelKeep,
-          tone === 'delete' && styles.sectionLabelDelete,
-        ]}
-      >
-        {title} ({count})
-      </Text>
-    </View>
-  );
-}
-
-function GroupSectionList({
-  title,
-  count,
-  empty,
-  spaced,
-  tone,
-  hideHeader,
-  pinnedSplit,
-  data,
-  panGesture,
-  renderItem,
-  onReorder,
-  onDragStart,
-  onDragEnd,
-  dragLocked,
-}: {
-  title: string;
-  count: string;
-  empty: string;
-  spaced?: boolean;
-  tone?: 'keep' | 'delete';
-  hideHeader?: boolean;
-  /** Header drawn between items. It stays put while rows are dragged. */
-  pinnedSplit?: { at: number; title: string; count: string; tone?: 'keep' | 'delete' };
-  data: GroupScoped[];
-  panGesture: PanGesture;
-  renderItem: ReorderableListRenderItem<GroupScoped>;
-  onReorder: (event: ReorderableListReorderEvent) => void;
-  onDragStart: () => void;
-  onDragEnd: () => void;
-  dragLocked: boolean;
-}) {
-  const [contentHeight, setContentHeight] = useState<number | null>(null);
-  const [splitHeight, setSplitHeight] = useState(0);
-  const [splitTop, setSplitTop] = useState<number | null>(null);
-  const wrapperRef = useRef<View>(null);
-  const spacerRef = useRef<View>(null);
-  const dragLockedRef = useRef(dragLocked);
-  dragLockedRef.current = dragLocked;
-  const header = useMemo(
-    () => (hideHeader ? null : <SectionHeader title={title} count={count} spaced={spaced} tone={tone} />),
-    [hideHeader, title, count, spaced, tone]
-  );
-  const emptyNode = useMemo(() => <Text style={styles.sectionEmpty}>{empty}</Text>, [empty]);
-  const measureSplit = useCallback(() => {
-    const spacer = spacerRef.current;
-    const wrapper = wrapperRef.current;
-    if (!spacer || !wrapper || dragLockedRef.current) return;
-    const apply = (y: number) => {
-      setSplitTop((prev) => (prev != null && Math.abs(prev - y) < 1 ? prev : y));
-    };
-    spacer.measureLayout(
-      wrapper,
-      (_x, y) => apply(y),
-      () => {
-        spacer.measureInWindow((_sx, sy) => {
-          wrapper.measureInWindow((_wx, wy) => apply(sy - wy));
-        });
-      }
-    );
-  }, []);
-  useEffect(() => {
-    if (dragLocked || !pinnedSplit) return;
-    const id = requestAnimationFrame(measureSplit);
-    return () => cancelAnimationFrame(id);
-  }, [dragLocked, measureSplit, pinnedSplit, splitHeight, data]);
-  const renderItemWithSplit = useCallback<ReorderableListRenderItem<GroupScoped>>(
-    (info) => {
-      const row = renderItem(info);
-      if (!pinnedSplit || info.index !== pinnedSplit.at) return row;
-      return (
-        <View>
-          <View
-            ref={spacerRef}
-            collapsable={false}
-            style={{ height: splitHeight }}
-            onLayout={measureSplit}
-          />
-          {row}
-        </View>
-      );
-    },
-    [measureSplit, pinnedSplit, renderItem, splitHeight]
-  );
-
-  return (
-    <View ref={wrapperRef} collapsable={false} style={styles.splitWrap}>
-      {pinnedSplit ? (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.splitMeasure}
-          onLayout={(e) => {
-            const height = e.nativeEvent.layout.height;
-            setSplitHeight((prev) => (Math.abs(prev - height) < 1 ? prev : height));
-          }}
-        >
-          <SectionHeader
-            title={pinnedSplit.title}
-            count={pinnedSplit.count}
-            tone={pinnedSplit.tone}
-            spaced
-          />
-        </View>
-      ) : null}
-      <NestedReorderableList
-        data={data}
-        keyExtractor={(g) => g.id}
-        renderItem={pinnedSplit ? renderItemWithSplit : renderItem}
-        onReorder={onReorder}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        shouldUpdateActiveItem
-        panGesture={panGesture}
-        cellAnimations={{ opacity: 1, transform: [] }}
-        scrollEnabled={false}
-        ListHeaderComponent={hideHeader ? undefined : header}
-        ListEmptyComponent={data.length === 0 ? emptyNode : null}
-        ItemSeparatorComponent={GroupItemGap}
-        initialNumToRender={Math.max(data.length, 1)}
-        onContentSizeChange={(_width, height) => {
-          if (dragLocked || height < 1) return;
-          setContentHeight((prev) => (prev != null && Math.abs(prev - height) < 1 ? prev : height));
-        }}
-        style={contentHeight != null ? { height: contentHeight, flexGrow: 0 } : { flexGrow: 0 }}
-      />
-      {pinnedSplit && splitTop != null ? (
-        <View pointerEvents="none" style={[styles.splitHeader, { top: splitTop }]}>
-          <SectionHeader
-            title={pinnedSplit.title}
-            count={pinnedSplit.count}
-            tone={pinnedSplit.tone}
-            spaced
-          />
-        </View>
-      ) : null}
+    <View>
+      <View style={[styles.sectionHeader, spaced && styles.sectionHeaderSpaced]}>
+        <Text style={styles.sectionLabel}>{label}</Text>
+        {hint ? <Text style={styles.sectionHint}>{hint}</Text> : null}
+      </View>
+      <View style={styles.sectionRows}>{children}</View>
     </View>
   );
 }
@@ -345,14 +183,10 @@ export default function GroupsScreen() {
   const router = useRouter();
   const { userId: currentUserId } = useCurrentUserContext();
   const adsEnabled = useAdsEnabled();
-  const [isDragging, setIsDragging] = useState(false);
 
   const { listGroups, refetch: refetchGroups } = useListGroups(currentUserId ?? '', false);
   const { data: quota, refetch: refetchQuota } = useOwnedGroupQuota(currentUserId ?? '');
-  const updateGroupOrder = useUpdateGroupOrder(currentUserId ?? '');
-  const myPanGesture = useMemo(() => Gesture.Pan().activateAfterLongPress(520), []);
-  const otherPanGesture = useMemo(() => Gesture.Pan().activateAfterLongPress(520), []);
-  const favoritePanGesture = useMemo(() => Gesture.Pan().activateAfterLongPress(520), []);
+  const setKeptGroups = useSetKeptGroups(currentUserId ?? '');
   const { favoriteGroupIds, toggleFavorite, refetch: refetchFavorites } = useFavoriteGroups(
     currentUserId ?? ''
   );
@@ -364,64 +198,48 @@ export default function GroupsScreen() {
   const { data: groupColors = {}, refetch: refetchGroupColors } = useAllGroupMemberColors(
     currentUserId || ''
   );
-  const { refreshControl } = usePullToRefresh(
-    [refetchGroups, refetchEvents, refetchGroupColors, refetchQuota, refetchFavorites],
-    { enabled: !isDragging }
-  );
-
-  const activeGroups = useMemo(() => listGroups.filter((g) => !g.deletedAt), [listGroups]);
-  const [orderedActiveGroups, setOrderedActiveGroups] = useState<GroupScoped[]>([]);
-
-  useEffect(() => {
-    if (isDragging) return;
-    setOrderedActiveGroups(activeGroups);
-  }, [activeGroups, isDragging]);
-
-  const handleDragStart = useCallback(() => {
-    'worklet';
-    runOnJS(setIsDragging)(true);
-  }, []);
-
-  const handleDragEnd = useCallback(() => {
-    'worklet';
-    runOnJS(setIsDragging)(false);
-  }, []);
+  const { refreshControl } = usePullToRefresh([
+    refetchGroups,
+    refetchEvents,
+    refetchGroupColors,
+    refetchQuota,
+    refetchFavorites,
+  ]);
 
   const downgradePending = quota?.downgradePending === true;
   const keepCount = quota?.ownershipKeepCount ?? null;
   const choosingKeepers = quota?.choosingKeepers === true && keepCount != null;
   const downgradeWhen = quota?.plannedDowngradeAt ?? null;
 
-  // While choosing which owned groups to keep, they all stay in the Kept / Will be deleted split.
-  const { myGroups, favoriteGroups, otherGroups } = useMemo(() => {
-    const mine: GroupScoped[] = [];
-    const favorites: GroupScoped[] = [];
-    const rest: GroupScoped[] = [];
-    for (const g of orderedActiveGroups) {
-      if (choosingKeepers && g.ownerId === currentUserId) mine.push(g);
-      else if (favoriteIds.has(g.id)) favorites.push(g);
-      else rest.push(g);
-    }
-    return { myGroups: mine, favoriteGroups: favorites, otherGroups: rest };
-  }, [orderedActiveGroups, choosingKeepers, currentUserId, favoriteIds]);
-  const keptGroups = choosingKeepers ? myGroups.slice(0, keepCount) : [];
-  const removedGroups = choosingKeepers ? myGroups.slice(keepCount) : [];
+  const myGroups = listGroups.filter((g) => g.ownerId === currentUserId);
+  const favoriteGroups = listGroups.filter((g) => favoriteIds.has(g.id));
+  const otherGroups = listGroups.filter((g) => !favoriteIds.has(g.id));
+  const savedKeptIds =
+    quota?.keptGroupIds ?? myGroups.filter((g) => !g.deletionScheduledAt).map((g) => g.id);
 
-  /** Reorders one section within the slots it already holds in the overall order. */
-  const handleReorder = useCallback(
-    (section: GroupScoped[], { from, to }: ReorderableListReorderEvent) => {
-      if (from === to || section.length < 2) return;
-      const reordered = reorderItems(section, from, to);
-      const sectionIds = new Set(section.map((g) => g.id));
-      let index = 0;
-      const data = orderedActiveGroups.map((g) => (sectionIds.has(g.id) ? reordered[index++] : g));
-      setOrderedActiveGroups(data);
-      if (currentUserId && data.length >= 2) {
-        updateGroupOrder.mutate(data.map((g) => g.id));
-      }
-    },
-    [currentUserId, orderedActiveGroups, updateGroupOrder]
+  /** Unsaved checkbox selection. Null when the picker is closed. */
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const showKeeperPicker = choosingKeepers && draft != null;
+  const keptIds = new Set(
+    (showKeeperPicker ? draft : savedKeptIds).filter((id) => myGroups.some((g) => g.id === id))
   );
+  const atLimit = keepCount != null && keptIds.size >= keepCount;
+
+  const toggleKept = (id: string) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      return keepCount != null && prev.length < keepCount ? [...prev, id] : prev;
+    });
+  };
+
+  const saveKept = () => {
+    setKeptGroups.mutate([...keptIds], {
+      onSuccess: () => setDraft(null),
+      onError: (e) =>
+        Toast.show({ type: 'error', text1: 'Could not save your selection', text2: apiErrorMessage(e) }),
+    });
+  };
 
   const now = new Date();
   const upcomingWeekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -433,27 +251,40 @@ export default function GroupsScreen() {
     [router]
   );
 
-  const rowProps = {
-    groupColors,
-    events,
-    now,
-    upcomingWeekEnd,
-    currentUserId,
-    onOpenGroup: openGroup,
-  };
-
-  const renderActiveGroupRow = useCallback<ReorderableListRenderItem<GroupScoped>>(
-    ({ item: g }) => (
-      <ActiveGroupRow
+  const renderGroup = (g: GroupScoped) => {
+    const owned = choosingKeepers && g.ownerId === currentUserId;
+    const checked = keptIds.has(g.id);
+    let warningNote: string | undefined;
+    if (owned) {
+      if (!checked) warningNote = deletionWarning(downgradeWhen ?? g.deletionScheduledAt);
+    } else if (g.deletionScheduledAt) {
+      warningNote = deletionWarning(g.deletionScheduledAt);
+    }
+    return (
+      <GroupCard
+        key={g.id}
         group={g}
-        {...rowProps}
+        groupColors={groupColors}
+        events={events}
+        now={now}
+        upcomingWeekEnd={upcomingWeekEnd}
+        currentUserId={currentUserId}
+        onOpenGroup={openGroup}
         isFavorite={favoriteIds.has(g.id)}
         onToggleFavorite={toggleFavorite}
-        warningNote={g.ownerId === currentUserId ? undefined : deletionWarning(g)}
+        warningNote={warningNote}
+        selection={
+          showKeeperPicker
+            ? {
+                checked,
+                disabled: setKeptGroups.isPending || (!checked && atLimit),
+                onToggle: () => toggleKept(g.id),
+              }
+            : undefined
+        }
       />
-    ),
-    [rowProps, favoriteIds, toggleFavorite, currentUserId]
-  );
+    );
+  };
 
   return (
     <View style={styles.page}>
@@ -468,7 +299,7 @@ export default function GroupsScreen() {
           <Text style={styles.emptyDesc}>Create a group or join with an invite code.</Text>
         </ScrollView>
       ) : (
-        <ScrollViewContainer
+        <ScrollView
           style={styles.listContainer}
           contentContainerStyle={styles.listContent}
           refreshControl={refreshControl}
@@ -483,61 +314,47 @@ export default function GroupsScreen() {
               choosing={choosingKeepers}
               when={downgradeWhen}
               graceStarted={quota?.graceStarted === true}
+              editingKeepers={showKeeperPicker}
             />
           ) : null}
           {choosingKeepers ? (
-            <GroupSectionList
-              title="Kept"
-              count={String(keptGroups.length)}
-              tone="keep"
-              empty="The top two groups you own stay here."
-              pinnedSplit={{
-                at: keepCount,
-                title: 'Will be deleted',
-                count: String(removedGroups.length),
-                tone: 'delete',
-              }}
-              data={myGroups}
-              panGesture={myPanGesture}
-              renderItem={renderActiveGroupRow}
-              onReorder={(event) => handleReorder(myGroups, event)}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              dragLocked={isDragging}
-            />
+            <Pressable
+              onPress={showKeeperPicker ? saveKept : () => setDraft([...keptIds])}
+              disabled={setKeptGroups.isPending}
+              style={[styles.keeperButton, showKeeperPicker && styles.keeperButtonDone]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.keeperButtonText, showKeeperPicker && styles.keeperButtonTextDone]}>
+                {showKeeperPicker ? 'Done' : 'Change which groups to keep'}
+              </Text>
+            </Pressable>
           ) : null}
-          {favoriteGroups.length > 0 ? (
-            <GroupSectionList
-              title="Favorite Groups"
-              count={String(favoriteGroups.length)}
-              empty=""
-              spaced={choosingKeepers}
-              data={favoriteGroups}
-              panGesture={favoritePanGesture}
-              renderItem={renderActiveGroupRow}
-              onReorder={(event) => handleReorder(favoriteGroups, event)}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              dragLocked={isDragging}
-            />
-          ) : null}
-          {otherGroups.length > 0 ? (
-            <GroupSectionList
-              title="All Groups"
-              count={String(otherGroups.length)}
-              empty=""
-              spaced={choosingKeepers || favoriteGroups.length > 0}
-              data={otherGroups}
-              panGesture={otherPanGesture}
-              renderItem={renderActiveGroupRow}
-              onReorder={(event) => handleReorder(otherGroups, event)}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              dragLocked={isDragging}
-            />
-          ) : null}
+          {showKeeperPicker ? (
+            <GroupSection
+              label={`Keeping ${keptIds.size} of ${keepCount}`}
+              hint={atLimit ? 'Uncheck a group to choose another.' : undefined}
+            >
+              {myGroups.map(renderGroup)}
+            </GroupSection>
+          ) : (
+            <>
+              {favoriteGroups.length > 0 ? (
+                <GroupSection label={`Favorite Groups (${favoriteGroups.length})`}>
+                  {favoriteGroups.map(renderGroup)}
+                </GroupSection>
+              ) : null}
+              {otherGroups.length > 0 ? (
+                <GroupSection
+                  label={`All Groups (${otherGroups.length})`}
+                  spaced={favoriteGroups.length > 0}
+                >
+                  {otherGroups.map(renderGroup)}
+                </GroupSection>
+              ) : null}
+            </>
+          )}
           <View style={styles.listBottomPad} />
-        </ScrollViewContainer>
+        </ScrollView>
       )}
     </View>
   );
@@ -556,24 +373,31 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.border,
     overflow: 'hidden',
   },
-  groupItemCardDragging: {
-    borderColor: Colors.textMuted,
-  },
-  groupItemGap: { height: 2 },
+  groupItemCardChecked: { borderColor: Colors.going },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 },
+  rowSelectable: { paddingRight: 14 },
   rowPress: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     paddingVertical: 14,
-    paddingLeft: 8,
+    paddingLeft: 14,
   },
   favoriteButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
-  dragHandle: { paddingHorizontal: 6, justifyContent: 'center', alignItems: 'center' },
-  dragHandleSpacer: { width: 34 },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: Radius.sm,
+    borderWidth: 2,
+    borderColor: Colors.textSub,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
+  checkboxDisabled: { opacity: 0.35 },
   groupIconOuter: {
     width: 46,
     height: 46,
@@ -618,18 +442,9 @@ const styles = createThemedStyles(() => ({
     borderColor: Colors.border,
   },
   adminBadgeText: { fontSize: 11, fontFamily: Fonts.semiBold, color: Colors.textSub },
-  splitWrap: { position: 'relative' },
-  splitMeasure: { position: 'absolute', opacity: 0, zIndex: -1, left: 0, right: 0 },
-  splitHeader: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 5,
-    backgroundColor: Colors.bg,
-  },
+  sectionRows: { gap: 2 },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    gap: 4,
     marginTop: 8,
     marginBottom: 8,
   },
@@ -641,15 +456,33 @@ const styles = createThemedStyles(() => ({
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
-  sectionLabelKeep: { color: Colors.going },
-  sectionLabelDelete: { color: Colors.notGoing },
-  warningNote: { marginTop: 4, fontSize: 12, fontFamily: Fonts.medium, color: Colors.notGoing },
-  sectionEmpty: {
-    fontSize: 14,
-    fontFamily: Fonts.regular,
-    color: Colors.textMuted,
-    marginBottom: 8,
+  sectionHint: { fontSize: 12, fontFamily: Fonts.regular, color: Colors.textSub },
+  groupItemCardWarning: { borderColor: Colors.dangerBorder },
+  warningBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: Colors.notGoingBg,
+    borderTopWidth: 1,
+    borderTopColor: Colors.dangerBorder,
   },
+  warningNote: { flex: 1, fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.notGoing },
+  keeperButton: {
+    marginTop: 6,
+    marginBottom: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    backgroundColor: Colors.surface,
+  },
+  keeperButtonDone: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  keeperButtonText: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.text },
+  keeperButtonTextDone: { color: Colors.accentFg },
   myEmpty: { alignItems: 'center', paddingTop: 24, paddingHorizontal: 24, paddingBottom: 8 },
   emptyGlyph: { marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontFamily: Fonts.bold, color: Colors.text, marginBottom: 6 },

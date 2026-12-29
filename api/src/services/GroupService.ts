@@ -29,7 +29,7 @@ import { groupStorage } from './GroupStorageService';
 import { groupBilling } from './GroupBillingService';
 import { groupParents, resolveParentByInviteCode } from './GroupParentService';
 import { UserService } from './UserService';
-import { sortByGroupOrder } from '../utils/groupOrder';
+import { sortGroupsByName } from '../utils/groupSelection';
 import { purgeGroupCompletely } from './groupPurge';
 import {
   groupMaxStorageBytes,
@@ -49,7 +49,6 @@ import {
 const prisma = new PrismaClient();
 const notificationService = new NotificationService();
 const objectStore = new S3UploadService();
-const userService = new UserService();
 
 const FORUM_MENTION_NOTIFICATION_TITLE = 'You were mentioned';
 
@@ -209,8 +208,7 @@ export class GroupService {
     });
 
     const mapped = groups.map((g) => this.mapGroupScoped(g, userId));
-    const orderIds = await userService.getGroupOrder(userId);
-    return this.attachDeletionSchedule(sortByGroupOrder(mapped, orderIds));
+    return this.attachDeletionSchedule(sortGroupsByName(mapped));
   }
 
   /**

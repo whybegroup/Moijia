@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { FavoriteGroupInput } from '../models/FavoriteGroupInput';
-import type { GroupOrderInput } from '../models/GroupOrderInput';
+import type { KeptGroupsInput } from '../models/KeptGroupsInput';
 import type { OwnedGroupQuota } from '../models/OwnedGroupQuota';
 import type { PurchaseHistoryEntry } from '../models/PurchaseHistoryEntry';
 import type { PushTokenInput } from '../models/PushTokenInput';
@@ -193,20 +193,19 @@ export class UsersService {
         });
     }
     /**
-     * Persists drag-and-drop order for All Groups and group switchers
-     * Set preferred group list order for the user
+     * Choose which owned groups to keep after the plan ends
      * @param id
      * @param requestBody
-     * @returns string Ok
+     * @returns OwnedGroupQuota Ok
      * @throws ApiError
      */
-    public static setGroupOrder(
+    public static setKeptGroups(
         id: string,
-        requestBody: GroupOrderInput,
-    ): CancelablePromise<Array<string>> {
+        requestBody: KeptGroupsInput,
+    ): CancelablePromise<OwnedGroupQuota> {
         return __request(OpenAPI, {
             method: 'PUT',
-            url: '/users/{id}/group-order',
+            url: '/users/{id}/kept-groups',
             path: {
                 'id': id,
             },

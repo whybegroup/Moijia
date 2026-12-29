@@ -35,8 +35,8 @@ export function GroupDowngradeBanner({
         </Text>
         <Text style={styles.body}>
           {uploadsClosed
-            ? `Unless this group is moved into Kept, it is permanently deleted ${when}, including its files. New uploads are closed. You can still download or delete files until then.`
-            : `Unless this group is moved into Kept, it is permanently deleted ${when}, including its files. The plan keeps working until it ends. You can still download, delete files, or transfer the group.`}
+            ? `Unless its owner chooses to keep it, it is permanently deleted ${when}, including its files. New uploads are closed. You can still download or delete files until then.`
+            : `Unless its owner chooses to keep it, it is permanently deleted ${when}, including its files. The plan keeps working until it ends. You can still download, delete files, or transfer the group.`}
         </Text>
       </View>
     );

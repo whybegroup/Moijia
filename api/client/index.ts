@@ -32,7 +32,6 @@ export type { GroupBreadcrumbNode } from './models/GroupBreadcrumbNode';
 export type { GroupBreadcrumbTrail } from './models/GroupBreadcrumbTrail';
 export type { GroupHierarchy } from './models/GroupHierarchy';
 export { GroupInput } from './models/GroupInput';
-export type { GroupOrderInput } from './models/GroupOrderInput';
 export type { GroupPost } from './models/GroupPost';
 export type { GroupPostComment } from './models/GroupPostComment';
 export type { GroupPostCommentCreateInput } from './models/GroupPostCommentCreateInput';
@@ -50,6 +49,7 @@ export type { GroupStorageFileDeleteInput } from './models/GroupStorageFileDelet
 export type { GroupStorageFileItem } from './models/GroupStorageFileItem';
 export type { GroupStorageFileList } from './models/GroupStorageFileList';
 export { GroupUpdate } from './models/GroupUpdate';
+export type { KeptGroupsInput } from './models/KeptGroupsInput';
 export { MemberPlan } from './models/MemberPlan';
 export { MembershipRequestAction } from './models/MembershipRequestAction';
 export { MembershipStatus } from './models/MembershipStatus';

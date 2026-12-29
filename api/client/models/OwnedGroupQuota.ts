@@ -52,7 +52,7 @@ export type OwnedGroupQuota = {
      */
     graceStarted: boolean;
     /**
-     * True when extra owned groups will be deleted and the owner can reorder which two stay.
+     * True when extra owned groups will be deleted and the owner can choose which ones stay.
      */
     choosingKeepers: boolean;
     /**
@@ -60,9 +60,13 @@ export type OwnedGroupQuota = {
      */
     plannedDowngradeAt: string | null;
     /**
-     * Split owned groups at this index while the owner is choosing which groups stay.
+     * Most owned groups the owner may keep through the downgrade.
      */
     ownershipKeepCount: number | null;
+    /**
+     * Owned groups that will be kept. Empty unless choosingKeepers.
+     */
+    keptGroupIds: Array<string>;
     /**
      * Developer notice when a subscription is at risk, such as a failed payment.
      */

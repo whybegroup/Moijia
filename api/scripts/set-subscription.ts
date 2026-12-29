@@ -71,6 +71,7 @@ async function main(): Promise<void> {
     data.subscriptionWillRenew = tier === 'pro';
     data.subscriptionStartedAt = tier === 'pro' ? new Date() : null;
     data.downgradeAt = null;
+    data.keptGroupsJson = null;
     if (tier === 'pro') data.subscriptionExpiresAt = null;
     else if (tier === 'free') data.subscriptionExpiresAt = null;
     else if (!expiresRaw && !clearExpires) data.subscriptionExpiresAt = null;

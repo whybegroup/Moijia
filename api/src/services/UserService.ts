@@ -1,8 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 import { User, UserInput, UserUpdate } from '../models';
 import { mergeNotifPrefs, parseNotifPrefsJson } from '../utils/notifPrefsCore';
-import { parseGroupOrderJson, serializeGroupOrderJson } from '../utils/groupOrder';
-import type { FavoriteGroupInput, GroupOrderInput } from '../models/GroupOrder';
+import { parseGroupIdsJson, serializeGroupIdsJson } from '../utils/groupSelection';
+import type { FavoriteGroupInput } from '../models/GroupSelection';
 import { S3UploadService } from './S3UploadService';
 import { deleteRevenueCatSubscriber, setRevenueCatEmail } from './RevenueCatService';
 import { groupBilling } from './GroupBillingService';
@@ -19,6 +19,7 @@ export class UserService {
     const { notifPrefsJson, ...rest } = row;
     const {
       favoriteGroupsJson: _favorites,
+      keptGroupsJson: _kept,
       extraGroupSlots: _slots,
       ownedGroupLimit: _limit,
       email: _email,
@@ -134,49 +135,6 @@ export class UserService {
     return this.mapUser(row);
   }
 
-  /**
-   * Save preferred group display order for a user.
-   * Each id must be a group the user belongs to (member, admin, or pending).
-   */
-  public async setGroupOrder(userId: string, input: GroupOrderInput): Promise<string[]> {
-    const uniqueIds = [...new Set(input.groupIds.filter((id) => typeof id === 'string' && id.length > 0))];
-    if (uniqueIds.length === 0) {
-      await prisma.user.update({
-        where: { id: userId },
-        data: { groupOrderJson: serializeGroupOrderJson([]) },
-      });
-      return [];
-    }
-
-    const memberships = await prisma.groupMember.findMany({
-      where: {
-        userId,
-        status: { in: ['active', 'pending'] },
-        groupId: { in: uniqueIds },
-      },
-      select: { groupId: true },
-    });
-    const allowed = new Set(memberships.map((m) => m.groupId));
-    const ordered = uniqueIds.filter((id) => allowed.has(id));
-    if (ordered.length !== uniqueIds.length) {
-      throw new Error('groupIds must only include groups you belong to');
-    }
-
-    await prisma.user.update({
-      where: { id: userId },
-      data: { groupOrderJson: serializeGroupOrderJson(ordered) },
-    });
-    return ordered;
-  }
-
-  public async getGroupOrder(userId: string): Promise<string[]> {
-    const row = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { groupOrderJson: true },
-    });
-    return parseGroupOrderJson(row?.groupOrderJson);
-  }
-
   /** Favorite group ids, limited to groups the user still belongs to. */
   public async getFavoriteGroups(userId: string): Promise<string[]> {
     const row = await prisma.user.findUnique({
@@ -184,7 +142,7 @@ export class UserService {
       select: { favoriteGroupsJson: true },
     });
     if (!row) throw httpError(404, 'User not found');
-    const ids = parseGroupOrderJson(row.favoriteGroupsJson);
+    const ids = parseGroupIdsJson(row.favoriteGroupsJson);
     if (ids.length === 0) return [];
     const memberships = await prisma.groupMember.findMany({
       where: { userId, status: { in: ['active', 'pending'] }, groupId: { in: ids } },
@@ -215,13 +173,13 @@ export class UserService {
       if (input.favorite && !allowed.has(groupId)) {
         throw httpError(400, 'You can only favorite groups you belong to');
       }
-      const next = parseGroupOrderJson(row.favoriteGroupsJson).filter(
+      const next = parseGroupIdsJson(row.favoriteGroupsJson).filter(
         (id) => allowed.has(id) && (input.favorite || id !== groupId)
       );
       if (input.favorite && !next.includes(groupId)) next.push(groupId);
       await tx.user.update({
         where: { id: userId },
-        data: { favoriteGroupsJson: serializeGroupOrderJson(next) },
+        data: { favoriteGroupsJson: serializeGroupIdsJson(next) },
       });
       return next;
     });

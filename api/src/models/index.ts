@@ -2,7 +2,7 @@ export * from './User';
 export * from './PurchaseHistory';
 export * from './NotifPrefs';
 export * from './Group';
-export * from './GroupOrder';
+export * from './GroupSelection';
 export * from './Event';
 export * from './Notification';
 export * from './Upload';

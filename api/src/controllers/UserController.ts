@@ -12,7 +12,7 @@ import {
   SuccessResponse,
   Response,
 } from 'tsoa';
-import { User, UserInput, UserUpdate, GroupOrderInput, FavoriteGroupInput, OwnedGroupQuota, PurchaseHistoryEntry, SubscriptionCancelCheck } from '../models';
+import { User, UserInput, UserUpdate, KeptGroupsInput, FavoriteGroupInput, OwnedGroupQuota, PurchaseHistoryEntry, SubscriptionCancelCheck } from '../models';
 import type { PushTokenInput } from '../models/PushToken';
 import { UserService } from '../services/UserService';
 import { PushTokenService } from '../services/PushTokenService';
@@ -106,20 +106,14 @@ export class UserController extends Controller {
   }
 
   /**
-   * Set preferred group list order for the user
-   * @summary Persists drag-and-drop order for All Groups and group switchers
+   * Choose which owned groups to keep after the plan ends
    */
-  @Put('{id}/group-order')
-  public async setGroupOrder(
+  @Put('{id}/kept-groups')
+  public async setKeptGroups(
     @Path() id: string,
-    @Body() body: GroupOrderInput
-  ): Promise<string[]> {
-    try {
-      return await this.userService.setGroupOrder(id, body);
-    } catch (e: any) {
-      this.setStatus(400);
-      throw new Error(e?.message ?? 'Invalid group order');
-    }
+    @Body() body: KeptGroupsInput
+  ): Promise<OwnedGroupQuota> {
+    return groupBilling.setKeptGroups(id, body.groupIds);
   }
 
   /**

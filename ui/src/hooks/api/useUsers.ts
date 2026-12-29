@@ -65,3 +65,15 @@ export function useOwnedGroupQuota(userId: string) {
     enabled: !!userId,
   });
 }
+
+export function useSetKeptGroups(userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (groupIds: string[]) => UsersService.setKeptGroups(userId, { groupIds }),
+    onSuccess: async (quota) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.users.quota(userId) });
+      queryClient.setQueryData(queryKeys.users.quota(userId), quota);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
+    },
+  });
+}

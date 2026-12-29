@@ -167,7 +167,7 @@ export function StoragePaywall({
             </View>
             <Text style={styles.legal}>
               Payment is charged to your Apple or Google account. Pro renews each month until you cancel in the store
-              settings. After Pro expires, groups stay for half of that billing period. Then only the top two groups you own in your group list are kept. The others are
+              settings. After Pro expires, groups stay for half of that billing period. Then up to two groups you choose to keep stay. The others are
               permanently deleted, and kept groups are trimmed to 1 GB.
             </Text>
             <Text style={styles.legal}>

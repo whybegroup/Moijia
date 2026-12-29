@@ -281,12 +281,14 @@ export interface OwnedGroupQuota {
   downgradePending: boolean;
   /** True after the paid period has ended and free-plan limits are in the grace window. */
   graceStarted: boolean;
-  /** True when extra owned groups will be deleted and the owner can reorder which two stay. */
+  /** True when extra owned groups will be deleted and the owner can choose which ones stay. */
   choosingKeepers: boolean;
   /** Date extra groups are deleted. Null when a downgrade is not pending. */
   plannedDowngradeAt: Date | null;
-  /** Split owned groups at this index while the owner is choosing which groups stay. */
+  /** Most owned groups the owner may keep through the downgrade. */
   ownershipKeepCount: number | null;
+  /** Owned groups that will be kept. Empty unless choosingKeepers. */
+  keptGroupIds: string[];
   /** Developer notice when a subscription is at risk, such as a failed payment. */
   subscriptionWarning?: string | null;
 }

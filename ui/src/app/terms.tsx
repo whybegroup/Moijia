@@ -53,8 +53,8 @@ export function TermsOfServiceContent({ onOpenPrivacy }: { onOpenPrivacy: () => 
       <LegalP>
         Free accounts can create up to 2 Small groups (1 GB each). Pro is $19.99 per month
         and includes up to 10 Medium groups (10 GB each). Enterprise group counts and sizes
-        are arranged with us. If Pro ends, you have half of that billing period to reorder your groups. After that,
-        only the top two groups you own are kept and become Small (1 GB). Every other group
+        are arranged with us. If Pro ends, you have half of that billing period to choose up to two groups you own to keep. If you do not choose, two preselected groups are kept. After that,
+        the kept groups become Small (1 GB). Every other group
         you own is permanently deleted, including its files. Older files over 1 GB in a kept
         group are removed. Storage is a digital service: unused space has no cash value,
         and we may refuse or remove files that exceed a group’s cap or that violate these Terms.

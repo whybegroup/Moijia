@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useGroups } from './api';
 import { filterListGroups } from '../utils/groupOrder';
 
-/** Groups visible on All Groups and in the group breadcrumb switcher (API-sorted by user preference). */
+/** Groups visible on All Groups and in the group breadcrumb switcher (sorted by name). */
 export function useListGroups(userId: string, includeDeleted = false) {
   const query = useGroups(userId, includeDeleted);
   const listGroups = useMemo(

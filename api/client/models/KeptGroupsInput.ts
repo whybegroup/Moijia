@@ -3,9 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Preferred display order of groups for a user (subset or full membership list).
+ * Owned groups to keep after a paid plan ends.
  */
-export type GroupOrderInput = {
+export type KeptGroupsInput = {
     groupIds: Array<string>;
 };
 

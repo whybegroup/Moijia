@@ -22,8 +22,10 @@ model User {
   thumbnail  String?  // Optional custom avatar image URL
   /// JSON: global in-app notification toggles (see NotifPrefs in API)
   notifPrefsJson String?
-  /// JSON: ordered group ids for list / switcher UI (user preference)
+  /// JSON: legacy group order. Only used to preselect kept groups until the user chooses.
   groupOrderJson String?
+  /// JSON: owned group ids chosen to survive the current downgrade. Null until chosen.
+  keptGroupsJson String?
   /// JSON: group ids this user has favorited
   favoriteGroupsJson String?
   /// Max groups this user may own. Unused: caps now come from subscriptionTier.
