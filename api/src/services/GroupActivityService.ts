@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import type { GroupActivity, GroupActivityPage, GroupActivityType, GroupInfoField } from '../models';
 import { httpError } from '../utils/httpError';
@@ -6,9 +7,24 @@ const prisma = new PrismaClient();
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
+/** Clients route notifications for these post ids to the group page. */
+export const ACTIVITY_THREAD_PREFIX = 'activity-';
+
 const NEWEST_FIRST = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 
-type Entry = Omit<GroupActivity, 'actor'> & { actorId: string };
+type Entry = Omit<GroupActivity, 'actor' | 'targetUser'> & { actorId: string; targetUserId?: string };
+
+export type MembershipActivityType = Extract<
+  GroupActivityType,
+  'owner_changed' | 'member_promoted' | 'member_demoted' | 'member_removed' | 'member_left'
+>;
+const MEMBERSHIP_TYPES: string[] = ['owner_changed', 'member_promoted', 'member_demoted', 'member_removed', 'member_left'];
+/** Departures are listed without reactions or comments. */
+export const NO_THREAD_TYPES: string[] = ['member_removed', 'member_left'];
+
+function toActor(u: { id: string; name: string; displayName: string | null; avatarSeed: string | null; thumbnail: string | null }) {
+  return { id: u.id, name: u.displayName?.trim() || u.name, avatarSeed: u.avatarSeed, thumbnail: u.thumbnail };
+}
 
 function snippet(text: string): string {
   const raw = text.replace(/\s+/g, ' ').trim();
@@ -54,6 +70,23 @@ export async function recordAnnouncementEdit(
   await record({ groupId, actorId, type: 'announcement_updated', targetId: announcementId, detail: snippet(body) });
 }
 
+export async function recordMembershipChange(
+  groupId: string,
+  actorId: string,
+  type: MembershipActivityType,
+  targetUserId?: string
+): Promise<void> {
+  await record({ groupId, actorId, type, targetId: targetUserId });
+}
+
+/** Maps a role transition to the activity describing it. */
+export function roleChangeType(from: string, to: string): MembershipActivityType | null {
+  if (from === to) return null;
+  if (to === 'owner') return 'owner_changed';
+  if (from === 'owner') return null;
+  return to === 'admin' ? 'member_promoted' : 'member_demoted';
+}
+
 function fromLog(row: {
   id: string;
   actorId: string;
@@ -72,6 +105,10 @@ function fromLog(row: {
     }
     return { ...base, type: 'group_updated', fields: parsed.fields ?? [], detail: parsed.name };
   }
+  if (MEMBERSHIP_TYPES.includes(row.type)) {
+    const target = row.targetId ?? undefined;
+    return { ...base, type: row.type as GroupActivityType, targetId: target, targetUserId: target };
+  }
   return {
     ...base,
     type: 'announcement_updated',
@@ -81,7 +118,7 @@ function fromLog(row: {
 }
 
 /** One entry per event, with a recurring series collapsed into its earliest occurrence. */
-async function eventEntries(groupId: string, take: number): Promise<Entry[]> {
+async function eventEntries(groupId: string, take?: number): Promise<Entry[]> {
   const select = { id: true, name: true, createdBy: true, createdAt: true };
   const [single, series] = await Promise.all([
     prisma.event.findMany({
@@ -105,11 +142,16 @@ async function eventEntries(groupId: string, take: number): Promise<Entry[]> {
         select,
         orderBy: { start: 'asc' },
       });
-      return first ? { ...first, createdAt: s._min.createdAt ?? first.createdAt } : null;
+      return first
+        ? { ...first, key: `series:${s.recurrenceSeriesId}`, createdAt: s._min.createdAt ?? first.createdAt }
+        : null;
     })
   );
-  return [...single, ...seriesEntries.filter((e): e is NonNullable<typeof e> => !!e)].map((e) => ({
-    id: `event:${e.id}`,
+  return [
+    ...single.map((e) => ({ ...e, key: `event:${e.id}` })),
+    ...seriesEntries.filter((e): e is NonNullable<typeof e> => !!e),
+  ].map((e) => ({
+    id: e.key,
     type: 'event_created' as const,
     actorId: e.createdBy,
     createdAt: e.createdAt,
@@ -124,6 +166,107 @@ export async function getGroupActivity(
   offset = 0,
   limit = DEFAULT_LIMIT
 ): Promise<GroupActivityPage> {
+  const start = Math.max(0, Math.floor(offset));
+  const size = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit)));
+  const all = await loadEntries(groupId, userId, start + size + 1);
+  const page = all.slice(start, start + size);
+
+  const users = await prisma.user.findMany({
+    where: { id: { in: [...new Set(page.flatMap((e) => (e.targetUserId ? [e.actorId, e.targetUserId] : [e.actorId])))] } },
+    select: { id: true, name: true, displayName: true, avatarSeed: true, thumbnail: true },
+  });
+  const usersById = new Map(users.map((u) => [u.id, u]));
+
+  return {
+    items: page.map(({ actorId, targetUserId, ...entry }) => {
+      const u = usersById.get(actorId);
+      const target = targetUserId ? usersById.get(targetUserId) : undefined;
+      return {
+        ...entry,
+        actor: u ? toActor(u) : null,
+        ...(target ? { targetUser: toActor(target) } : {}),
+      };
+    }),
+    nextOffset: all.length > start + size ? start + size : null,
+  };
+}
+
+function threadTitle(entry: Entry, actorName: string, targetName: string): string {
+  switch (entry.type) {
+    case 'owner_changed':
+      return `${targetName} became the group owner`;
+    case 'member_promoted':
+      return `${targetName} became an admin`;
+    case 'member_demoted':
+      return `${targetName} is now a member`;
+    case 'group_created':
+      return `${actorName} created the group`;
+    case 'group_updated':
+      return `${actorName} updated the group`;
+    case 'member_joined':
+      return `${actorName} joined the group`;
+    case 'announcement_created':
+    case 'announcement_updated': {
+      const text = entry.detail ?? '';
+      if (!text) return `${actorName}'s announcement`;
+      return text.length > 60 ? `${text.slice(0, 59)}…` : text;
+    }
+    default:
+      return entry.detail || 'Group activity';
+  }
+}
+
+/** Returns the id of the post holding this activity's reactions and comments, creating it if needed. */
+export async function ensureActivityThreadId(groupId: string, userId: string, activityId: string): Promise<string> {
+  const member = await prisma.groupMember.findUnique({
+    where: { groupId_userId: { groupId, userId } },
+    select: { status: true },
+  });
+  if (!member || member.status !== 'active') throw httpError(403, 'Must be an active member');
+
+  const existing = await prisma.groupPost.findFirst({
+    where: activityId.startsWith('post:')
+      ? { groupId, id: activityId.slice('post:'.length), activityKey: null }
+      : { groupId, activityKey: activityId },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+
+  const entry = (await loadEntries(groupId, userId)).find((e) => e.id === activityId);
+  if (!entry) throw httpError(404, 'Activity not found');
+  if (NO_THREAD_TYPES.includes(entry.type)) throw httpError(400, 'This activity does not accept reactions or comments');
+  const actor = await prisma.user.findUnique({
+    where: { id: entry.actorId },
+    select: { id: true, name: true, displayName: true },
+  });
+  const target = entry.targetUserId
+    ? await prisma.user.findUnique({ where: { id: entry.targetUserId }, select: { name: true, displayName: true } })
+    : null;
+  try {
+    const created = await prisma.groupPost.create({
+      data: {
+        id: `${ACTIVITY_THREAD_PREFIX}${randomUUID()}`,
+        groupId,
+        userId: actor?.id ?? userId,
+        title: threadTitle(
+          entry,
+          actor ? actor.displayName?.trim() || actor.name : 'Someone',
+          target ? target.displayName?.trim() || target.name : 'Someone'
+        ),
+        body: '',
+        activityKey: activityId,
+      },
+      select: { id: true },
+    });
+    return created.id;
+  } catch (err) {
+    const raced = await prisma.groupPost.findFirst({ where: { groupId, activityKey: activityId }, select: { id: true } });
+    if (raced) return raced.id;
+    throw err;
+  }
+}
+
+async function loadEntries(groupId: string, userId: string, take?: number): Promise<Entry[]> {
   const member = await prisma.groupMember.findUnique({
     where: { groupId_userId: { groupId, userId } },
     select: { status: true, group: { select: { createdBy: true, createdAt: true } } },
@@ -131,9 +274,6 @@ export async function getGroupActivity(
   if (!member || member.status !== 'active') throw httpError(403, 'Must be an active member');
   const { group } = member;
 
-  const start = Math.max(0, Math.floor(offset));
-  const size = Math.min(MAX_LIMIT, Math.max(1, Math.floor(limit)));
-  const take = start + size + 1;
 
   const threads = await prisma.groupAnnouncement.findMany({
     where: { groupId },
@@ -151,7 +291,7 @@ export async function getGroupActivity(
       take,
     }),
     prisma.groupPost.findMany({
-      where: { groupId },
+      where: { groupId, activityKey: null },
       select: { id: true, title: true, body: true, userId: true, createdAt: true },
       orderBy: NEWEST_FIRST,
       take,
@@ -171,7 +311,7 @@ export async function getGroupActivity(
     prisma.groupActivity.findMany({
       where: {
         groupId,
-        OR: [{ type: 'group_updated' }, { type: 'announcement_updated', targetId: { in: threadIds } }],
+        OR: [{ type: { in: ['group_updated', ...MEMBERSHIP_TYPES] } }, { type: 'announcement_updated', targetId: { in: threadIds } }],
       },
       orderBy: NEWEST_FIRST,
       take,
@@ -219,24 +359,5 @@ export async function getGroupActivity(
     if (b.type === 'group_created') return -1;
     return b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
   });
-  const page = all.slice(start, start + size);
-
-  const users = await prisma.user.findMany({
-    where: { id: { in: [...new Set(page.map((e) => e.actorId))] } },
-    select: { id: true, name: true, displayName: true, avatarSeed: true, thumbnail: true },
-  });
-  const usersById = new Map(users.map((u) => [u.id, u]));
-
-  return {
-    items: page.map(({ actorId, ...entry }) => {
-      const u = usersById.get(actorId);
-      return {
-        ...entry,
-        actor: u
-          ? { id: u.id, name: u.displayName?.trim() || u.name, avatarSeed: u.avatarSeed, thumbnail: u.thumbnail }
-          : null,
-      };
-    }),
-    nextOffset: all.length > start + size ? start + size : null,
-  };
+  return all;
 }

@@ -35,13 +35,13 @@ import {
   GroupStorageFileDeleteInput,
   GroupHierarchy,
   GroupActivityPage,
+  GroupActivityThreadInput,
   GroupBreadcrumbTrail,
   ParentGroupInviteInput,
   ParentGroupDecisionInput,
 } from '../models';
 import { GroupService } from '../services/GroupService';
 import { groupParents } from '../services/GroupParentService';
-import { getGroupActivity } from '../services/GroupActivityService';
 import { httpError } from '../utils/httpError';
 
 @Route('groups')
@@ -377,7 +377,19 @@ export class GroupController extends Controller {
     @QueryParam() limit?: number
   ): Promise<GroupActivityPage> {
     if (!userId) throw httpError(400, 'userId is required');
-    return getGroupActivity(id, userId, offset, limit);
+    return this.groupService.getGroupActivity(id, userId, offset, limit);
+  }
+
+  /**
+   * Get or create the thread holding an activity's reactions and comments. Requires membership.
+   */
+  @Post('{id}/activity/thread')
+  public async openGroupActivityThread(
+    @Path() id: string,
+    @Body() body: GroupActivityThreadInput
+  ): Promise<GroupPost> {
+    if (!body?.userId || !body?.activityId) throw httpError(400, 'userId and activityId are required');
+    return this.groupService.openGroupActivityThread(id, body);
   }
 
   /**

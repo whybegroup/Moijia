@@ -5,6 +5,7 @@
 import type { GroupActivityActor } from './GroupActivityActor';
 import type { GroupActivityType } from './GroupActivityType';
 import type { GroupInfoField } from './GroupInfoField';
+import type { GroupPost } from './GroupPost';
 export type GroupActivity = {
     id: string;
     type: GroupActivityType;
@@ -14,7 +15,7 @@ export type GroupActivity = {
      */
     actor: GroupActivityActor | null;
     /**
-     * Event, poll, post, or announcement id.
+     * Event, poll, post, announcement, or affected member's user id.
      */
     targetId?: string;
     /**
@@ -22,8 +23,16 @@ export type GroupActivity = {
      */
     detail?: string;
     /**
+     * Member affected by a role change or removal.
+     */
+    targetUser?: GroupActivityActor;
+    /**
      * Fields changed by a group_updated activity.
      */
     fields?: Array<GroupInfoField>;
+    /**
+     * Reactions and comments, managed through the post endpoints. Absent until someone interacts.
+     */
+    thread?: GroupPost;
 };
 

@@ -1,8 +1,9 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
   ScrollView,
+  type ScrollViewInstance,
   TouchableOpacity,
   StyleSheet,
   Modal,
@@ -10,7 +11,8 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
+import { firstSearchParam } from '../utils/navigationReturn';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Ionicons } from '@expo/vector-icons';
 import { MembershipRequestAction } from '@moijia/client';
@@ -70,6 +72,18 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
   const setOwner = useSetOwner(groupId, currentUserId ?? '');
 
   const [memberMenu, setMemberMenu] = useState<{ userId: string } | null>(null);
+  const focusedMemberId = firstSearchParam(useLocalSearchParams<{ memberId?: string | string[] }>().memberId);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const focusLayout = useRef({ sectionY: 0, cardY: 0, rowY: 0, done: false });
+  const scrollToFocused = () => {
+    const l = focusLayout.current;
+    if (l.done || !l.cardY) return;
+    requestAnimationFrame(() => {
+      if (l.done || !scrollRef.current) return;
+      l.done = true;
+      scrollRef.current.scrollTo({ y: Math.max(0, l.sectionY + l.cardY + l.rowY - 80), animated: true });
+    });
+  };
 
   const usersMap = useMemo(() => {
     const map: Record<string, (typeof users)[0]> = {};
@@ -196,7 +210,7 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
 
   return (
     <View style={styles.page}>
-      <KeyboardSafeScrollView style={styles.scroll} refreshControl={refreshControl}>
+      <KeyboardSafeScrollView ref={scrollRef as any} style={styles.scroll} refreshControl={refreshControl}>
         <View style={styles.content}>
           {[
             { title: 'OWNER', memberIds: ownerMemberIds },
@@ -205,9 +219,30 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
           ].map((section) => {
             if (section.memberIds.length === 0) return null;
             return (
-              <View key={section.title} style={{ marginBottom: 16 }}>
+              <View
+                key={section.title}
+                style={{ marginBottom: 16 }}
+                onLayout={
+                  focusedMemberId && section.memberIds.includes(focusedMemberId)
+                    ? (e) => {
+                        focusLayout.current.sectionY = e.nativeEvent.layout.y;
+                        scrollToFocused();
+                      }
+                    : undefined
+                }
+              >
                 <Text style={styles.sectionLabel}>{section.title}</Text>
-                <View style={[styles.card, { overflow: 'hidden' }]}>
+                <View
+                  style={[styles.card, { overflow: 'hidden' }]}
+                  onLayout={
+                    focusedMemberId && section.memberIds.includes(focusedMemberId)
+                      ? (e) => {
+                          focusLayout.current.cardY = e.nativeEvent.layout.y;
+                          scrollToFocused();
+                        }
+                      : undefined
+                  }
+                >
                   {section.memberIds.map((memberId, i) => {
                     const rowAdmin = admins.includes(memberId);
                     const rowOwner = memberId === ownerId;
@@ -220,7 +255,8 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
                         <TouchableOpacity
                           key={memberId}
                           onPress={() => canAction && setMemberMenu({ userId: memberId })}
-                          style={[styles.memberRow, i < section.memberIds.length - 1 && styles.rowBorder]}
+                          onLayout={memberId === focusedMemberId ? (e) => { focusLayout.current.rowY = e.nativeEvent.layout.y; scrollToFocused(); } : undefined}
+                          style={[styles.memberRow, i < section.memberIds.length - 1 && styles.rowBorder, memberId === focusedMemberId && styles.memberRowFocused]}
                           activeOpacity={canAction ? 0.7 : 1}
                         >
                           <UserAvatar
@@ -253,7 +289,8 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
                     return (
                       <View
                         key={memberId}
-                        style={[styles.memberRow, i < section.memberIds.length - 1 && styles.rowBorder]}
+                        onLayout={memberId === focusedMemberId ? (e) => { focusLayout.current.rowY = e.nativeEvent.layout.y; scrollToFocused(); } : undefined}
+                          style={[styles.memberRow, i < section.memberIds.length - 1 && styles.rowBorder, memberId === focusedMemberId && styles.memberRowFocused]}
                       >
                         <UserAvatar
                           seed={u.displayName || u.name}
@@ -373,6 +410,7 @@ const styles = createThemedStyles(() => ({
   },
   card: { backgroundColor: Colors.surface, borderRadius: Radius['2xl'], overflow: 'hidden' },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  memberRowFocused: { backgroundColor: Colors.border },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   memberName: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.text },
   memberNameMe: { color: Colors.going },

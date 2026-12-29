@@ -241,6 +241,8 @@ model GroupPost {
   userId    String
   title     String
   body      String
+  /// Set when this row only holds reactions and comments for a group activity; hidden from posts.
+  activityKey String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -249,6 +251,7 @@ model GroupPost {
   reactions GroupPostReaction[]
   comments  GroupPostComment[]
 
+  @@unique([groupId, activityKey])
   @@index([groupId, createdAt])
   @@map("group_posts")
 }

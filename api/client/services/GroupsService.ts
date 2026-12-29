@@ -4,6 +4,7 @@
 /* eslint-disable */
 import type { Group } from '../models/Group';
 import type { GroupActivityPage } from '../models/GroupActivityPage';
+import type { GroupActivityThreadInput } from '../models/GroupActivityThreadInput';
 import type { GroupAnnouncement } from '../models/GroupAnnouncement';
 import type { GroupAnnouncementInput } from '../models/GroupAnnouncementInput';
 import type { GroupBreadcrumbTrail } from '../models/GroupBreadcrumbTrail';
@@ -483,6 +484,27 @@ export class GroupsService {
                 'offset': offset,
                 'limit': limit,
             },
+        });
+    }
+    /**
+     * Get or create the thread holding an activity's reactions and comments. Requires membership.
+     * @param id
+     * @param requestBody
+     * @returns GroupPost Ok
+     * @throws ApiError
+     */
+    public static openGroupActivityThread(
+        id: string,
+        requestBody: GroupActivityThreadInput,
+    ): CancelablePromise<GroupPost> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/groups/{id}/activity/thread',
+            path: {
+                'id': id,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
         });
     }
     /**

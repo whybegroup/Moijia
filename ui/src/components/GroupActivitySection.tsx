@@ -1,20 +1,25 @@
-import { useEffect, useMemo, type ComponentProps } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Fragment, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, type Href } from 'expo-router';
 import type { GroupActivity } from '@moijia/client';
-import { Colors, Fonts, Radius } from '../constants/theme';
+import { Colors, Fonts } from '../constants/theme';
 import { createThemedStyles } from '../constants/createThemedStyles';
 import { useGroupActivity } from '../hooks/api';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { isNotFoundError } from '../utils/apiErrors';
 import { buildGroupEventDetailUrl, buildGroupMembersUrl } from '../utils/breadcrumbUrl';
-import { timeAgo } from '../utils/helpers';
+import { formatCreatedAtLabel, timeAgo } from '../utils/helpers';
 import { groupForumHref } from '../utils/tabBreadcrumbNav';
+import { GroupActivityThread, type ActivityScroll } from './GroupActivityThread';
 import { UserAvatar } from './UserAvatar';
 
 type NavCtx = { isInEventsTab: boolean; fromEventId?: string };
 type IconName = ComponentProps<typeof Ionicons>['name'];
+type Part = string | { text: string; onPress?: () => void };
+
+const LINE_HEIGHT = 20;
+const AVATAR_SIZE = 14;
 
 const FIELD_LABELS: Record<string, string> = {
   name: 'name',
@@ -27,69 +32,41 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const ICONS: Record<string, IconName> = {
-  group_created: 'sparkles',
-  group_updated: 'pencil',
-  event_created: 'calendar',
-  poll_created: 'bar-chart',
-  post_created: 'newspaper',
-  member_joined: 'person-add',
-  announcement_created: 'megaphone',
-  announcement_updated: 'megaphone',
+  group_created: 'sparkles-outline',
+  group_updated: 'create-outline',
+  event_created: 'calendar-outline',
+  poll_created: 'bar-chart-outline',
+  post_created: 'newspaper-outline',
+  member_joined: 'person-add-outline',
+  member_left: 'exit-outline',
+  member_removed: 'person-remove-outline',
+  member_promoted: 'shield-checkmark-outline',
+  member_demoted: 'shield-outline',
+  owner_changed: 'key-outline',
+  announcement_created: 'megaphone-outline',
+  announcement_updated: 'megaphone-outline',
 };
+
+const NO_THREAD_TYPES = ['member_left', 'member_removed'];
+
+const FIELD_ICONS: Record<string, IconName> = {
+  cover_photo: 'image-outline',
+  avatar: 'happy-outline',
+  join_approval: 'lock-closed-outline',
+  parent_group: 'git-network-outline',
+};
+
+function iconFor(item: GroupActivity): IconName {
+  const fields = item.fields ?? [];
+  return (fields.length === 1 && FIELD_ICONS[fields[0]]) || ICONS[item.type] || 'ellipse-outline';
+}
 
 function joinList(items: string[]): string {
   if (items.length <= 1) return items[0] ?? '';
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-function describe(item: GroupActivity): { action: string; detail?: string } {
-  switch (item.type as string) {
-    case 'group_created':
-      return { action: 'created the group' };
-    case 'event_created':
-      return { action: 'created an event', detail: item.detail };
-    case 'poll_created':
-      return { action: 'created a poll', detail: item.detail };
-    case 'post_created':
-      return { action: 'shared a post', detail: item.detail };
-    case 'member_joined':
-      return { action: 'joined the group' };
-    case 'announcement_created':
-      return { action: 'posted an announcement', detail: item.detail };
-    case 'announcement_updated':
-      return { action: 'updated an announcement', detail: item.detail };
-    case 'group_updated': {
-      const fields = (item.fields ?? []).map((f) => FIELD_LABELS[f]).filter(Boolean);
-      if (fields.length === 1 && fields[0] === 'name' && item.detail) {
-        return { action: 'renamed the group', detail: item.detail };
-      }
-      return {
-        action: fields.length ? `updated the group's ${joinList(fields)}` : 'updated the group info',
-        detail: item.detail ? `New name: ${item.detail}` : undefined,
-      };
-    }
-    default:
-      return { action: 'updated the group', detail: item.detail };
-  }
-}
-
-function hrefFor(item: GroupActivity, groupId: string, navCtx: NavCtx): Href | null {
-  const id = item.targetId;
-  switch (item.type as string) {
-    case 'event_created':
-      return id ? buildGroupEventDetailUrl(groupId, id, navCtx) : null;
-    case 'poll_created':
-      return id ? (`/(tabs)/groups/${groupId}/polls/${id}` as Href) : null;
-    case 'post_created':
-      return id ? groupForumHref(groupId, { postId: id }) : null;
-    case 'member_joined':
-      return buildGroupMembersUrl(groupId, navCtx);
-    default:
-      return null;
-  }
-}
-
-function when(iso: string): string {
+function relativeTime(iso: string): string {
   const d = new Date(iso);
   if (Date.now() - d.getTime() < 7 * 24 * 60 * 60 * 1000) return timeAgo(d);
   return d.toLocaleDateString(undefined, {
@@ -99,18 +76,100 @@ function when(iso: string): string {
   });
 }
 
+function ActivityRow({
+  item,
+  parts,
+  onPressUser,
+  children,
+}: {
+  item: GroupActivity;
+  parts: Part[];
+  onPressUser?: () => void;
+  children?: ReactNode;
+}) {
+  const [showFullTime, setShowFullTime] = useState(false);
+  const name = item.actor?.name || 'Someone';
+  return (
+    <View style={styles.row}>
+      <Ionicons name={iconFor(item)} size={16} color={Colors.textMuted} style={styles.icon} />
+      <View style={styles.body}>
+        <View style={styles.line}>
+          <Pressable
+            onPress={onPressUser}
+            disabled={!onPressUser}
+            hitSlop={6}
+            style={styles.avatar}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <UserAvatar
+              seed={name}
+              backgroundColor={[item.actor?.avatarSeed ?? '']}
+              thumbnail={item.actor?.thumbnail}
+              size={AVATAR_SIZE}
+            />
+          </Pressable>
+          <Text style={styles.text}>
+            <Text style={styles.link} onPress={onPressUser} accessibilityRole={onPressUser ? 'link' : undefined}>
+              {name}
+            </Text>{' '}
+            {parts.map((part, i) =>
+              typeof part === 'string' ? (
+                <Fragment key={i}>{part}</Fragment>
+              ) : (
+                <Text
+                  key={i}
+                  style={styles.link}
+                  onPress={part.onPress}
+                  accessibilityRole={part.onPress ? 'link' : undefined}
+                >
+                  {part.text}
+                </Text>
+              )
+            )}
+            {' · '}
+            <Text
+              style={styles.time}
+              onPress={() => setShowFullTime((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={showFullTime ? undefined : `${relativeTime(item.createdAt)}, show full time`}
+            >
+              {showFullTime ? formatCreatedAtLabel(item.createdAt) : relativeTime(item.createdAt)}
+            </Text>
+          </Text>
+        </View>
+      {children}
+      </View>
+    </View>
+  );
+}
+
 export function GroupActivitySection({
   groupId,
   userId,
+  memberIds,
   navCtx,
+  canModerate,
+  scroll,
+  focusThreadId,
+  focusCommentId,
+  onShowGroup,
+  onShowAnnouncement,
 }: {
   groupId: string;
   userId: string;
+  memberIds: string[];
   navCtx: NavCtx;
+  canModerate: boolean;
+  scroll: ActivityScroll;
+  focusThreadId?: string;
+  focusCommentId?: string;
+  onShowGroup: () => void;
+  onShowAnnouncement: (announcementId: string) => void;
 }) {
   const router = useRouter();
   const isFocused = useIsFocused();
-  const { data, error, isLoading, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
+  const { data, error, isLoading, isFetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useGroupActivity(groupId, userId);
 
   // Events and polls created elsewhere don't invalidate this query.
@@ -127,124 +186,145 @@ export function GroupActivitySection({
     });
   }, [data]);
 
+  const threadsEnabled = !!data?.pages[0]?.threadsEnabled;
+  const focusMissing = !!focusThreadId && threadsEnabled && !items.some((i) => i.thread?.id === focusThreadId);
+  useEffect(() => {
+    if (focusMissing && hasNextPage && !isFetching && !error) void fetchNextPage();
+  }, [focusMissing, hasNextPage, isFetching, error, fetchNextPage]);
+
   // Older API deployments don't have this endpoint.
   if (!data && isNotFoundError(error)) return null;
+
+  const go = (href: Href) => () => router.push(href);
+  const membersHref = buildGroupMembersUrl(groupId, navCtx);
+  const sep = String(membersHref).includes('?') ? '&' : '?';
+  const memberLink = (id?: string) =>
+    id && memberIds.includes(id) ? go(`${membersHref}${sep}memberId=${encodeURIComponent(id)}` as Href) : undefined;
+
+  const partsFor = (item: GroupActivity): Part[] => {
+    const id = item.targetId ?? '';
+    const detail = item.detail ?? '';
+    const groupLink = { text: 'the group', onPress: onShowGroup };
+    const target = { text: item.targetUser?.name || 'a former member', onPress: memberLink(item.targetUser?.id) };
+    switch (item.type as string) {
+      case 'group_created':
+        return ['created ', groupLink];
+      case 'member_joined':
+        return ['joined ', { text: 'the group', onPress: go(membersHref) }];
+      case 'member_left':
+        return ['left ', { text: 'the group', onPress: go(membersHref) }];
+      case 'member_removed':
+        return ['removed ', target, ' from the group'];
+      case 'owner_changed':
+        return ['transferred ownership to ', target];
+      case 'member_promoted':
+        return ['made ', target, ' an admin'];
+      case 'member_demoted':
+        return id === item.actor?.id ? ['stepped down as admin'] : ['changed ', target, "'s role to member"];
+      case 'event_created':
+        return ['created event ', { text: detail || 'Untitled', onPress: go(buildGroupEventDetailUrl(groupId, id, navCtx)) }];
+      case 'poll_created':
+        return ['created poll ', { text: detail || 'Untitled', onPress: go(`/(tabs)/groups/${groupId}/polls/${id}` as Href) }];
+      case 'post_created':
+        return ['posted ', { text: detail || 'a post', onPress: go(groupForumHref(groupId, { postId: id })) }];
+      case 'announcement_created':
+        return ['announced ', { text: detail || 'an announcement', onPress: () => onShowAnnouncement(id) }];
+      case 'announcement_updated':
+        return ['updated announcement ', { text: detail || 'Announcement', onPress: () => onShowAnnouncement(id) }];
+      case 'group_updated': {
+        const fields = (item.fields ?? []).map((f) => FIELD_LABELS[f]).filter(Boolean);
+        if (fields.length === 1 && fields[0] === 'name' && detail) {
+          return ['renamed the group to ', { text: detail, onPress: onShowGroup }];
+        }
+        const others = detail ? fields.filter((f) => f !== 'name') : fields;
+        if (detail) {
+          return ['renamed the group to ', { text: detail, onPress: onShowGroup }, ` and updated its ${joinList(others)}`];
+        }
+        return ['updated ', { text: others.length ? `group ${joinList(others)}` : 'group info', onPress: onShowGroup }];
+      }
+      default:
+        return ['updated ', groupLink];
+    }
+  };
 
   return (
     <View style={styles.section}>
       <Text style={styles.sectionLabel} accessibilityRole="header">
         Group Activity
       </Text>
-      <View style={styles.card}>
-        {isLoading ? (
-          <View style={styles.state}>
-            <ActivityIndicator size="small" color={Colors.textMuted} />
-          </View>
-        ) : !data ? (
-          <TouchableOpacity style={styles.state} onPress={() => void refetch()} accessibilityRole="button">
-            <Text style={styles.stateText}>Couldn't load activity. Tap to retry.</Text>
-          </TouchableOpacity>
-        ) : items.length === 0 ? (
-          <View style={styles.state}>
-            <Text style={styles.stateText}>No activity yet</Text>
-          </View>
-        ) : (
-          items.map((item, i) => {
-            const name = item.actor?.name || 'Someone';
-            const { action, detail } = describe(item);
-            const href = hrefFor(item, groupId, navCtx);
+      {isLoading ? (
+        <ActivityIndicator size="small" color={Colors.textMuted} style={styles.loading} />
+      ) : !data ? (
+        <Text style={styles.text} onPress={() => void refetch()} accessibilityRole="button">
+          Couldn't load activity. Tap to retry.
+        </Text>
+      ) : items.length === 0 ? (
+        <Text style={styles.text}>No activity yet</Text>
+      ) : (
+        <View style={styles.list}>
+          {items.map((item) => {
             return (
-              <TouchableOpacity
+              <ActivityRow
                 key={item.id}
-                style={[styles.row, i > 0 && styles.rowBorder]}
-                disabled={!href}
-                onPress={() => href && router.push(href)}
-                activeOpacity={0.7}
-                accessibilityRole={href ? 'button' : undefined}
+                item={item}
+                parts={partsFor(item)}
+                onPressUser={memberLink(item.actor?.id)}
               >
-                <View>
-                  <UserAvatar
-                    seed={name}
-                    backgroundColor={[item.actor?.avatarSeed ?? '']}
-                    thumbnail={item.actor?.thumbnail}
-                    size={36}
+                {threadsEnabled && !NO_THREAD_TYPES.includes(item.type) ? (
+                  <GroupActivityThread
+                    activity={item}
+                    groupId={groupId}
+                    userId={userId}
+                    memberIds={memberIds}
+                    canModerate={canModerate}
+                    scroll={scroll}
+                    focused={!!focusThreadId && item.thread?.id === focusThreadId}
+                    focusCommentId={focusCommentId}
                   />
-                  <View style={styles.badge}>
-                    <Ionicons name={ICONS[item.type] ?? 'ellipse'} size={10} color={Colors.accentFg} />
-                  </View>
-                </View>
-                <View style={styles.body}>
-                  <Text style={styles.text}>
-                    <Text style={styles.actor}>{name}</Text> {action}
-                  </Text>
-                  {detail ? (
-                    <Text style={styles.detail} numberOfLines={2}>
-                      {detail}
-                    </Text>
-                  ) : null}
-                </View>
-                <Text style={styles.time}>{when(item.createdAt)}</Text>
-              </TouchableOpacity>
+                ) : null}
+              </ActivityRow>
             );
-          })
-        )}
-        {hasNextPage ? (
-          <TouchableOpacity
-            style={[styles.state, styles.rowBorder]}
-            onPress={() => void fetchNextPage()}
-            disabled={isFetchingNextPage}
-            accessibilityRole="button"
-          >
-            {isFetchingNextPage ? (
-              <ActivityIndicator size="small" color={Colors.textMuted} />
-            ) : (
-              <Text style={styles.more}>Show more</Text>
-            )}
-          </TouchableOpacity>
-        ) : null}
-      </View>
+          })}
+        </View>
+      )}
+      {hasNextPage ? (
+        <TouchableOpacity
+          style={styles.moreBtn}
+          onPress={() => void fetchNextPage()}
+          disabled={isFetchingNextPage}
+          accessibilityRole="button"
+        >
+          {isFetchingNextPage ? (
+            <ActivityIndicator size="small" color={Colors.textMuted} />
+          ) : (
+            <Text style={styles.more}>Show more</Text>
+          )}
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
-  section: { marginHorizontal: 20, marginTop: 16 },
+  section: { marginHorizontal: 20, marginTop: 20 },
   sectionLabel: {
     fontSize: 11,
     fontFamily: Fonts.semiBold,
     color: Colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  card: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius['2xl'],
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.borderStrong,
-    overflow: 'hidden',
-  },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  rowBorder: { borderTopWidth: 1, borderTopColor: Colors.border },
-  badge: {
-    position: 'absolute',
-    right: -4,
-    bottom: -4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: Colors.surface,
-    backgroundColor: Colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: { flex: 1, minWidth: 0, minHeight: 36, justifyContent: 'center' },
-  text: { fontSize: 14, lineHeight: 20, fontFamily: Fonts.regular, color: Colors.textSub },
-  actor: { fontFamily: Fonts.semiBold, color: Colors.text },
-  detail: { fontSize: 14, lineHeight: 20, fontFamily: Fonts.medium, color: Colors.text, marginTop: 2 },
-  time: { fontSize: 12, lineHeight: 20, fontFamily: Fonts.regular, color: Colors.textMuted },
-  state: { paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' },
-  stateText: { fontSize: 13, fontFamily: Fonts.regular, color: Colors.textMuted },
-  more: { fontSize: 14, fontFamily: Fonts.semiBold, color: Colors.accent },
+  loading: { alignSelf: 'flex-start' },
+  list: { gap: 16 },
+  body: { flex: 1, minWidth: 0 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  icon: { width: 18, lineHeight: LINE_HEIGHT, textAlign: 'center' },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
+  avatar: { marginTop: (LINE_HEIGHT - AVATAR_SIZE) / 2 },
+  text: { flexShrink: 1, fontSize: 13, lineHeight: LINE_HEIGHT, fontFamily: Fonts.regular, color: Colors.textMuted },
+  link: { fontFamily: Fonts.medium, color: Colors.textSub },
+  time: { color: Colors.textMuted },
+  moreBtn: { alignSelf: 'flex-start', marginTop: 12, marginLeft: 28, paddingVertical: 4 },
+  more: { fontSize: 13, fontFamily: Fonts.semiBold, color: Colors.textSub },
 }));

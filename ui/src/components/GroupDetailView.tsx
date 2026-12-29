@@ -3,6 +3,7 @@ import {
   View,
   Text,
   ScrollView,
+  type ScrollViewInstance,
   TouchableOpacity,
   StyleSheet,
   Modal,
@@ -95,7 +96,11 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const groupsTabNav = useGroupScopeNav();
-  const searchParams = useLocalSearchParams<{ fromEventId?: string | string[] }>();
+  const searchParams = useLocalSearchParams<{
+    fromEventId?: string | string[];
+    postId?: string;
+    commentId?: string;
+  }>();
 
   // Detect if we're in Events tab context
   const isInEventsTab = pathname.includes('/(tabs)/events/group') || pathname.includes('/events/group');
@@ -193,6 +198,13 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     }
     return { inProgressCount, upcomingCount };
   }, [groupWeekEvents, groupEventsFetchWindow, eventsSummaryNowTick]);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const activityScroll = useRef({
+    scrollRef,
+    scrollViewportYRef: { current: 0 },
+    scrollOffsetYRef: { current: 0 },
+  }).current;
+  const announcementOffsets = useRef<Record<string, number>>({});
   const queryClient = useQueryClient();
   const { refreshControl } = usePullToRefresh([
     () => queryClient.invalidateQueries({ queryKey: queryKeys.groups.activity(groupId, currentUserId ?? '') }),
@@ -633,10 +645,15 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const scrollAndOverlays = (
     <>
       <KeyboardSafeScrollView
+        ref={scrollRef as any}
         style={styles.groupScrollView}
         contentContainerStyle={styles.groupScrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
+        onScroll={(e) => {
+          activityScroll.scrollOffsetYRef.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
       >
         {!isPending && !isOutsider ? <GroupDowngradeBanner group={group} quota={quota} userId={currentUserId} /> : null}
         <View style={styles.groupInfo}>
@@ -827,6 +844,9 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
             group={group}
             userId={currentUserId ?? ''}
             canEdit={canEditAnnouncement}
+            onThreadLayout={(id, y) => {
+              announcementOffsets.current[id] = y;
+            }}
           />
         ) : (
           <View style={styles.groupPhotosSectionWrap}>
@@ -852,7 +872,24 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
         {!isOutsider ? groupPhotosBlock : null}
 
         {fetchGroupWeekEvents && currentUserId ? (
-          <GroupActivitySection key={`activity-${groupId}`} groupId={groupId} userId={currentUserId} navCtx={navCtx} />
+          <GroupActivitySection
+            key={`activity-${groupId}`}
+            groupId={groupId}
+            userId={currentUserId}
+            memberIds={group.memberIds ?? []}
+            navCtx={navCtx}
+            canModerate={isOwner || isAdmin}
+            scroll={activityScroll}
+            focusThreadId={searchParams.postId?.startsWith('activity-') ? searchParams.postId : undefined}
+            focusCommentId={searchParams.commentId || undefined}
+            onShowGroup={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+            onShowAnnouncement={(id) =>
+              scrollRef.current?.scrollTo({
+                y: Math.max(0, (announcementOffsets.current[id] ?? 0) - 16),
+                animated: true,
+              })
+            }
+          />
         ) : null}
 
         {isPending ? (

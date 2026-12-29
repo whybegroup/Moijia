@@ -8,6 +8,8 @@ import {
   GroupInfoField,
   GroupRole,
   MembershipRequestAction,
+  GroupActivityPage,
+  GroupActivityThreadInput,
   GroupPost,
   GroupPostCreateInput,
   GroupPostUpdateInput,
@@ -31,7 +33,15 @@ import { groupStorage } from './GroupStorageService';
 import { groupBilling } from './GroupBillingService';
 import { groupParents, resolveParentByInviteCode } from './GroupParentService';
 import { UserService } from './UserService';
-import { recordAnnouncementEdit, recordGroupInfoUpdate } from './GroupActivityService';
+import {
+  ACTIVITY_THREAD_PREFIX,
+  ensureActivityThreadId,
+  getGroupActivity,
+  recordAnnouncementEdit,
+  recordGroupInfoUpdate,
+  recordMembershipChange,
+  roleChangeType,
+} from './GroupActivityService';
 import { sortGroupsByName } from '../utils/groupSelection';
 import { purgeGroupCompletely } from './groupPurge';
 import {
@@ -525,7 +535,12 @@ export class GroupService {
 
     // If member lists are provided, update them
     if (ownerId || adminIds || memberIds) {
-      await prisma.$transaction(async (tx) => {
+      const previous = await prisma.groupMember.findMany({
+        where: { groupId: id, status: 'active' },
+        select: { userId: true, role: true },
+      });
+      const previousRoles = new Map(previous.map((m) => [m.userId, m.role]));
+      const next = await prisma.$transaction(async (tx) => {
         // Delete existing members
         await tx.groupMember.deleteMany({
           where: { groupId: id },
@@ -559,7 +574,15 @@ export class GroupService {
             data: membersToCreate,
           });
         }
+        return membersToCreate;
       });
+      if (updatedBy) {
+        for (const m of next) {
+          const from = previousRoles.get(m.userId);
+          const change = from ? roleChangeType(from, m.role) : null;
+          if (change) await recordMembershipChange(id, updatedBy, change, m.userId);
+        }
+      }
     }
 
     if (coverPhotos !== undefined) {
@@ -1171,7 +1194,7 @@ export class GroupService {
   public async getGroupPosts(groupId: string, userId: string): Promise<GroupPost[]> {
     await this.requireActiveMember(groupId, userId);
     const rows = await prisma.groupPost.findMany({
-      where: { groupId },
+      where: { groupId, activityKey: null },
       include: {
         reactions: { select: { emoji: true, userId: true } },
         comments: {
@@ -1184,8 +1207,72 @@ export class GroupService {
     return rows.map((r) => this.mapGroupPost(r));
   }
 
+  public async getGroupActivity(
+    groupId: string,
+    userId: string,
+    offset?: number,
+    limit?: number
+  ): Promise<GroupActivityPage> {
+    const page = await getGroupActivity(groupId, userId, offset, limit);
+    const rows = await prisma.groupPost.findMany({
+      where: {
+        groupId,
+        OR: [
+          { activityKey: { in: page.items.map((a) => a.id) } },
+          {
+            activityKey: null,
+            id: { in: page.items.flatMap((a) => (a.type === 'post_created' && a.targetId ? [a.targetId] : [])) },
+          },
+        ],
+      },
+      include: {
+        reactions: { select: { emoji: true, userId: true } },
+        comments: {
+          include: { reactions: { select: { emoji: true, userId: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+    const threads = new Map(rows.map((r) => [r.activityKey ?? `post:${r.id}`, r]));
+    return {
+      ...page,
+      threadsEnabled: true,
+      items: page.items.map((a) => {
+        const row = threads.get(a.id);
+        return row ? { ...a, thread: this.mapGroupPost(row) } : a;
+      }),
+    };
+  }
+
+  public async openGroupActivityThread(groupId: string, input: GroupActivityThreadInput): Promise<GroupPost> {
+    const id = await ensureActivityThreadId(groupId, input.userId, input.activityId);
+    const row = await prisma.groupPost.findUnique({
+      where: { id },
+      include: {
+        reactions: { select: { emoji: true, userId: true } },
+        comments: {
+          include: { reactions: { select: { emoji: true, userId: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+    if (!row) throw httpError(404, 'Activity not found');
+    return this.mapGroupPost(row);
+  }
+
+  /** Activity threads can outlive their actor's membership. */
+  private async shouldNotifyPostOwner(post: { groupId: string; userId: string; activityKey: string | null }) {
+    if (!post.activityKey) return true;
+    const member = await prisma.groupMember.findUnique({
+      where: { groupId_userId: { groupId: post.groupId, userId: post.userId } },
+      select: { status: true },
+    });
+    return member?.status === 'active';
+  }
+
   public async createGroupPost(groupId: string, input: GroupPostCreateInput): Promise<GroupPost> {
     await this.requireActiveMember(groupId, input.userId);
+    if (input.id?.startsWith(ACTIVITY_THREAD_PREFIX)) throw httpError(400, 'Invalid post id');
     const created = await prisma.groupPost.create({
       data: {
         id: input.id,
@@ -1217,9 +1304,9 @@ export class GroupService {
   public async updateGroupPost(postId: string, input: GroupPostUpdateInput): Promise<GroupPost> {
     const post = await prisma.groupPost.findUnique({
       where: { id: postId },
-      select: { id: true, groupId: true, userId: true, body: true },
+      select: { id: true, groupId: true, userId: true, body: true, activityKey: true },
     });
-    if (!post) throw new Error('Post not found');
+    if (!post || post.activityKey) throw new Error('Post not found');
     await this.requireActiveMember(post.groupId, input.userId);
     if (
       post.userId !== input.userId &&
@@ -1265,10 +1352,11 @@ export class GroupService {
         groupId: true,
         userId: true,
         body: true,
+        activityKey: true,
         comments: { select: { body: true } },
       },
     });
-    if (!post) throw new Error('Post not found');
+    if (!post || post.activityKey) throw new Error('Post not found');
     if (post.userId !== userId && !(await this.isActiveAdminOrOwner(post.groupId, userId))) {
       throw httpError(403, 'You can only delete your own post');
     }
@@ -1286,7 +1374,7 @@ export class GroupService {
   public async toggleGroupPostReaction(postId: string, input: GroupPostReactionInput): Promise<GroupPost> {
     const post = await prisma.groupPost.findUnique({
       where: { id: postId },
-      select: { id: true, groupId: true, userId: true, title: true },
+      select: { id: true, groupId: true, userId: true, title: true, activityKey: true },
     });
     if (!post) throw new Error('Post not found');
     await this.requireActiveMember(post.groupId, input.userId);
@@ -1310,13 +1398,13 @@ export class GroupService {
           emoji: input.emoji,
         },
       });
-      if (post.userId !== input.userId) {
+      if (post.userId !== input.userId && (await this.shouldNotifyPostOwner(post))) {
         const who = await this.actorDisplayName(input.userId);
         void notificationService
           .createForUser(
             post.userId,
-            'New reaction on your post',
-            `${who} reacted ${input.emoji} to your post "${post.title}"`,
+            post.activityKey ? 'New reaction on your activity' : 'New reaction on your post',
+            `${who} reacted ${input.emoji} to ${post.activityKey ? '' : 'your post '}"${post.title}"`,
             {
               type: 'post_reaction',
               icon: input.emoji,
@@ -1348,7 +1436,7 @@ export class GroupService {
   ): Promise<GroupPostComment> {
     const post = await prisma.groupPost.findUnique({
       where: { id: postId },
-      select: { groupId: true, title: true, userId: true },
+      select: { groupId: true, title: true, userId: true, activityKey: true },
     });
     if (!post) throw new Error('Post not found');
     await this.requireActiveMember(post.groupId, input.userId);
@@ -1393,11 +1481,15 @@ export class GroupService {
       commentId: created.id,
       dest: 'group' as const,
     };
-    if (post.userId !== input.userId && !mentionRecipients.has(post.userId)) {
+    if (
+      post.userId !== input.userId &&
+      !mentionRecipients.has(post.userId) &&
+      (await this.shouldNotifyPostOwner(post))
+    ) {
       void notificationService
         .createForUser(
           post.userId,
-          'New comment on your post',
+          post.activityKey ? 'New comment on your activity' : 'New comment on your post',
           `${who} commented on "${post.title}": ${snippet}`,
           dest
         )
@@ -1773,6 +1865,8 @@ export class GroupService {
         where: { groupId, userId: memberId },
       }),
     ]);
+    if (memberId === performedBy) await recordMembershipChange(groupId, performedBy, 'member_left');
+    else await recordMembershipChange(groupId, performedBy, 'member_removed', memberId);
     
     // Promote waitlisted users for events where this member was "going"
     const { EventService } = await import('./EventService');
@@ -1809,6 +1903,8 @@ export class GroupService {
       where: { groupId_userId: { groupId, userId: memberId } },
       data: { role },
     });
+    const change = roleChangeType(target.role, role);
+    if (change) await recordMembershipChange(groupId, performedBy, change, memberId);
   }
 
   /**
@@ -1849,6 +1945,7 @@ export class GroupService {
         data: { role: 'owner' },
       }),
     ]);
+    await recordMembershipChange(groupId, performedBy, 'owner_changed', newOwnerId);
   }
 
   /**
@@ -1858,7 +1955,7 @@ export class GroupService {
   public async leaveGroup(groupId: string, userId: string): Promise<void> {
     const member = await prisma.groupMember.findUnique({
       where: { groupId_userId: { groupId, userId } },
-      select: { role: true },
+      select: { role: true, status: true },
     });
     if (member?.role === 'owner') {
       throw new Error('Owner cannot leave the group.');
@@ -1898,6 +1995,7 @@ export class GroupService {
         },
       }),
     ]);
+    if (member?.status === 'active') await recordMembershipChange(groupId, userId, 'member_left');
     
     // Promote waitlisted users for events where this user was "going"
     const { EventService } = await import('./EventService');

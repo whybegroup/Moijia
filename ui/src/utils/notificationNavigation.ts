@@ -30,8 +30,14 @@ function pageKey(pathname: string): string | null {
   return detail ? `${detail[1]}/${detail[2]}` : null;
 }
 
+/** Reactions and comments on group activity live on the group page. */
+function isActivityThread(postId?: string | null): boolean {
+  return !!postId?.startsWith('activity-');
+}
+
 function targetPageKey(payload: NotificationNavPayload): string | null {
   const { dest, type, groupId, eventId, pollId, postId, commentId } = payload;
+  if (groupId && isActivityThread(postId)) return `groups/${groupId}/`;
   if (groupId && postId) return `groups/${groupId}/forum`;
   if (eventId && commentId) return `events/${eventId}`;
   if (type === 'group_join_request' && groupId) return `groups/${groupId}/members`;
@@ -65,7 +71,16 @@ export function navigateFromNotificationPayload(
   resetNavigationLocks();
   const dest = payload.dest;
   runGuardedNavigation(() => {
-    if (payload.groupId && payload.postId) {
+    if (payload.groupId && payload.postId && isActivityThread(payload.postId)) {
+      router.push({
+        pathname: '/(tabs)/groups/[id]',
+        params: {
+          id: payload.groupId,
+          postId: payload.postId,
+          ...(payload.commentId ? { commentId: payload.commentId } : {}),
+        },
+      } as Href);
+    } else if (payload.groupId && payload.postId) {
       navigateToGroupForumMention(
         router,
         pathname,

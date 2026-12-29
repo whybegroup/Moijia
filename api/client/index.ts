@@ -31,6 +31,7 @@ export { Group } from './models/Group';
 export type { GroupActivity } from './models/GroupActivity';
 export type { GroupActivityActor } from './models/GroupActivityActor';
 export type { GroupActivityPage } from './models/GroupActivityPage';
+export type { GroupActivityThreadInput } from './models/GroupActivityThreadInput';
 export { GroupActivityType } from './models/GroupActivityType';
 export type { GroupAnnouncement } from './models/GroupAnnouncement';
 export type { GroupAnnouncementEntry } from './models/GroupAnnouncementEntry';

@@ -132,7 +132,7 @@ async function previewForPoll(id: string, timeZone?: string): Promise<SharePrevi
 
 async function previewForPost(groupId: string, postId: string): Promise<SharePreviewCard | null> {
   const post = await prisma.groupPost.findFirst({
-    where: { id: postId, groupId },
+    where: { id: postId, groupId, activityKey: null },
     select: {
       id: true,
       groupId: true,

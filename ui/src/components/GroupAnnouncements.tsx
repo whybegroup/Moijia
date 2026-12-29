@@ -9,6 +9,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -247,11 +248,19 @@ export function GroupAnnouncements({
   group,
   userId,
   canEdit,
+  onThreadLayout,
 }: {
   group: GroupScoped;
   userId: string;
   canEdit: boolean;
+  /** Reports each thread's offset within the parent scroll content. */
+  onThreadLayout?: (id: string, y: number) => void;
 }) {
+  const layoutRef = useRef({ sectionY: 0, threads: {} as Record<string, number> });
+  const reportLayout = () => {
+    const { sectionY, threads } = layoutRef.current;
+    for (const [id, y] of Object.entries(threads)) onThreadLayout?.(id, sectionY + y);
+  };
   const announcements = groupAnnouncements(group);
   const mutation = useGroupAnnouncementMutation(group.id, userId);
   /** `null` when closed; `{ id: null }` while creating. */
@@ -274,7 +283,13 @@ export function GroupAnnouncements({
   };
 
   return (
-    <View style={styles.section}>
+    <View
+      style={styles.section}
+      onLayout={(e) => {
+        layoutRef.current.sectionY = e.nativeEvent.layout.y;
+        reportLayout();
+      }}
+    >
       <Text style={styles.sectionLabel} accessibilityRole="header">
         Announcements
       </Text>
@@ -293,6 +308,10 @@ export function GroupAnnouncements({
       {announcements.map((thread) => {
         const current = thread.entries[0];
         const meta = metaLabel(current);
+        const onLayout = (e: LayoutChangeEvent) => {
+          layoutRef.current.threads[thread.id] = e.nativeEvent.layout.y;
+          reportLayout();
+        };
         const content = (
           <>
             <Ionicons name="megaphone-outline" size={18} color={Colors.maybe} style={styles.icon} />
@@ -306,13 +325,13 @@ export function GroupAnnouncements({
         );
         if (!canEdit) {
           return (
-            <View key={thread.id} style={[styles.card, styles.current]}>
+            <View key={thread.id} onLayout={onLayout} style={[styles.card, styles.current]}>
               {content}
             </View>
           );
         }
         return (
-          <View key={thread.id} style={[styles.card, styles.current, styles.threadCard]}>
+          <View key={thread.id} onLayout={onLayout} style={[styles.card, styles.current, styles.threadCard]}>
             <TouchableOpacity
               style={styles.threadBody}
               onPress={() => setOpen({ id: thread.id })}

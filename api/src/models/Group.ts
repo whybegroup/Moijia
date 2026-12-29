@@ -403,7 +403,12 @@ export type GroupActivityType =
   | 'post_created'
   | 'member_joined'
   | 'announcement_created'
-  | 'announcement_updated';
+  | 'announcement_updated'
+  | 'owner_changed'
+  | 'member_promoted'
+  | 'member_demoted'
+  | 'member_removed'
+  | 'member_left';
 
 export type GroupInfoField =
   | 'name'
@@ -427,16 +432,27 @@ export interface GroupActivity {
   createdAt: Date;
   /** Null when the user no longer exists. */
   actor: GroupActivityActor | null;
-  /** Event, poll, post, or announcement id. */
+  /** Event, poll, post, announcement, or affected member's user id. */
   targetId?: string;
   /** Title of the related item, announcement text, or the new group name. */
   detail?: string;
+  /** Member affected by a role change or removal. */
+  targetUser?: GroupActivityActor;
   /** Fields changed by a group_updated activity. */
   fields?: GroupInfoField[];
+  /** Reactions and comments, managed through the post endpoints. Absent until someone interacts. */
+  thread?: GroupPost;
+}
+
+export interface GroupActivityThreadInput {
+  userId: string;
+  activityId: string;
 }
 
 export interface GroupActivityPage {
   items: GroupActivity[];
   /** Offset of the next page; null when there are no older activities. */
   nextOffset: number | null;
+  /** True when activities accept reactions and comments. */
+  threadsEnabled?: boolean;
 }
