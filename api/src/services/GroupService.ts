@@ -2089,6 +2089,11 @@ export class GroupService {
         ).catch(() => undefined);
       }
     } else if (requestAction === 'reject') {
+      const pending = await prisma.groupMember.findFirst({
+        where: { groupId, userId, status: 'pending' },
+        select: { group: { select: { name: true } } },
+      });
+
       // Get user's RSVPs to check which were "going"
       const groupEvents = await prisma.event.findMany({
         where: { groupId },
@@ -2107,7 +2112,7 @@ export class GroupService {
         .filter(r => r.status === 'going')
         .map(r => r.eventId);
       
-      await prisma.$transaction([
+      const [, removed] = await prisma.$transaction([
         // Delete RSVPs for this user in all group events
         prisma.rSVP.deleteMany({
           where: {
@@ -2124,6 +2129,16 @@ export class GroupService {
         }),
       ]);
       
+      if (pending && removed.count > 0) {
+        // No groupId: the user no longer has access to the group.
+        await notificationService
+          .createForUser(userId, 'Request Declined', `Your request to join ${pending.group.name} was declined`, {
+            type: 'group_rejection',
+            icon: '✕',
+          })
+          .catch((err) => console.error('Failed to create request declined notification:', err));
+      }
+
       // Promote waitlisted users for events where this user was "going"
       const { EventService } = await import('./EventService');
       const eventService = new EventService();
