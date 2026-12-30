@@ -27,13 +27,13 @@ export function useEventsTabParentNavigation() {
   }, [pathname, searchBackHref]);
 
   const navigateToParent = useCallback(() => {
-    if (!parentHref) return;
-    if (searchBackHref && String(parentHref) === searchBackHref) {
-      router.replace(searchBackHref as Href);
+    if (router.canGoBack()) {
+      router.back();
       return;
     }
+    if (!parentHref) return;
     navigateEventsTabTo(router, parentHref, navCallbacks);
-  }, [parentHref, router, navCallbacks, searchBackHref]);
+  }, [parentHref, router, navCallbacks]);
 
   const navigateToAllEvents = useCallback(() => {
     navigateEventsTabTo(router, ALL_EVENTS_HREF, navCallbacks);

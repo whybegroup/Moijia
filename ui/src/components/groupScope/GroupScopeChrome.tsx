@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { usePathname } from 'expo-router';
 import { useAppRouter as useRouter } from '../../hooks/useAppRouter';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
@@ -16,7 +17,7 @@ import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { CreateOrJoinButton } from '../CreateOrJoinButton';
 import { HomeSubtabBar } from '../HomeSubtabBar';
-import { homeSearchHref } from '../../utils/homeSubtabs';
+import { openHomeSearch, scopedGroupHref } from '../../utils/scopedNav';
 import { useGroupScopeHeaderSlot, useGroupScopeNav } from './GroupScopeNavContext';
 import { useGroupSubpage } from './useGroupSubpage';
 import { useGroupScopeBreadcrumbs } from './useGroupScopeBreadcrumbs';
@@ -36,6 +37,7 @@ type GroupScopeChromeProps = {
 export function GroupScopeChrome({ groupId, onBack }: GroupScopeChromeProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const pathname = usePathname();
   const { userId: currentUserId } = useCurrentUserContext();
   const { optimisticSubpage } = useGroupScopeNav();
   const pathnameSubpage = useGroupSubpage(groupId ?? '');
@@ -45,12 +47,12 @@ export function GroupScopeChrome({ groupId, onBack }: GroupScopeChromeProps) {
   const onSwitchGroup = useCallback(
     (nextId: string) => {
       if (nextId === groupId) {
-        if (subpage.kind !== 'overview') router.dismissTo(`/(tabs)/groups/${nextId}` as never);
+        if (subpage.kind !== 'overview') router.dismissTo(scopedGroupHref(pathname, nextId) as never);
         return;
       }
-      router.replace(`/(tabs)/groups/${nextId}` as never);
+      router.push(scopedGroupHref(pathname, nextId) as never);
     },
-    [groupId, router, subpage.kind]
+    [groupId, pathname, router, subpage.kind]
   );
 
   const groupBreadcrumbs = useGroupScopeBreadcrumbs(groupId ?? '', onSwitchGroup, {
@@ -191,7 +193,7 @@ export function GroupScopeChrome({ groupId, onBack }: GroupScopeChromeProps) {
             icon={<GroupsPeopleGlyph size={22} color={Colors.text} />}
             trailing={
               <>
-                <HomeSearchButton onPress={() => router.push(homeSearchHref())} />
+                <HomeSearchButton onPress={() => openHomeSearch(router)} />
                 <NotificationBellButton
                   showNotifs={showNotifs}
                   onPress={() => setShowNotifs((p) => !p)}

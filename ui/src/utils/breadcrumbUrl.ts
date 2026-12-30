@@ -1,4 +1,5 @@
 import { type Href } from 'expo-router';
+import { scopedGroupHref } from './scopedNav';
 
 /**
  * Parse the fromEventId query parameter from search params
@@ -34,9 +35,10 @@ export function buildGroupDetailUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId));
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -48,9 +50,10 @@ export function buildGroupEventsUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}/events`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId, '/events'));
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -63,9 +66,10 @@ export function buildGroupEventDetailUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}/events/${eventId}`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId, `/events/${eventId}`));
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -77,9 +81,10 @@ export function buildGroupPollsUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}/polls`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId, '/polls'));
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -91,9 +96,10 @@ export function buildGroupForumUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}/forum`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId, '/forum'));
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -106,9 +112,10 @@ export function buildGroupMembersUrl(
     isInEventsTab: boolean;
     fromEventId?: string;
     pendingOnly?: boolean;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}/members`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId, '/members'));
   const params = new URLSearchParams();
   if (options.fromEventId) params.set('fromEventId', options.fromEventId);
   if (options.pendingOnly) params.set('pending', '1');
@@ -124,9 +131,10 @@ export function buildGroupSettingsUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}/settings`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId, '/settings'));
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -138,9 +146,10 @@ export function buildGroupStorageUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}/storage`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId, '/storage'));
   return withFromEventId(basePath, options.fromEventId);
 }
 
@@ -153,8 +162,9 @@ export function buildGroupStorageCategoryUrl(
   options: {
     isInEventsTab: boolean;
     fromEventId?: string;
+    pathname?: string;
   }
 ): Href {
-  const basePath = `/(tabs)/groups/${groupId}/storage/${category}`;
+  const basePath = String(scopedGroupHref(options.pathname ?? (options.isInEventsTab ? '/events' : '/groups'), groupId, `/storage/${category}`));
   return withFromEventId(basePath, options.fromEventId);
 }

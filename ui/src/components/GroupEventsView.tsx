@@ -6,7 +6,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
-import { usePathname, useLocalSearchParams, type Href } from 'expo-router';
+import { usePathname, useLocalSearchParams } from 'expo-router';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Fonts } from '../constants/theme';
@@ -24,6 +24,7 @@ import { filterEventsForList } from '../utils/eventListFilters';
 import { withReturnTo } from '../utils/navigationReturn';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { parseFromEventId, buildGroupEventDetailUrl } from '../utils/breadcrumbUrl';
+import { scopedGroupHref } from '../utils/scopedNav';
 import { useMissingGroupRedirect } from '../hooks/useMissingResourceAlert';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
@@ -39,7 +40,7 @@ export function GroupEventsView({ groupId }: GroupEventsViewProps) {
   const filterState = useEventListFilterState();
   
   // Detect if we're in Events tab context
-  const isInEventsTab = pathname.startsWith('/(tabs)/events') || pathname.startsWith('/events');
+  const isInEventsTab = pathname.includes('/events/group') || pathname.startsWith('/(tabs)/events') || pathname.startsWith('/events');
   
   // Get fromEventId to preserve across navigation
   const fromEventId = parseFromEventId(searchParams);
@@ -80,9 +81,9 @@ export function GroupEventsView({ groupId }: GroupEventsViewProps) {
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {
-      router.replace(`/(tabs)/groups/${groupId}` as Href);
+      router.replace(scopedGroupHref(pathname, groupId));
     }
-  }, [group?.membershipStatus, groupId, router]);
+  }, [group?.membershipStatus, groupId, pathname, router]);
 
   if (!group) {
     return null;
@@ -139,10 +140,10 @@ export function GroupEventsView({ groupId }: GroupEventsViewProps) {
                 toolbarEnd={toggle}
                 belowToolbar={expanded}
                 onSelect={(ev: EventDetailed) => {
-                  router.push(buildGroupEventDetailUrl(groupId, ev.id, { isInEventsTab, fromEventId }));
+                  router.push(buildGroupEventDetailUrl(groupId, ev.id, { isInEventsTab, fromEventId, pathname }));
                 }}
                 onSelectGroup={(gid) => {
-                  router.push(withReturnTo(`/(tabs)/groups/${gid}`, pathname));
+                  router.push(withReturnTo(String(scopedGroupHref(pathname, gid)), pathname));
                 }}
                 showGroup={false}
               />

@@ -35,6 +35,7 @@ import {
 } from '../utils/eventsScreenPrefs';
 import { type EventDetailed } from '@moijia/client';
 import { withReturnTo } from '../utils/navigationReturn';
+import { scopedGroupHref } from '../utils/scopedNav';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function EventsListScreen() {
@@ -372,7 +373,7 @@ export function EventsListScreen() {
                 router.push(`/(tabs)/events/${(ev as EventDetailed).id}` as Href)
               }
               onSelectGroup={(groupId) =>
-                router.push(withReturnTo(`/(tabs)/groups/${groupId}`, pathname))
+                router.push(withReturnTo(String(scopedGroupHref(pathname, groupId)), pathname))
               }
             />
           )
@@ -389,7 +390,7 @@ export function EventsListScreen() {
               router.push(`/(tabs)/events/${(ev as EventDetailed).id}` as Href)
             }
             onSelectGroup={(groupId) =>
-              router.push(withReturnTo(`/(tabs)/groups/${groupId}`, pathname))
+              router.push(withReturnTo(String(scopedGroupHref(pathname, groupId)), pathname))
             }
             calendarFocusDate={calendarFocusDate}
             onCalendarFocusDateChange={setCalendarFocusDate}

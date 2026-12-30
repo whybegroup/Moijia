@@ -12,9 +12,13 @@ import { useTutorial } from '../../../contexts/TutorialContext';
 import { useClearHomeStackOnRoot } from '../../../hooks/useClearHomeStackOnRoot';
 import { ALL_GROUPS_HREF } from '../../../utils/tabBreadcrumbNav';
 import { isHomeSubtabRoot } from '../../../utils/homeSubtabs';
+import { popOrFallback } from '../../../utils/scopedNav';
+import { HomeSubtabPage } from '../../../components/HomeSubtabPager';
+import { useAppRouter as useRouter } from '../../../hooks/useAppRouter';
 
 function GroupsTabLayoutInner() {
   const pathname = usePathname();
+  const router = useRouter();
   const pathnameGroupId = groupIdFromPathname(pathname);
   const { optimisticAllGroups, setOptimisticAllGroups } = useGroupScopeNav();
   const { visible: tutorialVisible } = useTutorial();
@@ -31,17 +35,33 @@ function GroupsTabLayoutInner() {
 
   return (
     <View style={styles.root}>
-      <GroupsTabNavBridge />
-      <GroupScopeChrome groupId={chromeGroupId} />
-      <View style={styles.stack}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: tutorialVisible ? 'none' : 'slide_from_right',
-            contentStyle: { flex: 1, backgroundColor: Colors.bg },
-          }}
-        />
-      </View>
+      <HomeSubtabPage
+        tab="groups"
+        swipeEnabled={!tutorialVisible}
+        chrome={
+          <>
+            <GroupsTabNavBridge />
+            <GroupScopeChrome
+              groupId={chromeGroupId}
+              onBack={
+                chromeGroupId
+                  ? () => popOrFallback(router, ALL_GROUPS_HREF)
+                  : undefined
+              }
+            />
+          </>
+        }
+      >
+        <View style={styles.stack}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: tutorialVisible ? 'none' : 'slide_from_right',
+              contentStyle: { flex: 1, backgroundColor: Colors.bg },
+            }}
+          />
+        </View>
+      </HomeSubtabPage>
     </View>
   );
 }
@@ -55,6 +75,6 @@ export default function GroupsTabLayout() {
 }
 
 const styles = createThemedStyles(() => ({
-  root: { flex: 1, backgroundColor: Colors.bg },
+  root: { flex: 1, backgroundColor: 'transparent' },
   stack: { flex: 1, minHeight: 0 },
 }));

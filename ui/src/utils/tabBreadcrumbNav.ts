@@ -7,35 +7,40 @@ import {
 import { groupIdFromPathname } from '../components/groupScope/groupIdFromPathname';
 import { pollIdFromPollsTabPathname } from '../components/pollsScope/pollIdFromPathname';
 import { eventIdFromEventsTabPathname } from '../components/eventsScope/eventIdFromPathname';
+import { scopedGroupHref, scopedStackRoot } from './scopedNav';
 
 export const ALL_GROUPS_HREF = '/(tabs)/groups' as Href;
 export const ALL_POLLS_HREF = '/(tabs)/polls' as Href;
 export const ALL_EVENTS_HREF = '/(tabs)/events' as Href;
 
-export function groupsTabParentHref(groupId: string, subpage: GroupSubpage): Href | null {
+export function groupsTabParentHref(
+  groupId: string,
+  subpage: GroupSubpage,
+  pathname = '/groups'
+): Href | null {
   switch (subpage.kind) {
     case 'overview':
-      return ALL_GROUPS_HREF;
+      return scopedStackRoot(pathname);
     case 'poll':
-      return `/(tabs)/groups/${groupId}/polls` as Href;
+      return scopedGroupHref(pathname, groupId, '/polls');
     case 'event':
-      return `/(tabs)/groups/${groupId}/events` as Href;
+      return scopedGroupHref(pathname, groupId, '/events');
     case 'events':
     case 'posts':
     case 'polls':
     case 'members':
     case 'settings':
     case 'storage':
-      return `/(tabs)/groups/${groupId}` as Href;
+      return scopedGroupHref(pathname, groupId);
     case 'storage-category':
-      return `/(tabs)/groups/${groupId}/storage` as Href;
+      return scopedGroupHref(pathname, groupId, '/storage');
   }
 }
 
 export function groupsTabParentHrefFromPathname(pathname: string): Href | null {
   const groupId = groupIdFromPathname(pathname);
   if (!groupId) return null;
-  return groupsTabParentHref(groupId, groupSubpageFromPathname(pathname, groupId));
+  return groupsTabParentHref(groupId, groupSubpageFromPathname(pathname, groupId), pathname);
 }
 
 export function pollsTabParentHrefFromPathname(pathname: string): Href | null {
@@ -50,7 +55,7 @@ export function eventsTabParentHrefFromPathname(pathname: string): Href | null {
 
 export function groupSubpageForGroupsTabHref(pathname: string, groupId: string): GroupSubpage | null {
   const target = pathname.trim();
-  if (!target.includes(`/groups/${groupId}`)) return null;
+  if (!target.includes(`/groups/${groupId}`) && !target.includes(`/group/${groupId}`)) return null;
   return groupSubpageFromPathname(target, groupId);
 }
 
@@ -119,8 +124,8 @@ export function navigateEventsTabTo(
   navigateToBreadcrumbTarget(router, target);
 }
 
-export function groupsTabGroupOverviewHref(groupId: string): Href {
-  return `/(tabs)/groups/${groupId}` as Href;
+export function groupsTabGroupOverviewHref(groupId: string, pathname = '/groups'): Href {
+  return scopedGroupHref(pathname, groupId);
 }
 
 /**
@@ -130,36 +135,29 @@ export function groupsTabGroupOverviewHref(groupId: string): Href {
 export function navigateToGroupsTabGroupOverview(
   router: Pick<Router, 'dismissTo' | 'replace' | 'push'>,
   groupId: string,
-  options?: { withinGroupsTab?: boolean; groupsTabNav?: GroupsTabNavCallbacks }
+  options?: { withinGroupsTab?: boolean; groupsTabNav?: GroupsTabNavCallbacks; pathname?: string }
 ): void {
-  const href = groupsTabGroupOverviewHref(groupId);
-  if (options?.withinGroupsTab) {
-    navigateGroupsTabTo(router, href, groupId, options.groupsTabNav);
-    return;
-  }
+  const href = groupsTabGroupOverviewHref(groupId, options?.pathname);
   options?.groupsTabNav?.setOptimisticAllGroups?.(false);
   options?.groupsTabNav?.setOptimisticSubpage?.({ kind: 'overview' });
   runGuardedNavigation(() => {
-    router.replace(ALL_GROUPS_HREF);
     router.push(href);
   }, 1200);
 }
 
 export function groupForumHref(
   groupId: string,
-  query?: { postId?: string; commentId?: string }
+  query?: { postId?: string; commentId?: string },
+  pathname = '/groups'
 ): Href {
+  const base = String(scopedGroupHref(pathname, groupId, '/forum'));
   if (!query?.postId && !query?.commentId) {
-    return `/(tabs)/groups/${groupId}/forum` as Href;
+    return base as Href;
   }
-  return {
-    pathname: '/(tabs)/groups/[id]/forum',
-    params: {
-      id: groupId,
-      ...(query.postId ? { postId: query.postId } : {}),
-      ...(query.commentId ? { commentId: query.commentId } : {}),
-    },
-  } as Href;
+  const params = new URLSearchParams();
+  if (query.postId) params.set('postId', query.postId);
+  if (query.commentId) params.set('commentId', query.commentId);
+  return `${base}?${params.toString()}` as Href;
 }
 
 export function eventDetailHref(

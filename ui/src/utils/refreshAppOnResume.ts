@@ -7,4 +7,5 @@ export function refreshAppOnResume(): void {
   void queryClient.invalidateQueries({ queryKey: queryKeys.groups._base });
   void queryClient.invalidateQueries({ queryKey: ['events'] });
   void queryClient.invalidateQueries({ queryKey: ['polls'] });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.search });
 }

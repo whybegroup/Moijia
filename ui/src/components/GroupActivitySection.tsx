@@ -11,10 +11,11 @@ import { isNotFoundError } from '../utils/apiErrors';
 import { buildGroupEventDetailUrl, buildGroupMembersUrl } from '../utils/breadcrumbUrl';
 import { formatCreatedAtLabel, timeAgo } from '../utils/helpers';
 import { groupForumHref } from '../utils/tabBreadcrumbNav';
+import { scopedPollHref } from '../utils/scopedNav';
 import { GroupActivityThread, type ActivityScroll } from './GroupActivityThread';
 import { UserAvatar } from './UserAvatar';
 
-type NavCtx = { isInEventsTab: boolean; fromEventId?: string };
+type NavCtx = { isInEventsTab: boolean; fromEventId?: string; pathname?: string };
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type Part = string | { text: string; onPress?: () => void };
 
@@ -362,7 +363,7 @@ export function GroupActivitySection({
       case 'event_created':
         return ['created event ', { text: detail || 'Untitled', onPress: go(buildGroupEventDetailUrl(groupId, id, navCtx)) }];
       case 'poll_created':
-        return ['created poll ', { text: detail || 'Untitled', onPress: go(`/(tabs)/groups/${groupId}/polls/${id}` as Href) }];
+        return ['created poll ', { text: detail || 'Untitled', onPress: go(scopedPollHref(navCtx.pathname ?? '/groups', id, groupId)) }];
       case 'post_created':
         if (expandable) {
           return [
@@ -373,7 +374,7 @@ export function GroupActivitySection({
             },
           ];
         }
-        return ['posted ', { text: detail || 'a post', onPress: go(groupForumHref(groupId, { postId: id })) }];
+        return ['posted ', { text: detail || 'a post', onPress: go(groupForumHref(groupId, { postId: id }, navCtx.pathname)) }];
       case 'announcement_created':
         if (expandable) {
           return [

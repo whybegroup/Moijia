@@ -57,6 +57,7 @@ import { useShareLinkJoinPrompt } from '../hooks/useShareLinkJoinPrompt';
 import Toast from 'react-native-toast-message';
 import { parseReturnToParam, withReturnTo } from '../utils/navigationReturn';
 import { searchReturnHref } from '../utils/searchReturn';
+import { scopedPollHref } from '../utils/scopedNav';
 import {
   ALL_POLLS_HREF,
   groupsTabParentHref,
@@ -1228,25 +1229,30 @@ export function PollDetailScreen({
   useEffect(() => {
     if (variant !== 'groups' || !routeGroupId || !poll) return;
     if (poll.groupId !== routeGroupId) {
-      router.replace(`/(tabs)/groups/${poll.groupId}/polls/${id}` as Href);
+      router.replace(scopedPollHref(pathname, id, poll.groupId));
     }
-  }, [variant, routeGroupId, poll?.groupId, poll, id, router]);
+  }, [variant, routeGroupId, poll?.groupId, poll, id, router, pathname]);
 
   const openGroupOverview = useCallback(() => {
     if (!poll?.groupId) return;
     navigateToGroupsTabGroupOverview(router, poll.groupId, {
       withinGroupsTab: variant === 'groups',
       groupsTabNav,
+      pathname,
     });
-  }, [poll?.groupId, router, variant, groupsTabNav]);
+  }, [poll?.groupId, router, variant, groupsTabNav, pathname]);
 
   const dismiss = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
     if (searchBackHref) {
       router.replace(searchBackHref as Href);
       return;
     }
     if (variant === 'groups' && routeGroupId && id) {
-      const parent = groupsTabParentHref(routeGroupId, { kind: 'poll', pollId: id });
+      const parent = groupsTabParentHref(routeGroupId, { kind: 'poll', pollId: id }, pathname);
       if (parent) {
         navigateGroupsTabTo(router, parent, routeGroupId, groupsTabNav);
         return;
@@ -1258,10 +1264,6 @@ export function PollDetailScreen({
     }
     if (returnToParsed) {
       router.replace(returnToParsed as Href);
-      return;
-    }
-    if (router.canGoBack()) {
-      router.back();
       return;
     }
     router.replace('/(tabs)/events');

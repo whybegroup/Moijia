@@ -16,6 +16,20 @@ export const HOME_SUBTAB_HREF: Record<HomeSubtab, Href> = {
   posts: '/(tabs)/posts',
 };
 
+let screenBeforeSearch: string | null = null;
+
+export function rememberScreenBeforeSearch(pathname: string) {
+  if (!pathname || isSearchPath(pathname)) return;
+  screenBeforeSearch = pathname;
+}
+
+export function hrefBeforeSearch(): Href {
+  const path = screenBeforeSearch;
+  if (!path) return HOME_SUBTAB_HREF.groups;
+  if (path.startsWith('/(tabs)')) return path as Href;
+  return `/(tabs)${path.startsWith('/') ? path : `/${path}`}` as Href;
+}
+
 export function homeSearchHref(): Href {
   return '/(tabs)/search' as Href;
 }

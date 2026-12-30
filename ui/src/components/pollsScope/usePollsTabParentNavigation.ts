@@ -27,13 +27,13 @@ export function usePollsTabParentNavigation() {
   }, [pathname, searchBackHref]);
 
   const navigateToParent = useCallback(() => {
-    if (!parentHref) return;
-    if (searchBackHref && String(parentHref) === searchBackHref) {
-      router.replace(searchBackHref as Href);
+    if (router.canGoBack()) {
+      router.back();
       return;
     }
+    if (!parentHref) return;
     navigatePollsTabTo(router, parentHref, navCallbacks);
-  }, [parentHref, router, navCallbacks, searchBackHref]);
+  }, [parentHref, router, navCallbacks]);
 
   const navigateToAllPolls = useCallback(() => {
     navigatePollsTabTo(router, ALL_POLLS_HREF, navCallbacks);

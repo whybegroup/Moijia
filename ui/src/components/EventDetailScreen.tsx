@@ -417,12 +417,16 @@ export function EventDetailScreen({
   );
   const searchBackHref = searchReturnHref(returnToParam ?? undefined);
   const dismiss = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
     if (searchBackHref) {
       router.replace(searchBackHref as Href);
       return;
     }
     if (variant === 'groups' && routeGroupId && eventId) {
-      const parent = groupsTabParentHref(routeGroupId, { kind: 'event', eventId });
+      const parent = groupsTabParentHref(routeGroupId, { kind: 'event', eventId }, pathname);
       if (parent) {
         navigateGroupsTabTo(router, parent, routeGroupId, groupsTabNav);
         return;
@@ -432,16 +436,12 @@ export function EventDetailScreen({
       navigateEventsTabTo(router, ALL_EVENTS_HREF, eventsTabNav);
       return;
     }
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
     if (returnToHref) {
       router.replace(returnToHref as Href);
       return;
     }
     router.replace('/(tabs)/events');
-  }, [router, returnToHref, searchBackHref, variant, routeGroupId, eventId, eventsTabNav, groupsTabNav]);
+  }, [router, returnToHref, searchBackHref, variant, routeGroupId, eventId, eventsTabNav, groupsTabNav, pathname]);
   const { userId: currentUserId } = useCurrentUserContext();
   const isPageVariant = variant === 'events' || variant === 'groups';
 
@@ -2817,7 +2817,7 @@ export function EventDetailScreen({
                 <Ionicons name="people-outline" size={20} color={Colors.textSub} style={{ width: 22 }} />
                 <TouchableOpacity
                   onPress={() => {
-                    router.push(buildGroupDetailUrl(ev.groupId, { isInEventsTab: false }));
+                    router.push(buildGroupDetailUrl(ev.groupId, { isInEventsTab: false, pathname }));
                   }}
                   activeOpacity={0.7}
                   style={{ flex: 1 }}

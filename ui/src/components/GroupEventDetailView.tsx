@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { type Href } from 'expo-router';
+import { usePathname } from 'expo-router';
+import { scopedGroupHref } from '../utils/scopedNav';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Colors } from '../constants/theme';
 import { useGroup } from '../hooks/api';
@@ -22,6 +23,7 @@ export function GroupEventDetailView({
   focusCommentId,
 }: GroupEventDetailViewProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const groupsTabNav = useGroupScopeNav();
   const { userId: currentUserId } = useCurrentUserContext();
 
@@ -39,9 +41,9 @@ export function GroupEventDetailView({
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {
-      router.replace(`/(tabs)/groups/${groupId}` as Href);
+      router.replace(scopedGroupHref(pathname, groupId));
     }
-  }, [group?.membershipStatus, groupId, router]);
+  }, [group?.membershipStatus, groupId, pathname, router]);
 
   if (!group) {
     return null;

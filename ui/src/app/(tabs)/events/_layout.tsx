@@ -12,11 +12,15 @@ import { useTutorial } from '../../../contexts/TutorialContext';
 import { useClearHomeStackOnRoot } from '../../../hooks/useClearHomeStackOnRoot';
 import { ALL_EVENTS_HREF } from '../../../utils/tabBreadcrumbNav';
 import { isHomeSubtabRoot } from '../../../utils/homeSubtabs';
+import { popOrFallback } from '../../../utils/scopedNav';
+import { HomeSubtabPage } from '../../../components/HomeSubtabPager';
+import { useAppRouter as useRouter } from '../../../hooks/useAppRouter';
 
 function EventsTabLayoutInner() {
   const pathname = usePathname();
+  const router = useRouter();
   const subpage = useEventSubpage();
-  const { optimisticAllEvents, setOptimisticAllEvents, fromEventId } = useEventScopeNav();
+  const { optimisticAllEvents, setOptimisticAllEvents, fromEventId, viewMode } = useEventScopeNav();
   const { visible: tutorialVisible } = useTutorial();
 
   useClearHomeStackOnRoot(isHomeSubtabRoot(pathname, 'events'), ALL_EVENTS_HREF);
@@ -30,20 +34,34 @@ function EventsTabLayoutInner() {
 
   return (
     <View style={styles.root}>
-      <EventsTabNavBridge />
-      <EventScopeChrome 
-        subpage={optimisticAllEvents ? { kind: 'all-events' } : subpage} 
-        fromEventId={fromEventId}
-      />
-      <View style={styles.stack}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: tutorialVisible ? 'none' : 'slide_from_right',
-            contentStyle: { flex: 1, backgroundColor: Colors.bg },
-          }}
-        />
-      </View>
+      <HomeSubtabPage
+        tab="events"
+        swipeEnabled={viewMode !== 'calendar' && !tutorialVisible}
+        chrome={
+          <>
+            <EventsTabNavBridge />
+            <EventScopeChrome
+              subpage={optimisticAllEvents ? { kind: 'all-events' } : subpage}
+              fromEventId={fromEventId}
+              onBack={
+                !optimisticAllEvents && subpage.kind !== 'all-events'
+                  ? () => popOrFallback(router, ALL_EVENTS_HREF)
+                  : undefined
+              }
+            />
+          </>
+        }
+      >
+        <View style={styles.stack}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: tutorialVisible ? 'none' : 'slide_from_right',
+              contentStyle: { flex: 1, backgroundColor: Colors.bg },
+            }}
+          />
+        </View>
+      </HomeSubtabPage>
     </View>
   );
 }
@@ -57,6 +75,6 @@ export default function EventsTabLayout() {
 }
 
 const styles = createThemedStyles(() => ({
-  root: { flex: 1, backgroundColor: Colors.bg },
+  root: { flex: 1, backgroundColor: 'transparent' },
   stack: { flex: 1, minHeight: 0 },
 }));

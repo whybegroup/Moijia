@@ -12,6 +12,7 @@ import {
 import DateTimePicker from './AppDateTimePicker';
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
+import { scopedPollHref } from '../utils/scopedNav';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import type { Poll } from '@moijia/client';
 import { Colors, Fonts, Radius } from '../constants/theme';
@@ -514,9 +515,11 @@ export function PollsListScreen({ lockedGroupId, embedded }: PollsListScreenProp
                     urgency={getDeadlineUrgency(poll, listNow)}
                     onPress={() =>
                       router.push(
-                        (embedded
-                          ? `/(tabs)/groups/${poll.groupId}/polls/${poll.id}`
-                          : `/(tabs)/polls/${poll.id}`) as import('expo-router').Href
+                        scopedPollHref(
+                          pathname,
+                          poll.id,
+                          embedded ? poll.groupId : undefined
+                        )
                       )
                     }
                     isLast={i === sortedPolls.length - 1}

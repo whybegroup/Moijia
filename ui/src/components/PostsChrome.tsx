@@ -10,7 +10,7 @@ import { NotificationsPanelModal } from './NotificationsPanelModal';
 import { NotificationBellButton } from './NotificationBellButton';
 import { HomeSubtabBar } from './HomeSubtabBar';
 import { HomeSearchButton, HomeTopHeaderBar } from './HomeTopHeaderBar';
-import { homeSearchHref } from '../utils/homeSubtabs';
+import { openHomeSearch } from '../utils/scopedNav';
 import { createThemedStyles } from '../constants/createThemedStyles';
 
 export function PostsChrome() {
@@ -33,7 +33,7 @@ export function PostsChrome() {
           icon={<Ionicons name="newspaper-outline" size={22} color={Colors.text} />}
           trailing={
             <>
-              <HomeSearchButton onPress={() => router.push(homeSearchHref())} />
+              <HomeSearchButton onPress={() => openHomeSearch(router)} />
               <NotificationBellButton
                 showNotifs={showNotifs}
                 onPress={() => setShowNotifs(true)}

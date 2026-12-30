@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import type {
   GroupScoped,
@@ -25,6 +27,7 @@ import { useCurrentUserContext } from '../contexts/CurrentUserContext';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { useAllGroupMemberColors, useEvents, useGroups, useUsers } from '../hooks/api';
 import { useSearch, type SearchType } from '../hooks/api/useSearch';
+import { queryKeys } from '../config/queryClient';
 import { getDefaultGroupThemeFromName, getGroupColor, groupAvatarBorderRadius } from '../utils/helpers';
 import { locationDisplayLines } from '../utils/locationSuggestions';
 import { requestPermissionPrompt } from '../utils/permissions';
@@ -146,6 +149,7 @@ export function PublicSearchScreen() {
   const session = readSearchSession();
   const initialQuery = urlQuery || (session.returning ? session.query : '');
   const initialTab = urlQuery || firstSearchParam(params.tab) ? urlTab : session.returning ? session.tab : 'all';
+  const queryClient = useQueryClient();
   const { userId } = useCurrentUserContext();
   const { data: groupsList = [] } = useGroups(userId ?? '');
   const { data: groupColors = {} } = useAllGroupMemberColors(userId || '');
@@ -173,6 +177,11 @@ export function PublicSearchScreen() {
     const t = setTimeout(() => setDebounced(query.trim()), 250);
     return () => clearTimeout(t);
   }, [query]);
+
+  useEffect(() => {
+    if (!isFocused) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.search });
+  }, [isFocused, queryClient]);
 
   useEffect(() => {
     const regainedFocus = isFocused && !wasFocusedRef.current;
@@ -302,7 +311,10 @@ export function PublicSearchScreen() {
     return null;
   }, [browsing, showTypeHint, tab]);
 
+  const dismissKeyboard = () => Keyboard.dismiss();
+
   const openResult = (href: ReturnType<typeof withSearchReturn>) => {
+    dismissKeyboard();
     saveSearchSession(query, tab);
     markSearchReturning();
     router.push(href);
@@ -442,19 +454,26 @@ export function PublicSearchScreen() {
         ) : null}
       </View>
 
+      <View style={styles.body} onPointerDown={dismissKeyboard} onTouchStart={dismissKeyboard}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.tabsScroll}
         contentContainerStyle={styles.tabs}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onScrollBeginDrag={dismissKeyboard}
+        onScroll={dismissKeyboard}
       >
         {TABS.map((item) => {
           const active = tab === item.key;
           return (
             <Pressable
               key={item.key}
-              onPress={() => setTab(item.key)}
+              onPress={() => {
+                dismissKeyboard();
+                setTab(item.key);
+              }}
               style={styles.tab}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
@@ -481,6 +500,9 @@ export function PublicSearchScreen() {
         style={styles.listScroll}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onScrollBeginDrag={dismissKeyboard}
+        onScroll={dismissKeyboard}
       >
         {tab === 'all' ? (
           <>
@@ -489,7 +511,7 @@ export function PublicSearchScreen() {
                 <Text style={styles.sectionTitle}>Groups</Text>
                 {groups.slice(0, ALL_PREVIEW).map(renderGroup)}
                 {groups.length > ALL_PREVIEW || groupsSearch.data?.nextOffset != null ? (
-                  <Pressable style={styles.seeMore} onPress={() => setTab('groups')}>
+                  <Pressable style={styles.seeMore} onPress={() => { dismissKeyboard(); setTab('groups'); }}>
                     <Text style={styles.seeMoreLabel}>See more</Text>
                   </Pressable>
                 ) : null}
@@ -500,7 +522,7 @@ export function PublicSearchScreen() {
                 <Text style={styles.sectionTitle}>Events</Text>
                 {events.slice(0, ALL_PREVIEW).map(renderEvent)}
                 {events.length > ALL_PREVIEW || eventsSearch.data?.nextOffset != null ? (
-                  <Pressable style={styles.seeMore} onPress={() => setTab('events')}>
+                  <Pressable style={styles.seeMore} onPress={() => { dismissKeyboard(); setTab('events'); }}>
                     <Text style={styles.seeMoreLabel}>See more</Text>
                   </Pressable>
                 ) : null}
@@ -511,7 +533,7 @@ export function PublicSearchScreen() {
                 <Text style={styles.sectionTitle}>Polls</Text>
                 {polls.slice(0, ALL_PREVIEW).map(renderPoll)}
                 {polls.length > ALL_PREVIEW || pollsSearch.data?.nextOffset != null ? (
-                  <Pressable style={styles.seeMore} onPress={() => setTab('polls')}>
+                  <Pressable style={styles.seeMore} onPress={() => { dismissKeyboard(); setTab('polls'); }}>
                     <Text style={styles.seeMoreLabel}>See more</Text>
                   </Pressable>
                 ) : null}
@@ -522,7 +544,7 @@ export function PublicSearchScreen() {
                 <Text style={styles.sectionTitle}>Posts</Text>
                 {posts.slice(0, ALL_PREVIEW).map(renderPost)}
                 {posts.length > ALL_PREVIEW || postsSearch.data?.nextOffset != null ? (
-                  <Pressable style={styles.seeMore} onPress={() => setTab('posts')}>
+                  <Pressable style={styles.seeMore} onPress={() => { dismissKeyboard(); setTab('posts'); }}>
                     <Text style={styles.seeMoreLabel}>See more</Text>
                   </Pressable>
                 ) : null}
@@ -536,19 +558,21 @@ export function PublicSearchScreen() {
             {tab === 'polls' ? polls.map(renderPoll) : null}
             {tab === 'posts' ? posts.map(renderPost) : null}
             {typedNext != null ? (
-              <Pressable style={styles.seeMore} onPress={() => setOffset(typedNext)}>
+              <Pressable style={styles.seeMore} onPress={() => { dismissKeyboard(); setOffset(typedNext); }}>
                 <Text style={styles.seeMoreLabel}>See more</Text>
               </Pressable>
             ) : null}
           </>
         )}
       </ScrollView>
+      </View>
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
   root: { flex: 1, backgroundColor: Colors.bg },
+  body: { flex: 1 },
   searchWrap: {
     marginHorizontal: 16,
     marginTop: 12,

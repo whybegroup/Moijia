@@ -11,7 +11,8 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams, usePathname } from 'expo-router';
+import { scopedGroupHref } from '../utils/scopedNav';
 import { firstSearchParam } from '../utils/navigationReturn';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,6 +44,7 @@ export type GroupMembersViewProps = {
 
 export function GroupMembersView({ groupId }: GroupMembersViewProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { userId: currentUserId } = useCurrentUserContext();
 
   const { data: group, isError, error: groupError, refetch: refetchGroup } = useGroup(groupId, currentUserId ?? '');
@@ -123,9 +125,9 @@ export function GroupMembersView({ groupId }: GroupMembersViewProps) {
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {
-      router.replace(`/(tabs)/groups/${groupId}` as Href);
+      router.replace(scopedGroupHref(pathname, groupId));
     }
-  }, [group?.membershipStatus, groupId, router]);
+  }, [group?.membershipStatus, groupId, pathname, router]);
 
   const approveReq = async (userId: string) => {
     try {

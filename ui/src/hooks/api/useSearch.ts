@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { SearchService, SearchType as ApiSearchType, type SearchResponse } from '@moijia/client';
+import { queryKeys } from '../../config/queryClient';
 
 export type SearchType = 'groups' | 'events' | 'polls' | 'posts';
 
@@ -16,11 +17,12 @@ export function useSearch(params: {
   const offset = params.offset ?? 0;
   const browse = q.length === 0 && (params.type === 'groups' || params.type === 'events');
   return useQuery<SearchResponse>({
-    queryKey: ['search', params.userId, params.type, q, params.lat ?? null, params.lon ?? null, offset],
+    queryKey: [...queryKeys.search, params.userId, params.type, q, params.lat ?? null, params.lon ?? null, offset],
     enabled: !!params.userId && params.enabled !== false && (browse || q.length >= 2),
     placeholderData: keepPreviousData,
+    staleTime: 0,
+    refetchOnMount: true,
     refetchInterval: false,
-    refetchOnMount: false,
     queryFn: () =>
       SearchService.search(
         params.userId,

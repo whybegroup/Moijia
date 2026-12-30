@@ -13,7 +13,8 @@ import {
   Dimensions,
   Alert,
 } from 'react-native';
-import { type Href, useLocalSearchParams } from 'expo-router';
+import { type Href, useLocalSearchParams, usePathname } from 'expo-router';
+import { scopedGroupHref } from '../utils/scopedNav';
 import { searchReturnHref } from '../utils/searchReturn';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { shareFromModal, sharePost } from '../utils/shareContent';
@@ -295,6 +296,7 @@ function postEditDiffersFromPublished(
 
 export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupForumViewProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useLocalSearchParams<{ returnTo?: string | string[] }>();
   const searchBackHref = searchReturnHref(searchParams.returnTo);
   const { userId: currentUserId } = useCurrentUserContext();
@@ -447,9 +449,9 @@ export function GroupForumView({ groupId, focusPostId, focusCommentId }: GroupFo
   useEffect(() => {
     if (focusPostId) return;
     if (group?.membershipStatus === 'pending') {
-      router.replace(`/(tabs)/groups/${groupId}` as Href);
+      router.replace(scopedGroupHref(pathname, groupId));
     }
-  }, [focusPostId, group?.membershipStatus, groupId, router]);
+  }, [focusPostId, group?.membershipStatus, groupId, pathname, router]);
 
   const isActiveMember =
     group?.membershipStatus === 'member' || group?.membershipStatus === 'admin';

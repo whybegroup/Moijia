@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Tabs, usePathname, type Href } from 'expo-router';
+import { usePathname, type Href } from 'expo-router';
+import { Tabs, TabList, TabTrigger } from 'expo-router/ui';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,11 +13,16 @@ import { createThemedStyles } from '../../constants/createThemedStyles';
 import { TutorialAnchor } from '../../contexts/TutorialTargetContext';
 import { CreateActionSheet } from '../../components/CreateActionSheet';
 import {
+  HomeSubtabPagerProvider,
+  HomeSubtabSlot,
+} from '../../components/HomeSubtabPager';
+import {
   HOME_SUBTAB_HREF,
   homeSubtabFromPath,
   isHomePath,
   isHomeSubtabRoot,
   isProfilePath,
+  rememberScreenBeforeSearch,
 } from '../../utils/homeSubtabs';
 
 const SAME_TAB_PRESS_MS = 450;
@@ -38,6 +44,7 @@ export default function TabLayout() {
 
   const currentSubtab = homeSubtabFromPath(pathname);
   if (currentSubtab) lastHomeSubtabRef.current = currentSubtab;
+  rememberScreenBeforeSearch(pathname);
 
   const homeFocused = isHomePath(pathname);
   const profileFocused = isProfilePath(pathname);
@@ -71,9 +78,19 @@ export default function TabLayout() {
 
   return (
     <>
-      <Tabs
-        initialRouteName="groups"
-        tabBar={() => (
+      <HomeSubtabPagerProvider>
+      <View style={{ flex: 1 }}>
+      <Tabs style={{ flex: 1, flexDirection: 'column' }}>
+        <HomeSubtabSlot />
+        <TabList style={{ display: 'none' }}>
+          <TabTrigger name="groups" href="/groups" />
+          <TabTrigger name="events" href="/events" />
+          <TabTrigger name="polls" href="/polls" />
+          <TabTrigger name="posts" href="/posts" />
+          <TabTrigger name="search" href="/search" />
+          <TabTrigger name="create" href="/create" />
+          <TabTrigger name="profile" href="/profile" />
+        </TabList>
           <View
             style={[
               styles.tabBar,
@@ -156,28 +173,9 @@ export default function TabLayout() {
               </Pressable>
             </TutorialAnchor>
           </View>
-        )}
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        <Tabs.Screen name="groups" options={{ title: 'Groups' }} />
-        <Tabs.Screen name="events" options={{ title: 'Events' }} />
-        <Tabs.Screen name="polls" options={{ title: 'Polls' }} />
-        <Tabs.Screen name="posts" options={{ title: 'Posts' }} />
-        <Tabs.Screen name="search" options={{ href: null, title: 'Search' }} />
-        <Tabs.Screen
-          name="create"
-          listeners={{
-            tabPress: (e) => {
-              e.preventDefault();
-              setCreateOpen(true);
-            },
-          }}
-          options={{ title: 'Create' }}
-        />
-        <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
       </Tabs>
+      </View>
+      </HomeSubtabPagerProvider>
       <CreateActionSheet visible={createOpen} onClose={() => setCreateOpen(false)} />
     </>
   );

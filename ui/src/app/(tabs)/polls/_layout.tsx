@@ -7,18 +7,27 @@ import { PollsTabNavBridge } from '../../../components/pollsScope/PollsTabNavBri
 import { PollScopeNavProvider, usePollScopeNav } from '../../../components/pollsScope/PollScopeNavContext';
 import { pollIdFromPollsTabPathname } from '../../../components/pollsScope/pollIdFromPathname';
 import { usePollsTabParentNavigation } from '../../../components/pollsScope/usePollsTabParentNavigation';
+import { GroupScopeChrome } from '../../../components/groupScope/GroupScopeChrome';
+import { GroupScopeNavProvider } from '../../../components/groupScope/GroupScopeNavContext';
+import { groupIdFromPathname } from '../../../components/groupScope/groupIdFromPathname';
 import { createThemedStyles } from '../../../constants/createThemedStyles';
 import { useTutorial } from '../../../contexts/TutorialContext';
 import { useClearHomeStackOnRoot } from '../../../hooks/useClearHomeStackOnRoot';
 import { ALL_POLLS_HREF } from '../../../utils/tabBreadcrumbNav';
 import { isHomeSubtabRoot } from '../../../utils/homeSubtabs';
+import { popOrFallback } from '../../../utils/scopedNav';
+import { HomeSubtabPage } from '../../../components/HomeSubtabPager';
+import { useAppRouter as useRouter } from '../../../hooks/useAppRouter';
 
 function PollsTabLayoutInner() {
   const pathname = usePathname();
+  const router = useRouter();
   const pathnamePollId = pollIdFromPollsTabPathname(pathname);
+  const pathnameGroupId = groupIdFromPathname(pathname);
   const { optimisticAllPolls, setOptimisticAllPolls } = usePollScopeNav();
   const { visible: tutorialVisible } = useTutorial();
   const chromePollId = optimisticAllPolls ? null : pathnamePollId;
+  const chromeGroupId = optimisticAllPolls ? null : pathnameGroupId;
 
   useClearHomeStackOnRoot(isHomeSubtabRoot(pathname, 'polls'), ALL_POLLS_HREF);
   usePollsTabParentNavigation();
@@ -31,17 +40,38 @@ function PollsTabLayoutInner() {
 
   return (
     <View style={styles.root}>
-      <PollsTabNavBridge />
-      <PollScopeChrome pollId={chromePollId} />
-      <View style={styles.stack}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: tutorialVisible ? 'none' : 'slide_from_right',
-            contentStyle: { flex: 1, backgroundColor: Colors.bg },
-          }}
-        />
-      </View>
+      <HomeSubtabPage
+        tab="polls"
+        swipeEnabled={!tutorialVisible}
+        chrome={
+          <>
+            <PollsTabNavBridge />
+            {chromeGroupId ? (
+              <GroupScopeChrome
+                groupId={chromeGroupId}
+                onBack={() => popOrFallback(router, ALL_POLLS_HREF)}
+              />
+            ) : (
+              <PollScopeChrome
+                pollId={chromePollId}
+                onBack={
+                  chromePollId ? () => popOrFallback(router, ALL_POLLS_HREF) : undefined
+                }
+              />
+            )}
+          </>
+        }
+      >
+        <View style={styles.stack}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: tutorialVisible ? 'none' : 'slide_from_right',
+              contentStyle: { flex: 1, backgroundColor: Colors.bg },
+            }}
+          />
+        </View>
+      </HomeSubtabPage>
     </View>
   );
 }
@@ -49,12 +79,14 @@ function PollsTabLayoutInner() {
 export default function PollsTabLayout() {
   return (
     <PollScopeNavProvider>
-      <PollsTabLayoutInner />
+      <GroupScopeNavProvider>
+        <PollsTabLayoutInner />
+      </GroupScopeNavProvider>
     </PollScopeNavProvider>
   );
 }
 
 const styles = createThemedStyles(() => ({
-  root: { flex: 1, backgroundColor: Colors.bg },
+  root: { flex: 1, backgroundColor: 'transparent' },
   stack: { flex: 1, minHeight: 0 },
 }));

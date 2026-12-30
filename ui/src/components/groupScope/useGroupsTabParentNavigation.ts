@@ -54,13 +54,13 @@ export function useGroupsTabParentNavigation(options?: { enabled?: boolean }) {
   }, [enabled, pathname, groupId, searchBackHref, postId]);
 
   const navigateToParent = useCallback(() => {
-    if (!parentHref) return;
-    if (searchBackHref && String(parentHref) === searchBackHref) {
-      router.replace(searchBackHref as Href);
+    if (router.canGoBack()) {
+      router.back();
       return;
     }
+    if (!parentHref) return;
     navigateGroupsTabTo(router, parentHref, groupId, navCallbacks);
-  }, [parentHref, router, groupId, navCallbacks, searchBackHref]);
+  }, [parentHref, router, groupId, navCallbacks]);
 
   const navigateTo = useCallback(
     (target: Href) => {

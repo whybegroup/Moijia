@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
-import { type Href } from 'expo-router';
+import { usePathname } from 'expo-router';
+import { scopedGroupHref } from '../utils/scopedNav';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import { Colors } from '../constants/theme';
 import { KeyboardSafeScrollView } from './KeyboardSafeScrollView';
@@ -18,6 +19,7 @@ export type GroupSettingsViewProps = {
 
 export function GroupSettingsView({ groupId }: GroupSettingsViewProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { userId: currentUserId } = useCurrentUserContext();
 
   const { data: group, isError, error: groupError, refetch: refetchGroup } = useGroup(groupId, currentUserId ?? '');
@@ -27,9 +29,9 @@ export function GroupSettingsView({ groupId }: GroupSettingsViewProps) {
 
   useEffect(() => {
     if (group?.membershipStatus === 'pending') {
-      router.replace(`/(tabs)/groups/${groupId}` as Href);
+      router.replace(scopedGroupHref(pathname, groupId));
     }
-  }, [group?.membershipStatus, groupId, router]);
+  }, [group?.membershipStatus, groupId, pathname, router]);
 
   if (!group) {
     return (

@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
-import { type Href } from 'expo-router';
+import { usePathname, type Href } from 'expo-router';
+import { scopedGroupHref } from '../utils/scopedNav';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
 import type { BreadcrumbSegment } from './GroupsBreadcrumbTrail';
 import {
@@ -9,18 +10,21 @@ import {
 
 export type GroupsActivitySection = 'events' | 'polls' | 'posts';
 
-const SECTION_META: Record<GroupsActivitySection, { label: string; href: (groupId: string) => Href }> = {
+const SECTION_META: Record<
+  GroupsActivitySection,
+  { label: string; href: (groupId: string, pathname: string) => Href }
+> = {
   events: {
     label: 'Events',
-    href: (groupId) => `/(tabs)/groups/${groupId}/events` as Href,
+    href: (groupId, pathname) => scopedGroupHref(pathname, groupId, '/events'),
   },
   polls: {
     label: 'Polls',
-    href: (groupId) => `/(tabs)/groups/${groupId}/polls` as Href,
+    href: (groupId, pathname) => scopedGroupHref(pathname, groupId, '/polls'),
   },
   posts: {
     label: 'Posts',
-    href: (groupId) => `/(tabs)/groups/${groupId}/forum` as Href,
+    href: (groupId, pathname) => scopedGroupHref(pathname, groupId, '/forum'),
   },
 };
 
@@ -44,21 +48,22 @@ export function useGroupsActivitySectionSwitch(
   options?: UseGroupsActivitySectionSwitchOptions
 ) {
   const router = useRouter();
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
 
   const goToSectionRoot = useCallback(
     (section: GroupsActivitySection) => {
-      router.replace(SECTION_META[section].href(groupId));
+      router.replace(SECTION_META[section].href(groupId, pathname));
     },
-    [groupId, router]
+    [groupId, pathname, router]
   );
 
   const switchToSection = useCallback(
     (section: GroupsActivitySection) => {
-      router.push(SECTION_META[section].href(groupId));
+      router.push(SECTION_META[section].href(groupId, pathname));
     },
-    [groupId, router]
+    [groupId, pathname, router]
   );
 
   const segment = useMemo((): BreadcrumbSegment => {

@@ -14,6 +14,7 @@ import {
   isHomeSubtabRootPath,
   type HomeSubtab,
 } from '../utils/homeSubtabs';
+import { useHomeSubtabPageTab } from './HomeSubtabPager';
 
 const SUBTAB_TUTORIAL_ID: Record<HomeSubtab, TutorialTargetId> = {
   groups: 'subtab-groups',
@@ -26,7 +27,8 @@ export function HomeSubtabBar() {
   useTheme();
   const pathname = usePathname();
   const router = useRouter();
-  const active = homeSubtabFromPath(pathname) ?? 'groups';
+  const pageTab = useHomeSubtabPageTab();
+  const active = pageTab ?? homeSubtabFromPath(pathname) ?? 'groups';
 
   const onPress = (tab: HomeSubtab) => {
     if (tab === active && isHomeSubtabRoot(pathname, tab)) return;

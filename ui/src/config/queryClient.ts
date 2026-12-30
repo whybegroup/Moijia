@@ -62,4 +62,10 @@ export const queryKeys = {
     results: (id: string, userId: string) => ['polls', id, 'results', userId] as const,
     optionSuggestions: (id: string, userId: string) => ['polls', id, userId, 'optionSuggestions'] as const,
   },
+  search: ['search'] as const,
 } as const;
+
+queryClient.getMutationCache().subscribe((event) => {
+  if (event.type !== 'updated' || event.action.type !== 'success') return;
+  void queryClient.invalidateQueries({ queryKey: queryKeys.search });
+});

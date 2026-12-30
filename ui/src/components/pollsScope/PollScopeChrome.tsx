@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { usePathname } from 'expo-router';
 import { useAppRouter as useRouter } from '../../hooks/useAppRouter';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
@@ -10,7 +11,7 @@ import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { NotificationBellButton } from '../NotificationBellButton';
 import { HomeSubtabBar } from '../HomeSubtabBar';
-import { homeSearchHref } from '../../utils/homeSubtabs';
+import { openHomeSearch, scopedGroupHref } from '../../utils/scopedNav';
 import { HomeSearchButton, HomeTopHeaderBar } from '../HomeTopHeaderBar';
 import { Ionicons } from '@expo/vector-icons';
 import { usePollScopeBreadcrumbs } from './usePollScopeBreadcrumbs';
@@ -29,12 +30,13 @@ type PollScopeChromeProps = {
 export function PollScopeChrome({ pollId, onBack }: PollScopeChromeProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const pathname = usePathname();
   const { userId: currentUserId } = useCurrentUserContext();
   const onSelectGroup = useCallback(
     (groupId: string) => {
-      router.replace(`/(tabs)/groups/${groupId}` as never);
+      router.push(scopedGroupHref(pathname, groupId) as never);
     },
-    [router]
+    [pathname, router]
   );
   const { segments } = usePollScopeBreadcrumbs(pollId, onSelectGroup);
 
@@ -76,7 +78,7 @@ export function PollScopeChrome({ pollId, onBack }: PollScopeChromeProps) {
             icon={<Ionicons name="bar-chart-outline" size={22} color={Colors.text} />}
             trailing={
               <>
-                <HomeSearchButton onPress={() => router.push(homeSearchHref())} />
+                <HomeSearchButton onPress={() => openHomeSearch(router)} />
                 <NotificationBellButton
                   showNotifs={showNotifs}
                   onPress={() => setShowNotifs((p) => !p)}

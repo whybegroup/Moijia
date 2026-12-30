@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { usePathname } from 'expo-router';
 import { useAppRouter as useRouter } from '../../hooks/useAppRouter';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
@@ -16,7 +17,7 @@ import { GroupsBreadcrumbTrail } from '../GroupsBreadcrumbTrail';
 import { NotificationsPanelModal } from '../NotificationsPanelModal';
 import { CreateOrJoinButton } from '../CreateOrJoinButton';
 import { HomeSubtabBar } from '../HomeSubtabBar';
-import { homeSearchHref } from '../../utils/homeSubtabs';
+import { openHomeSearch, scopedGroupHref } from '../../utils/scopedNav';
 import { useEventScopeBreadcrumbs } from './useEventScopeBreadcrumbs';
 import { useEventScopeHeaderSlot, useEventScopeNav } from './EventScopeNavContext';
 import type { EventSubpage } from './useEventSubpage';
@@ -35,14 +36,15 @@ type EventScopeChromeProps = {
 export function EventScopeChrome({ subpage, fromEventId, onBack }: EventScopeChromeProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const pathname = usePathname();
   const { userId: currentUserId } = useCurrentUserContext();
   const { viewMode, setViewMode } = useEventScopeNav();
   const { headerTrailing, headerTheme } = useEventScopeHeaderSlot();
   const onSelectGroup = useCallback(
     (groupId: string) => {
-      router.replace(`/(tabs)/groups/${groupId}` as never);
+      router.push(scopedGroupHref(pathname, groupId) as never);
     },
-    [router]
+    [pathname, router]
   );
   const { segments } = useEventScopeBreadcrumbs(
     subpage,
@@ -169,7 +171,7 @@ export function EventScopeChrome({ subpage, fromEventId, onBack }: EventScopeChr
             trailing={
               <>
                 <EventsViewToggle viewMode={viewMode} onViewModeChange={setViewMode} />
-                <HomeSearchButton onPress={() => router.push(homeSearchHref())} />
+                <HomeSearchButton onPress={() => openHomeSearch(router)} />
                 <NotificationBellButton
                   showNotifs={showNotifs}
                   onPress={() => setShowNotifs((p) => !p)}

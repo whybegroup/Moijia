@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { usePathname } from 'expo-router';
+import { scopedGroupHref } from '../../utils/scopedNav';
 import {
   isGroupStorageCategory,
   type GroupStorageCategory,
@@ -20,7 +21,7 @@ export type GroupSubpage =
 export function groupSubpageFromPathname(pathname: string, groupId: string): GroupSubpage {
   const idEsc = groupId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  const storageCatMatch = pathname.match(new RegExp(`/groups/${idEsc}/storage/([^/]+)`));
+  const storageCatMatch = pathname.match(new RegExp(`/groups?/${idEsc}/storage/([^/]+)`));
   if (storageCatMatch?.[1]) {
     const category = storageCatMatch[1];
     if (isGroupStorageCategory(category)) {
@@ -28,23 +29,23 @@ export function groupSubpageFromPathname(pathname: string, groupId: string): Gro
     }
     return { kind: 'storage' };
   }
-  if (new RegExp(`/groups/${idEsc}/storage`).test(pathname)) return { kind: 'storage' };
+  if (new RegExp(`/groups?/${idEsc}/storage`).test(pathname)) return { kind: 'storage' };
 
-  const eventDetailMatch = pathname.match(new RegExp(`/groups/${idEsc}/events/([^/]+)`));
+  const eventDetailMatch = pathname.match(new RegExp(`/groups?/${idEsc}/events/([^/]+)`));
   if (eventDetailMatch?.[1]) {
     return { kind: 'event', eventId: eventDetailMatch[1] };
   }
-  if (new RegExp(`/groups/${idEsc}/events`).test(pathname)) return { kind: 'events' };
+  if (new RegExp(`/groups?/${idEsc}/events`).test(pathname)) return { kind: 'events' };
 
-  if (new RegExp(`/groups/${idEsc}/forum`).test(pathname)) return { kind: 'posts' };
-  if (new RegExp(`/groups/${idEsc}/members`).test(pathname)) return { kind: 'members' };
-  if (new RegExp(`/groups/${idEsc}/settings`).test(pathname)) return { kind: 'settings' };
+  if (new RegExp(`/groups?/${idEsc}/forum`).test(pathname)) return { kind: 'posts' };
+  if (new RegExp(`/groups?/${idEsc}/members`).test(pathname)) return { kind: 'members' };
+  if (new RegExp(`/groups?/${idEsc}/settings`).test(pathname)) return { kind: 'settings' };
 
-  const pollDetailMatch = pathname.match(new RegExp(`/groups/${idEsc}/polls/([^/]+)`));
+  const pollDetailMatch = pathname.match(new RegExp(`/groups?/${idEsc}/polls/([^/]+)`));
   if (pollDetailMatch?.[1]) {
     return { kind: 'poll', pollId: pollDetailMatch[1] };
   }
-  if (new RegExp(`/groups/${idEsc}/polls`).test(pathname)) return { kind: 'polls' };
+  if (new RegExp(`/groups?/${idEsc}/polls`).test(pathname)) return { kind: 'polls' };
 
   return { kind: 'overview' };
 }
@@ -54,28 +55,34 @@ export function useGroupSubpage(groupId: string): GroupSubpage {
   return useMemo(() => groupSubpageFromPathname(pathname, groupId), [groupId, pathname]);
 }
 
-export function groupSubpageHref(groupId: string, subpage: GroupSubpage, returnToQuery?: string): string {
+export function groupSubpageHref(
+  groupId: string,
+  subpage: GroupSubpage,
+  returnToQuery?: string,
+  pathname = '/groups'
+): string {
   const q = returnToQuery ?? '';
+  const href = (suffix = '') => `${String(scopedGroupHref(pathname, groupId, suffix))}${q}`;
   switch (subpage.kind) {
     case 'overview':
-      return `/(tabs)/groups/${groupId}${q}`;
+      return href();
     case 'events':
-      return `/(tabs)/groups/${groupId}/events${q}`;
+      return href('/events');
     case 'posts':
-      return `/(tabs)/groups/${groupId}/forum${q}`;
+      return href('/forum');
     case 'polls':
-      return `/(tabs)/groups/${groupId}/polls${q}`;
+      return href('/polls');
     case 'poll':
-      return `/(tabs)/groups/${groupId}/polls/${subpage.pollId}${q}`;
+      return href(`/polls/${subpage.pollId}`);
     case 'event':
-      return `/(tabs)/groups/${groupId}/events/${subpage.eventId}${q}`;
+      return href(`/events/${subpage.eventId}`);
     case 'members':
-      return `/(tabs)/groups/${groupId}/members${q}`;
+      return href('/members');
     case 'settings':
-      return `/(tabs)/groups/${groupId}/settings${q}`;
+      return href('/settings');
     case 'storage':
-      return `/(tabs)/groups/${groupId}/storage${q}`;
+      return href('/storage');
     case 'storage-category':
-      return `/(tabs)/groups/${groupId}/storage/${subpage.category}${q}`;
+      return href(`/storage/${subpage.category}`);
   }
 }

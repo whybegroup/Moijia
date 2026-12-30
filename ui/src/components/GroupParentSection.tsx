@@ -7,7 +7,8 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { Href } from 'expo-router';
+import { usePathname } from 'expo-router';
+import { scopedGroupHref } from '../utils/scopedNav';
 import type { GroupRelationSummary } from '@moijia/client';
 import { Colors, Fonts, Radius } from '../constants/theme';
 import { useAppRouter as useRouter } from '../hooks/useAppRouter';
@@ -38,6 +39,7 @@ function memberLine(item: GroupRelationSummary): string {
 
 export function GroupParentSection({ groupId, userId, isAdmin, preview = false }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const ownHierarchy = useGroupHierarchy(groupId, userId, { enabled: !preview });
   const relatedHierarchy = useRelatedGroupHierarchy(groupId, userId, preview);
   const { data: hierarchy, isLoading } = preview ? relatedHierarchy : ownHierarchy;
@@ -107,7 +109,7 @@ export function GroupParentSection({ groupId, userId, isAdmin, preview = false }
                 item={parent}
                 meta={memberLine(parent)}
                 last={!pendingParent}
-                onOpen={() => router.push(`/(tabs)/groups/${parent.groupId}` as Href)}
+                onOpen={() => router.push(scopedGroupHref(pathname, parent.groupId))}
                 trailing={
                   isAdmin ? (
                     <TouchableOpacity
@@ -186,7 +188,7 @@ export function GroupParentSection({ groupId, userId, isAdmin, preview = false }
                 item={item}
                 meta={memberLine(item)}
                 last={index === children.length - 1}
-                onOpen={() => router.push(`/(tabs)/groups/${item.groupId}` as Href)}
+                onOpen={() => router.push(scopedGroupHref(pathname, item.groupId))}
                 trailing={
                   isAdmin ? (
                     <TouchableOpacity

@@ -66,7 +66,6 @@ import { GroupActivitySection } from './GroupActivitySection';
 import { groupAnnouncements } from '../utils/groupAnnouncements';
 import { groupSubpageFromPathname } from './groupScope/useGroupSubpage';
 import { groupsTabParentHref, navigateGroupsTabTo } from '../utils/tabBreadcrumbNav';
-import { searchReturnHref } from '../utils/searchReturn';
 import { useGroupScopeNav } from './groupScope/GroupScopeNavContext';
 import {
   parseFromEventId,
@@ -105,9 +104,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
     fromEventId?: string | string[];
     postId?: string;
     commentId?: string;
-    returnTo?: string | string[];
   }>();
-  const searchBackHref = searchReturnHref(searchParams.returnTo);
 
   // Detect if we're in Events tab context
   const isInEventsTab = pathname.includes('/(tabs)/events/group') || pathname.includes('/events/group');
@@ -116,16 +113,16 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
   const fromEventId = parseFromEventId(searchParams);
 
   const navigateToParent = useCallback(() => {
-    const subpage = groupSubpageFromPathname(pathname, groupId);
-    if (searchBackHref && subpage.kind === 'overview') {
-      router.replace(searchBackHref as Href);
+    if (router.canGoBack()) {
+      router.back();
       return;
     }
-    const parent = groupsTabParentHref(groupId, subpage);
+    const subpage = groupSubpageFromPathname(pathname, groupId);
+    const parent = groupsTabParentHref(groupId, subpage, pathname);
     if (parent) {
       navigateGroupsTabTo(router, parent, groupId, groupsTabNav);
     }
-  }, [pathname, groupId, router, groupsTabNav, searchBackHref]);
+  }, [pathname, groupId, router, groupsTabNav]);
 
   const dismiss = navigateToParent;
 
@@ -379,8 +376,13 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
 
   const leaveGroup = async () => {
     if (!currentUserId) return;
+    const cancelingRequest = isPending;
     try {
       await leaveGroupMutation.mutateAsync({ groupId, userId: currentUserId, silent: leaveSilently && !isPending });
+      if (cancelingRequest) {
+        await refetchGroup();
+        return;
+      }
       dismiss();
     } catch (e: any) {
       const msg = e?.body?.error ?? e?.response?.data?.error ?? e?.message ?? 'Failed to leave group';
@@ -426,7 +428,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
 
   const themeHex = memberColorData?.colorHex || getDefaultGroupThemeFromName(group.name);
   const palette = getGroupColor(themeHex);
-  const navCtx = { isInEventsTab, fromEventId };
+  const navCtx = { isInEventsTab, fromEventId, pathname };
   const groupActions: {
     label: string;
     icon: ComponentProps<typeof Ionicons>['name'];
@@ -512,7 +514,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
         <DetailActionIcon
           placement="chrome"
           onPress={() =>
-            router.push(buildGroupSettingsUrl(groupId, { isInEventsTab, fromEventId }))
+            router.push(buildGroupSettingsUrl(groupId, { isInEventsTab, fromEventId, pathname }))
           }
           accessibilityLabel="Group settings"
         >
@@ -737,7 +739,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                 (group.membershipStatus === 'member' || group.membershipStatus === 'admin') ? (
                   <TouchableOpacity
                     onPress={() =>
-                      router.push(buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId }))
+                      router.push(buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId, pathname }))
                     }
                     style={styles.groupMetaItem}
                     activeOpacity={0.65}
@@ -789,7 +791,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
                 <TouchableOpacity
                   onPress={() =>
                     router.push(
-                      buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId, pendingOnly: true })
+                      buildGroupMembersUrl(groupId, { isInEventsTab, fromEventId, pendingOnly: true, pathname })
                     )
                   }
                   style={styles.pendingRequestsBox}
@@ -897,6 +899,26 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
               />
             </View>
           ) : null}
+          {isPending ? (
+            <View style={[styles.card, styles.cardPendingNotice, styles.pendingNoticeInHeader]}>
+              <Ionicons name="hourglass-outline" size={28} color="#92400E" style={{ marginBottom: 8 }} />
+              <Text style={{ fontSize: 16, fontFamily: Fonts.semiBold, color: Colors.text, marginBottom: 8 }}>
+                Request pending
+              </Text>
+              <Text style={{ fontSize: 14, color: Colors.textSub, textAlign: 'center', marginBottom: 16 }}>
+                Your request to join {group.name} is pending approval. You'll see events and members once an admin approves.
+              </Text>
+              {group.requestNote ? (
+                <View style={styles.requestNote}>
+                  <Text style={styles.requestNoteLabel}>Note from an admin</Text>
+                  <Text style={styles.requestNoteText} selectable>{group.requestNote}</Text>
+                </View>
+              ) : null}
+              <TouchableOpacity onPress={() => { setLeaveSilently(false); setShowLeave(true); }}>
+                <Text style={{ fontSize: 14, color: Colors.textSub, textDecorationLine: 'underline' }}>Cancel request</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
         </View>
         </View>
 
@@ -912,7 +934,7 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
           />
         ) : null}
 
-        {!isPending && currentUserId ? (
+        {currentUserId ? (
           <GroupParentSection
             groupId={groupId}
             userId={currentUserId}
@@ -946,25 +968,6 @@ export function GroupDetailView({ groupId }: GroupDetailViewProps) {
 
         {isPending ? (
           <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 100 }}>
-            <View style={[styles.card, styles.cardPendingNotice, { padding: 24, alignItems: 'center' }]}>
-              <Ionicons name="hourglass-outline" size={28} color="#92400E" style={{ marginBottom: 8 }} />
-              <Text style={{ fontSize: 16, fontFamily: Fonts.semiBold, color: Colors.text, marginBottom: 8 }}>
-                Request pending
-              </Text>
-              <Text style={{ fontSize: 14, color: Colors.textSub, textAlign: 'center', marginBottom: 16 }}>
-                Your request to join {group.name} is pending approval. You'll see events and members once an admin approves.
-              </Text>
-              {group.requestNote ? (
-                <View style={styles.requestNote}>
-                  <Text style={styles.requestNoteLabel}>Note from an admin</Text>
-                  <Text style={styles.requestNoteText} selectable>{group.requestNote}</Text>
-                </View>
-              ) : null}
-              <TouchableOpacity onPress={() => { setLeaveSilently(false); setShowLeave(true); }}>
-                <Text style={{ fontSize: 14, color: Colors.textSub, textDecorationLine: 'underline' }}>Cancel request</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={{ height: 16 }} />
             <Text style={styles.sectionLabel}>LEAVE</Text>
             <View style={[styles.card, styles.cardDanger]}>
               <TouchableOpacity onPress={() => { setLeaveSilently(false); setShowLeave(true); }} style={styles.memberRow} activeOpacity={0.8}>
@@ -1382,6 +1385,7 @@ const styles = createThemedStyles(() => ({
     overflow: 'hidden',
   },
   joinBtnWrap:      { marginTop: 16, alignSelf: 'stretch' },
+  pendingNoticeInHeader: { marginTop: 16, padding: 24, alignItems: 'center' },
   requestNote:      { alignSelf: 'stretch', backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: 12, marginBottom: 16, gap: 4 },
   requestNoteLabel: { fontSize: 12, fontFamily: Fonts.semiBold, color: Colors.textSub },
   requestNoteText:  { fontSize: 14, lineHeight: 20, fontFamily: Fonts.regular, color: Colors.text },

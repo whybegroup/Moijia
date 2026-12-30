@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Platform, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Keyboard, Platform, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../../constants/theme';
@@ -11,7 +12,7 @@ import { useTutorial } from '../../../contexts/TutorialContext';
 import { useCurrentUserContext } from '../../../contexts/CurrentUserContext';
 import { useAppRouter as useRouter } from '../../../hooks/useAppRouter';
 import { useGroups, useNotifications, useAllGroupMemberColors } from '../../../hooks/api';
-import { HOME_SUBTAB_HREF, normalizeTabPath } from '../../../utils/homeSubtabs';
+import { hrefBeforeSearch, normalizeTabPath } from '../../../utils/homeSubtabs';
 import { readSearchSession, searchHref } from '../../../utils/searchReturn';
 import { firstSearchParam } from '../../../utils/navigationReturn';
 import { groupIdFromPathname } from '../../../components/groupScope/groupIdFromPathname';
@@ -60,6 +61,40 @@ function SearchLayoutInner() {
     router.replace(searchHref(session.query, session.tab));
   };
 
+  const goBackHome = useCallback(() => {
+    router.dismissTo(hrefBeforeSearch());
+  }, [router]);
+
+  const edgeStartRef = useRef({ x: 0, y: 0 });
+  const edgeBack = useMemo(() => {
+    return Gesture.Pan()
+      .runOnJS(true)
+      .enabled(onIndex && !tutorialVisible)
+      .manualActivation(true)
+      .onTouchesDown((event, manager) => {
+        const touch = event.allTouches[0];
+        if (!touch || touch.x > 32) {
+          manager.fail();
+          return;
+        }
+        edgeStartRef.current = { x: touch.x, y: touch.y };
+      })
+      .onTouchesMove((event, manager) => {
+        const touch = event.allTouches[0];
+        if (!touch) return;
+        const dx = touch.x - edgeStartRef.current.x;
+        const dy = touch.y - edgeStartRef.current.y;
+        if (dx > 12 && Math.abs(dx) > Math.abs(dy)) {
+          manager.activate();
+          return;
+        }
+        if (dx < -8 || Math.abs(dy) > 16) manager.fail();
+      })
+      .onEnd((event) => {
+        if (event.translationX > 64 || event.velocityX > 450) goBackHome();
+      });
+  }, [goBackHome, onIndex, tutorialVisible]);
+
   useEffect(() => {
     if (onIndex || Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -73,49 +108,52 @@ function SearchLayoutInner() {
   }, [onIndex, router]);
 
   return (
-    <View style={styles.root}>
-      {onIndex ? (
-        <View style={[styles.chrome, { paddingTop: insets.top }]}>
-          <SearchTopHeader
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else router.dismissTo(HOME_SUBTAB_HREF.groups);
+    <GestureDetector gesture={edgeBack}>
+      <View style={styles.root} collapsable={false}>
+        {onIndex ? (
+          <View
+          style={[styles.chrome, { paddingTop: insets.top }]}
+          onPointerDown={() => Keyboard.dismiss()}
+          onTouchStart={() => Keyboard.dismiss()}
+        >
+            <SearchTopHeader
+              onBack={goBackHome}
+              trailing={
+                <NotificationBellButton
+                  showNotifs={showNotifs}
+                  onPress={() => setShowNotifs((p) => !p)}
+                  unreadCount={unreadNotifCount}
+                />
+              }
+            />
+          </View>
+        ) : null}
+        {groupId ? <GroupScopeChrome groupId={groupId} onBack={goBackToSearch} /> : null}
+        {eventId ? <EventScopeChrome subpage={{ kind: 'event-detail', eventId }} onBack={goBackToSearch} /> : null}
+        {pollId ? <PollScopeChrome pollId={pollId} onBack={goBackToSearch} /> : null}
+        <View style={styles.stack}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: tutorialVisible ? 'none' : 'slide_from_right',
+              contentStyle: { flex: 1, backgroundColor: Colors.bg },
+              gestureEnabled: true,
             }}
-            trailing={
-              <NotificationBellButton
-                showNotifs={showNotifs}
-                onPress={() => setShowNotifs((p) => !p)}
-                unreadCount={unreadNotifCount}
-              />
-            }
           />
         </View>
-      ) : null}
-      {groupId ? <GroupScopeChrome groupId={groupId} onBack={goBackToSearch} /> : null}
-      {eventId ? <EventScopeChrome subpage={{ kind: 'event-detail', eventId }} onBack={goBackToSearch} /> : null}
-      {pollId ? <PollScopeChrome pollId={pollId} onBack={goBackToSearch} /> : null}
-      <View style={styles.stack}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: tutorialVisible ? 'none' : 'slide_from_right',
-            contentStyle: { flex: 1, backgroundColor: Colors.bg },
-            gestureEnabled: true,
-          }}
-        />
+        {onIndex ? (
+          <NotificationsPanelModal
+            visible={showNotifs}
+            onClose={() => setShowNotifs(false)}
+            userId={currentUserId || ''}
+            notifications={notifs}
+            isLoading={notifsLoading}
+            groups={allGroups.map((g) => ({ id: g.id, name: g.name }))}
+            groupColors={groupColors}
+          />
+        ) : null}
       </View>
-      {onIndex ? (
-        <NotificationsPanelModal
-          visible={showNotifs}
-          onClose={() => setShowNotifs(false)}
-          userId={currentUserId || ''}
-          notifications={notifs}
-          isLoading={notifsLoading}
-          groups={allGroups.map((g) => ({ id: g.id, name: g.name }))}
-          groupColors={groupColors}
-        />
-      ) : null}
-    </View>
+    </GestureDetector>
   );
 }
 
